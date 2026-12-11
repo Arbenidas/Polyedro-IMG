@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, Input, OnChanges, inject } from "@angular/core";
 import { DomSanitizer, type SafeHtml } from "@angular/platform-browser";
 import {
-  AlignCenter, AlignLeft, AlignRight, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, BarChart3, Bold, BringToFront, Calendar, Camera,
-  ChevronDown, Circle, CircleHelp, Clapperboard, Clock, Code, Copy, Download, Eye, EyeOff, Film, Flame, GitBranch, GripVertical,
+  AlignCenter, AlignLeft, AlignRight, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, BarChart3, Bold, BookOpen, BringToFront, Calendar, Camera,
+  ChevronDown, ChevronRight, Circle, CircleAlert, CircleHelp, Clapperboard, Clock, Code, Copy, Download, Ellipsis, Eye, EyeOff, Film, Flame, GitBranch, GripVertical,
   Image, Italic, Layers, LayoutTemplate, Lightbulb, ListChecks, Lock, LockOpen, Megaphone, MessageSquareQuote, Mic, Minus,
   PaintBucket, Palette, PanelLeftClose, PanelLeftOpen, Pause, PenTool, Pencil, Play, Plus, Redo2, RefreshCw, Scissors, Send, SendToBack, Shapes, SlidersHorizontal, Sparkles,
   Square, Terminal, Timer, Trash2, Type, Undo2, Upload, Video, Volume2, WandSparkles, X, Settings, Moon, Sun, LogOut, BookmarkPlus,
@@ -12,8 +12,8 @@ import {
 /** Iconos de la interfaz (Lucide). Un único sitio para que todo use el mismo trazo. */
 const ICONS = {
   "align-center": AlignCenter, "align-left": AlignLeft, "align-right": AlignRight, "arrow-down": ArrowDown, "arrow-left": ArrowLeft,
-  "arrow-right": ArrowRight, "arrow-up": ArrowUp, "bar-chart": BarChart3, bold: Bold, "bring-front": BringToFront, calendar: Calendar, camera: Camera,
-  "chevron-down": ChevronDown, circle: Circle, clapperboard: Clapperboard, clock: Clock, code: Code, copy: Copy, download: Download, eye: Eye,
+  "arrow-right": ArrowRight, "arrow-up": ArrowUp, "bar-chart": BarChart3, bold: Bold, book: BookOpen, "bring-front": BringToFront, calendar: Calendar, camera: Camera,
+  "chevron-down": ChevronDown, "chevron-right": ChevronRight, circle: Circle, alert: CircleAlert, clapperboard: Clapperboard, clock: Clock, code: Code, copy: Copy, download: Download, more: Ellipsis, eye: Eye,
   "eye-off": EyeOff, film: Film, flame: Flame, "git-branch": GitBranch, grip: GripVertical, help: CircleHelp, image: Image,
   italic: Italic, layers: Layers, layout: LayoutTemplate, lightbulb: Lightbulb, checklist: ListChecks, lock: Lock,
   "lock-open": LockOpen, megaphone: Megaphone, quote: MessageSquareQuote, mic: Mic, minus: Minus, paint: PaintBucket,

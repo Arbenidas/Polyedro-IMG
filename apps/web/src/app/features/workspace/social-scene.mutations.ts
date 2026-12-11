@@ -6,42 +6,106 @@ export type SceneTextValues = Partial<Record<SceneTextField, string | undefined>
 
 const FIELD_ROLES: SceneTextField[] = ["heading", "body", "kicker", "example"];
 
-/** Reescribe el color de fondo y de cada capa siguiendo un mapeo de paleta.
- *  Lo que no está en el mapeo (colores elegidos a mano) se conserva. */
-export function recolorScene(scene: SocialCanvasScene, from: ScenePalette, to: ScenePalette): SocialCanvasScene {
-  const map = new Map<string, string>();
-  const add = (previous?: string, next?: string) => { if (previous && next) map.set(previous.toLowerCase(), next); };
-  add(from.background, to.background);
-  add(from.ink, to.ink);
-  add(from.muted, to.muted);
-  add(from.accent, to.accent);
-  add(from.panel, to.panel);
-  const swap = (value?: string) => (value ? map.get(value.toLowerCase()) ?? value : value);
+function hexLuminance(hex: string): number | null {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return null;
+  const n = parseInt(m[1]!, 16);
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  return 0.299 * r + 0.587 * g + 0.114 * b;
+}
+
+function hexSaturation(hex: string): number {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return 0;
+  const n = parseInt(m[1]!, 16);
+  const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  return max === 0 ? 0 : (max - min) / max;
+}
+
+/** Reescribe el color de fondo y de cada capa de forma inteligente por rol, luminancia y saturación,
+ *  respetando post-its y capas con texto anclado sobre notas de color. */
+export function recolorScene(scene: SocialCanvasScene, _from: ScenePalette, to: ScenePalette): SocialCanvasScene {
+  const stickyIds = new Set(
+    scene.elements
+      .filter(el => el.type === "rect" && /post-it|nota adhesiva/i.test(el.name ?? ""))
+      .map(el => el.id),
+  );
+  const targetDark = (hexLuminance(to.background) ?? 240) < 125;
+
+  const mapColor = (hex: string | undefined, role: "text" | "shape" | "accent" | "card"): string | undefined => {
+    if (!hex || !/^#[0-9a-f]{6}$/i.test(hex.trim())) return hex;
+    const sat = hexSaturation(hex);
+    const lum = hexLuminance(hex) ?? 128;
+    if (role === "card") return sat > 0.35 ? to.accent : to.panel;
+    if (role === "accent" || sat > 0.32) return to.accent;
+    if (role === "text") {
+      // Grises intermedios -> muted; texto principal (muy oscuro o muy claro) -> ink
+      if (lum > 78 && lum < 185) return to.muted;
+      return to.ink;
+    }
+    // Formas / líneas neutras
+    if (lum > 78 && lum < 190) return to.muted;
+    return targetDark ? to.panel : to.ink;
+  };
+
   return {
     ...scene,
-    background: swap(scene.background) ?? scene.background,
-    elements: scene.elements.map((element) => ({
-      ...element,
-      ...(element.fill !== undefined ? { fill: swap(element.fill) } : {}),
-      ...(element.stroke !== undefined ? { stroke: swap(element.stroke) } : {}),
-      ...(element.textStyles ? { textStyles: element.textStyles.map(run => ({
-        ...run, style: { ...run.style, ...(run.style.fill !== undefined ? { fill: swap(run.style.fill) } : {}) },
-      })) } : {}),
-    })),
+    background: to.background,
+    elements: scene.elements.map((element) => {
+      // Conservar post-its y sus textos anclados para que no pierdan contraste
+      if (stickyIds.has(element.id) || (element.anchor && stickyIds.has(element.anchor))) return element;
+      if (element.type === "image") return element;
+
+      if (element.type === "text") {
+        const isMutedRole = element.role === "folio" || (element.opacity ?? 1) < 0.82;
+        const nextFill = isMutedRole ? to.muted : mapColor(element.fill, "text");
+        return {
+          ...element,
+          ...(element.fill !== undefined ? { fill: nextFill } : {}),
+          ...(element.textStyles ? {
+            textStyles: element.textStyles.map(run => ({
+              ...run,
+              style: { ...run.style, ...(run.style.fill !== undefined ? { fill: mapColor(run.style.fill, "accent") } : {}) },
+            })),
+          } : {}),
+        };
+      }
+
+      if (element.type === "rect" || element.type === "circle" || element.type === "ellipse") {
+        const isCard = /tarjeta|panel|card|marco/i.test(element.name ?? "");
+        return {
+          ...element,
+          ...(element.fill !== undefined ? { fill: mapColor(element.fill, isCard ? "card" : "shape") } : {}),
+          ...(element.stroke !== undefined ? { stroke: mapColor(element.stroke, "shape") } : {}),
+        };
+      }
+
+      if (element.type === "line") {
+        return {
+          ...element,
+          ...(element.stroke !== undefined ? { stroke: mapColor(element.stroke, "shape") } : {}),
+        };
+      }
+
+      return element;
+    }),
   };
 }
 
-/** Cambia la familia tipográfica solo en las capas que usan una cara de display.
- *  Mono (kicker, folio, código) se queda como está: es intencional. */
+/** Cambia la familia tipográfica en todas las capas de texto editoriales
+ *  (conservando notas a mano como Caveat). */
 export function remapSceneFonts(scene: SocialCanvasScene, face: string): SocialCanvasScene {
-  const display = new Set(["Space Grotesk Variable", "Merriweather"]);
+  const preserve = new Set(["Caveat"]);
+  const isMonoFace = /mono/i.test(face);
   return {
     ...scene,
-    elements: scene.elements.map((element) =>
-      element.type === "text" && element.fontFamily && display.has(element.fontFamily)
-        ? { ...element, fontFamily: face }
-        : element,
-    ),
+    elements: scene.elements.map((element) => {
+      if (element.type !== "text") return element;
+      if (element.fontFamily && preserve.has(element.fontFamily)) return element;
+      if (!isMonoFace && element.role === "folio") return element;
+      return { ...element, fontFamily: face };
+    }),
   };
 }
 

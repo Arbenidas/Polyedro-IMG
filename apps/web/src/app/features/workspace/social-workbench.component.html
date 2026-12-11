@@ -1,20 +1,15 @@
 <section class="workbench canvas-studio" aria-label="Estudio de carrusel">
   <header class="topbar">
     <div class="topbar-left">
-      <a class="brand-mark" [routerLink]="topicLink || ['/brands', brandId, 'estudio']" title="Volver a Polyedro Estudio">
+      <a class="brand-mark" [routerLink]="topicLink || ['/brands', brandId, 'estudio']" [title]="topicLink ? 'Volver a Polyedro Estudio' : 'Polyedro Estudio'">
+        @if(topicLink){<poly-icon name="arrow-left" [size]="14" class="brand-back" />}
         <svg class="poly-hex" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
           <polygon points="12 2 21 7 21 17 12 22 3 17 3 7"/>
           <path d="M12 2v20M3 7l9 5 9-5"/>
         </svg>
         <span>Polyedro</span>
       </a>
-      @if(topicLink){
-        <span class="bar-divider" aria-hidden="true"></span>
-        <a class="back-chip" [routerLink]="topicLink" title="Volver al estudio">
-          <poly-icon name="arrow-left" [size]="14" />
-          <span>Estudio</span>
-        </a>
-      }
+      <span class="bar-divider" aria-hidden="true"></span>
       <input
         class="title-input"
         type="text"
@@ -23,10 +18,17 @@
         placeholder="Título del carrusel…"
         [ngModel]="pieceTitle || slideLabel(slide())"
         (ngModelChange)="titleChanged.emit($event)" />
-      <span class="save-badge" role="status" [class.dirty]="dirty">
-        <span class="save-dot" aria-hidden="true"></span>
-        {{dirty ? 'Sin guardar' : 'Guardado'}}
-      </span>
+      @if(dirty || saving){
+        <button type="button" class="save-pill dirty" [disabled]="saving" (click)="save.emit()" title="Guardar cambios · ⌘S">
+          <span class="save-dot" aria-hidden="true"></span>
+          <span>{{saving ? 'Guardando…' : 'Guardar'}}</span>
+        </button>
+      } @else {
+        <span class="save-pill" role="status" title="Todos los cambios guardados">
+          <span class="save-dot" aria-hidden="true"></span>
+          <span>Guardado</span>
+        </span>
+      }
       <div class="history-cluster" role="group" aria-label="Historial">
         <button type="button" class="ghost-icon" aria-label="Deshacer" title="Deshacer · ⌘Z" [disabled]="!canUndo" (click)="cancel();undo.emit()">
           <poly-icon name="undo" [size]="15" />
@@ -40,82 +42,143 @@
     <div class="topbar-modes" role="tablist" aria-label="Modo del estudio">
       <button type="button" role="tab" [attr.aria-selected]="!viewAll()" [class.active]="!viewAll()" (click)="setStudioMode('design')">Diseño</button>
       <button type="button" role="tab" [attr.aria-selected]="viewAll()" [class.active]="viewAll()" (click)="setStudioMode('preview')">Vista previa</button>
-      <button type="button" role="tab" aria-selected="false" (click)="setStudioMode('export')">Exportar</button>
     </div>
 
     <div class="topbar-right">
       @let issues = audit();
-      <div class="audit">
+      @if(issues.length){
         <button
           type="button"
           class="audit-pill"
-          [class.ok]="!issues.length"
-          [attr.aria-expanded]="auditOpen()"
-          (click)="auditOpen.set(!auditOpen());sourcesOpen.set(false)"
-          [title]="issues.length ? 'Revisión automática: hay detalles por corregir' : 'Revisión automática: contraste, márgenes y escala correctos'">
-          <span>{{issues.length ? 'Revisión · ' + issues.length : 'Revisión'}}</span>
-          <poly-icon [name]="issues.length ? 'sliders' : 'check'" [size]="13" />
+          [attr.aria-expanded]="menuOpen() && menuView() === 'audit'"
+          (click)="toggleMenu('audit')"
+          title="Revisión automática: haz clic para ver y seleccionar los detalles por corregir">
+          <poly-icon name="alert" [size]="13" />
+          <span>{{issues.length}}</span>
         </button>
-        @if(auditOpen() && issues.length){
-          <ul class="popover-panel audit-list" aria-label="Avisos de la revisión">
-            @for(issue of issues; track $index){
-              <li>
-                <button type="button" (click)="goToIssue(issue)">
-                  <strong>Lámina {{issue.slide.toString().padStart(2,'0')}}</strong>
-                  <span>{{issue.message}}</span>
+      }
+
+      <div class="topbar-menu-wrap">
+        <button
+          type="button"
+          class="ghost-btn menu-trigger"
+          [attr.aria-expanded]="menuOpen()"
+          aria-haspopup="menu"
+          (click)="toggleMenu('main')"
+          title="Más opciones (revisión, fuentes, composición, descarga)">
+          <poly-icon name="more" [size]="16" />
+          <span class="menu-trigger-label">Opciones</span>
+        </button>
+
+        @if(menuOpen()){
+          <div class="popover-panel topbar-menu" [attr.role]="menuView() === 'main' ? 'menu' : 'dialog'" aria-label="Opciones del editor">
+            @if(menuView() === 'main'){
+              <button type="button" class="menu-item" role="menuitem" (click)="openMenuView('audit')">
+                <poly-icon [name]="issues.length ? 'alert' : 'check'" [size]="15" [class.menu-icon-warn]="issues.length" [class.menu-icon-ok]="!issues.length" />
+                <span class="menu-item-body">
+                  <strong>Revisión automática</strong>
+                  <small>{{issues.length ? issues.length + (issues.length === 1 ? ' aviso por revisar' : ' avisos por revisar') : 'Contraste, bordes y capas bien'}}</small>
+                </span>
+                @if(issues.length){<span class="menu-badge warn">{{issues.length}}</span>}
+                <poly-icon name="chevron-right" [size]="14" class="menu-chevron" />
+              </button>
+
+              @if(sources.length || dossier){
+                <button type="button" class="menu-item" role="menuitem" (click)="openMenuView('sources')">
+                  <poly-icon name="book" [size]="15" />
+                  <span class="menu-item-body">
+                    <strong>Fuentes y contexto</strong>
+                    <small>{{sources.length ? sources.length + (sources.length === 1 ? ' fuente verificada' : ' fuentes verificadas') : 'Resumen del tema'}}</small>
+                  </span>
+                  @if(sources.length){<span class="menu-badge">{{sources.length}}</span>}
+                  <poly-icon name="chevron-right" [size]="14" class="menu-chevron" />
                 </button>
-              </li>
+              }
+
+              <div class="menu-sep" role="separator"></div>
+
+              <button type="button" class="menu-item" role="menuitem" (click)="closeMenu();saveComposition.emit()">
+                <poly-icon name="bookmark" [size]="15" />
+                <span class="menu-item-body">
+                  <strong>Guardar composición</strong>
+                  <small>Reutilizar este estilo y paleta</small>
+                </span>
+              </button>
+
+              <button type="button" class="menu-item" role="menuitem" [disabled]="exporting" (click)="closeMenu();export.emit()">
+                <poly-icon name="download" [size]="15" />
+                <span class="menu-item-body">
+                  <strong>{{exporting ? 'Exportando…' : 'Descargar imágenes'}}</strong>
+                  <small>Exportar PNG / ZIP en alta resolución</small>
+                </span>
+              </button>
+
+            } @else if(menuView() === 'audit'){
+              <div class="menu-subhead">
+                <button type="button" class="menu-back" (click)="openMenuView('main')" aria-label="Volver a opciones">
+                  <poly-icon name="arrow-left" [size]="14" />
+                  <span>Revisión</span>
+                </button>
+                @if(issues.length){<span class="menu-badge warn">{{issues.length}}</span>}
+              </div>
+              @if(issues.length){
+                <p class="menu-hint">Haz clic en un aviso para ir a la lámina y seleccionar la capa.</p>
+                <ul class="audit-list" aria-label="Avisos de la revisión">
+                  @for(issue of issues; track $index){
+                    <li>
+                      <button type="button" (click)="goToIssue(issue)">
+                        <strong>Lámina {{issue.slide.toString().padStart(2,'0')}}</strong>
+                        <span>{{issue.message}}</span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <div class="menu-empty ok">
+                  <poly-icon name="check" [size]="16" />
+                  <div>
+                    <strong>Todo se ve en orden</strong>
+                    <p>No se detectaron problemas de contraste, bordes ni textos encimados.</p>
+                  </div>
+                </div>
+              }
+
+            } @else if(menuView() === 'sources'){
+              <div class="menu-subhead">
+                <button type="button" class="menu-back" (click)="openMenuView('main')" aria-label="Volver a opciones">
+                  <poly-icon name="arrow-left" [size]="14" />
+                  <span>Fuentes y contexto</span>
+                </button>
+              </div>
+              <div class="sources-panel">
+                @if(dossier?.summary){
+                  <div class="sources-block">
+                    <span class="eyebrow">RESUMEN DEL TEMA</span>
+                    <p>{{dossier!.summary}}</p>
+                  </div>
+                }
+                <div class="sources-block">
+                  <span class="eyebrow">FUENTES VERIFICADAS</span>
+                  @if(sources.length){
+                    <ul class="sources-links">
+                      @for(src of sources; track src.url){
+                        <li><a [href]="src.url" target="_blank" rel="noopener noreferrer">{{src.title || src.url}} <poly-icon name="external" [size]="12" /></a></li>
+                      }
+                    </ul>
+                  } @else {
+                    <p class="sources-empty">Esta pieza no tiene enlaces de fuentes web registrados.</p>
+                  }
+                </div>
+              </div>
             }
-          </ul>
+          </div>
         }
       </div>
 
-      @if(sources.length || dossier){
-        <div class="sources-popover-wrap">
-          <button
-            type="button"
-            class="ghost-btn"
-            [attr.aria-expanded]="sourcesOpen()"
-            (click)="sourcesOpen.set(!sourcesOpen());auditOpen.set(false)">
-            <span>Fuentes</span>
-            @if(sources.length){<small class="count-pill">{{sources.length}}</small>}
-          </button>
-          @if(sourcesOpen()){
-            <div class="popover-panel sources-panel" role="dialog" aria-label="Contexto y fuentes">
-              @if(dossier){
-                <div class="sources-block">
-                  <span class="eyebrow">RESUMEN DEL TEMA</span>
-                  <p>{{dossier.summary}}</p>
-                </div>
-              }
-              @if(sources.length){
-                <div class="sources-block">
-                  <span class="eyebrow">FUENTES VERIFICADAS</span>
-                  <ul class="sources-links">
-                    @for(src of sources; track src.url){
-                      <li><a [href]="src.url" target="_blank" rel="noopener noreferrer">{{src.title}} <poly-icon name="external" [size]="12" /></a></li>
-                    }
-                  </ul>
-                </div>
-              }
-            </div>
-          }
-        </div>
-      }
+      <button type="button" class="ghost-icon download-quick" [disabled]="exporting" (click)="export.emit()" [attr.aria-label]="exporting ? 'Exportando imágenes' : 'Descargar imágenes'" [title]="exporting ? 'Exportando…' : 'Descargar imágenes'">
+        <poly-icon name="download" [size]="16" />
+      </button>
 
-      @if(dirty || saving){
-        <button type="button" class="ghost-btn save-trigger" [disabled]="saving" (click)="save.emit()">
-          {{saving ? 'Guardando…' : 'Guardar'}}
-        </button>
-      }
-      <button type="button" class="ghost-btn" (click)="saveComposition.emit()" title="Guardar este estilo y colores como composición reutilizable">
-        <poly-icon name="bookmark" [size]="14" />
-        <span>Guardar composición</span>
-      </button>
-      <button type="button" class="secondary-btn" [disabled]="exporting" (click)="export.emit()">
-        <poly-icon name="download" [size]="14" />
-        <span>{{exporting ? 'Exportando…' : 'Descargar'}}</span>
-      </button>
       <button type="button" class="primary-cta" (click)="publish.emit()">
         <span>Publicar</span>
         <poly-icon name="arrow-right" [size]="14" />
@@ -184,7 +247,26 @@
             </div>
 
             <div class="drawer-block">
-              <span class="eyebrow">AMBIENTE Y PALETA (NO ALTERA EL TEXTO)</span>
+              <div class="drawer-row-head">
+                <span class="eyebrow">RECETAS DE LÁMINA</span>
+                <button type="button" class="text-link-sm" (click)="openShowroom()">Ver showroom →</button>
+              </div>
+              <div class="recipe-mini-grid">
+                @for(rec of recipes.slice(0, 6); track rec.id){
+                  <button type="button" class="recipe-mini-card" (click)="applyRecipeToCurrent(rec.id)" [title]="rec.detail">
+                    <strong>{{rec.label}}</strong>
+                    <small>{{rec.tag}}</small>
+                  </button>
+                }
+              </div>
+              <button type="button" class="secondary-btn wide-btn" (click)="openShowroom()">
+                <poly-icon name="layout" [size]="14" />
+                <span>Abrir Design Showroom ({{recipes.length}} recetas)</span>
+              </button>
+            </div>
+
+            <div class="drawer-block">
+              <span class="eyebrow">AMBIENTE Y PALETA</span>
               <div class="ambient-grid">
                 @for(preset of ambientPresets; track preset.id){
                   <button
@@ -265,75 +347,188 @@
           </section>
 
         }@else if(panel() === 'image'){
-          <section class="drawer-section" aria-label="Generar imagen IA">
+          <section class="drawer-section" aria-label="Generar imagen IA y galería pública">
             <header class="drawer-head">
-              <div><span class="eyebrow">ARTE CON IA</span><h2>Generar elemento</h2></div>
+              <div><span class="eyebrow">ASSETS E IA</span><h2>Imágenes y galería</h2></div>
               <button type="button" class="ghost-icon" (click)="collapsePanel()" aria-label="Ocultar panel" title="Ocultar panel">
                 <poly-icon name="panel-close" [size]="15" />
               </button>
             </header>
 
-            <div class="drawer-block">
-              <span class="eyebrow">TÉCNICA VISUAL</span>
-              <div class="ai-style-grid" role="radiogroup" aria-label="Estilo visual de la imagen">
-                @for(card of imageStyleCards; track card.id){
-                  <button
-                    type="button"
-                    role="radio"
-                    class="ai-style-chip"
-                    [attr.aria-checked]="imageTechnique === card.id"
-                    [class.selected]="imageTechnique === card.id"
-                    (click)="selectImageTechnique(card.id)">
-                    <span class="ai-style-swatch" [style.background]="card.swatch" aria-hidden="true">
-                      <poly-icon [name]="card.icon" [size]="14" />
-                    </span>
-                    <span class="ai-style-text">
-                      <strong>{{card.label}}</strong>
-                      <small>{{card.tag}}</small>
-                    </span>
-                  </button>
+            <div class="segmented-bar image-tabs" role="tablist" aria-label="Modo de assets">
+              <button type="button" role="tab" [attr.aria-selected]="imageTab() === 'create'" [attr.aria-pressed]="imageTab() === 'create'" (click)="setImageTab('create')">Crear IA</button>
+              <button type="button" role="tab" [attr.aria-selected]="imageTab() === 'remix'" [attr.aria-pressed]="imageTab() === 'remix'" (click)="setImageTab('remix')">Mejorar</button>
+              <button type="button" role="tab" [attr.aria-selected]="imageTab() === 'gallery'" [attr.aria-pressed]="imageTab() === 'gallery'" (click)="setImageTab('gallery')">Galería</button>
+            </div>
+
+            @if(imageTab() === 'create'){
+              <div class="drawer-block">
+                <span class="eyebrow">TÉCNICA VISUAL</span>
+                <div class="ai-style-grid" role="radiogroup" aria-label="Estilo visual de la imagen">
+                  @for(card of imageStyleCards; track card.id){
+                    <button
+                      type="button"
+                      role="radio"
+                      class="ai-style-chip"
+                      [attr.aria-checked]="imageTechnique === card.id"
+                      [class.selected]="imageTechnique === card.id"
+                      (click)="selectImageTechnique(card.id)">
+                      <span class="ai-style-swatch" [style.background]="card.swatch" aria-hidden="true">
+                        <poly-icon [name]="card.icon" [size]="14" />
+                      </span>
+                      <span class="ai-style-text">
+                        <strong>{{card.label}}</strong>
+                        <small>{{card.tag}}</small>
+                      </span>
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <div class="drawer-block">
+                <span class="eyebrow">QUÉ QUIERES GENERAR</span>
+                <div class="segmented-bar" role="group" aria-label="Tipo de capa">
+                  <button type="button" [attr.aria-pressed]="imageMode === 'object'" (click)="imageMode = 'object'">Recorte PNG</button>
+                  <button type="button" [attr.aria-pressed]="imageMode === 'illustration'" (click)="imageMode = 'illustration'">Escena / Foto</button>
+                </div>
+                <textarea
+                  id="wb-ai-prompt"
+                  rows="3"
+                  [(ngModel)]="description"
+                  [disabled]="busy()"
+                  placeholder="Ej. Cronómetro metálico retro de estudio, luz natural…"></textarea>
+                <p class="drawer-hint">Se guarda automáticamente en la galería pública para reutilizarlo.</p>
+                @if(checking()){<p class="drawer-hint">Comprobando disponibilidad…</p>}
+                <button
+                  type="button"
+                  class="primary-cta wide-btn generate-layer-btn"
+                  [disabled]="busy() || !description.trim() || (localMode && availability()?.ready !== true)"
+                  (click)="addGeneratedImage()">
+                  <poly-icon name="sparkles" [size]="15" />
+                  <span>{{busy() ? 'Generando…' : 'Generar e insertar'}}</span>
+                </button>
+              </div>
+
+              <div class="drawer-block">
+                <span class="eyebrow">AUTO-DECORAR</span>
+                <p class="drawer-hint">La IA lee tu lámina y crea 2 recortes acordes al tema.</p>
+                <button
+                  type="button"
+                  class="secondary-btn wide-btn"
+                  [disabled]="busy() || (localMode && availability()?.ready !== true)"
+                  (click)="fillSlide()">
+                  <poly-icon name="wand" [size]="14" />
+                  <span>{{busy() ? 'Generando…' : 'Proponer 2 recortes IA'}}</span>
+                </button>
+                @if(fillPlan().length){
+                  <ul class="fill-plan">@for(item of fillPlan(); track $index){<li>{{item}}</li>}</ul>
                 }
               </div>
-            </div>
 
-            <div class="drawer-block">
-              <span class="eyebrow">QUÉ QUIERES GENERAR</span>
-              <div class="segmented-bar" role="group" aria-label="Tipo de capa">
-                <button type="button" [attr.aria-pressed]="imageMode === 'object'" (click)="imageMode = 'object'">Recorte PNG</button>
-                <button type="button" [attr.aria-pressed]="imageMode === 'illustration'" (click)="imageMode = 'illustration'">Escena / Foto</button>
+            } @else if(imageTab() === 'remix'){
+              <div class="drawer-block">
+                <span class="eyebrow">SUBE UNA IMAGEN O LOGO</span>
+                <p class="drawer-hint">La IA lo regenera o mejora como un asset nuevo y lo guarda en la galería pública.</p>
+                <label class="remix-dropzone">
+                  @if(remixPreview()){
+                    <img [src]="remixPreview()" alt="Vista previa del archivo subido" class="remix-preview-img" />
+                    <span class="remix-change">Cambiar imagen o logo</span>
+                  } @else {
+                    <poly-icon name="upload" [size]="20" />
+                    <strong>Elegir imagen o logo</strong>
+                    <small>PNG, JPG o WebP · máx. 8 MB</small>
+                  }
+                  <input type="file" accept="image/png,image/jpeg,image/webp" (change)="onRemixFileChange($event)" />
+                </label>
               </div>
-              <textarea
-                id="wb-ai-prompt"
-                rows="3"
-                [(ngModel)]="description"
-                [disabled]="busy()"
-                placeholder="Ej. Cronómetro metálico retro de estudio, luz natural…"></textarea>
-              @if(checking()){<p class="drawer-hint">Comprobando disponibilidad…</p>}
-              <button
-                type="button"
-                class="primary-cta wide-btn generate-layer-btn"
-                [disabled]="busy() || !description.trim() || (localMode && availability()?.ready !== true)"
-                (click)="addGeneratedImage()">
-                <poly-icon name="sparkles" [size]="15" />
-                <span>{{busy() ? 'Generando…' : 'Generar e insertar'}}</span>
-              </button>
-            </div>
 
-            <div class="drawer-block">
-              <span class="eyebrow">AUTO-DECORAR</span>
-              <p class="drawer-hint">La IA lee tu lámina y crea 2 recortes acordes al tema.</p>
-              <button
-                type="button"
-                class="secondary-btn wide-btn"
-                [disabled]="busy() || (localMode && availability()?.ready !== true)"
-                (click)="fillSlide()">
-                <poly-icon name="wand" [size]="14" />
-                <span>{{busy() ? 'Generando…' : 'Proponer 2 recortes IA'}}</span>
-              </button>
-              @if(fillPlan().length){
-                <ul class="fill-plan">@for(item of fillPlan(); track $index){<li>{{item}}</li>}</ul>
-              }
-            </div>
+              <div class="drawer-block">
+                <span class="eyebrow">ESTILO DE TRANSFORMACIÓN</span>
+                <div class="ai-style-grid">
+                  @for(card of imageStyleCards; track card.id){
+                    <button
+                      type="button"
+                      class="ai-style-chip"
+                      [class.selected]="imageTechnique === card.id"
+                      (click)="selectImageTechnique(card.id)">
+                      <span class="ai-style-swatch" [style.background]="card.swatch" aria-hidden="true">
+                        <poly-icon [name]="card.icon" [size]="14" />
+                      </span>
+                      <span class="ai-style-text">
+                        <strong>{{card.label}}</strong>
+                        <small>{{card.tag}}</small>
+                      </span>
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <div class="drawer-block">
+                <span class="eyebrow">NOMBRE Y DIRECCIÓN</span>
+                <input
+                  type="text"
+                  class="drawer-input"
+                  [(ngModel)]="remixTitle"
+                  placeholder="Nombre para la galería (ej. Logo 3D)" />
+                <textarea
+                  rows="3"
+                  [(ngModel)]="remixInstruction"
+                  [disabled]="busy()"
+                  placeholder="Ej. Convierte este logo en un icono 3D de arcilla mate sin fondo…"></textarea>
+                <label class="toggle-line">
+                  <input type="checkbox" [(ngModel)]="remixTransparent" />
+                  <span>Fondo transparente (sticker / logo PNG)</span>
+                </label>
+                <button
+                  type="button"
+                  class="primary-cta wide-btn"
+                  [disabled]="busy() || !remixFile"
+                  (click)="runAiRemix()">
+                  <poly-icon name="sparkles" [size]="15" />
+                  <span>{{busy() ? 'Regenerando…' : 'Mejorar con IA y guardar'}}</span>
+                </button>
+              </div>
+
+            } @else if(imageTab() === 'gallery'){
+              <div class="drawer-block">
+                <span class="eyebrow">GALERÍA PÚBLICA DE ASSETS</span>
+                <input
+                  type="search"
+                  class="drawer-input"
+                  [(ngModel)]="galleryQuery"
+                  (ngModelChange)="loadGallery()"
+                  placeholder="Buscar recortes, logos, iconos…" />
+                <div class="surface-pills gallery-filters">
+                  <button type="button" [class.active]="galleryKind === 'all'" (click)="galleryKind = 'all'; loadGallery()">Todos</button>
+                  <button type="button" [class.active]="galleryKind === 'cutout'" (click)="galleryKind = 'cutout'; loadGallery()">Recortes</button>
+                  <button type="button" [class.active]="galleryKind === 'logo-remix'" (click)="galleryKind = 'logo-remix'; loadGallery()">Logos</button>
+                  <button type="button" [class.active]="galleryKind === 'illustration'" (click)="galleryKind = 'illustration'; loadGallery()">Escenas</button>
+                </div>
+
+                @if(galleryLoading()){
+                  <p class="drawer-hint">Cargando galería…</p>
+                } @else if(galleryItems().length){
+                  <div class="public-gallery-grid">
+                    @for(asset of galleryItems(); track asset.id){
+                      <button type="button" class="gallery-card" [disabled]="busy()" (click)="insertPublicAsset(asset)" [title]="'Insertar: ' + asset.title">
+                        <span class="gallery-thumb">
+                          <img [src]="asset.url" [alt]="asset.title" loading="lazy" />
+                        </span>
+                        <span class="gallery-meta">
+                          <strong>{{asset.title}}</strong>
+                          @if(asset.style){<small>{{asset.style}}</small>}
+                        </span>
+                      </button>
+                    }
+                  </div>
+                } @else {
+                  <div class="gallery-empty">
+                    <p>Todavía no hay assets que coincidan.</p>
+                    <small>Cada imagen que generes o mejores con IA se guarda aquí para reutilizarla en un clic.</small>
+                  </div>
+                }
+              </div>
+            }
           </section>
 
         }@else if(panel() === 'element' && element()?.type === 'image'){
@@ -827,16 +1022,39 @@
           <span class="film-caption">{{slideNumber(item).toString().padStart(2,'0')}} · {{slideLabel(item)}}</span>
         </button>
       }
-      <button
-        class="film-add"
-        type="button"
-        [disabled]="slides.length >= 8"
-        aria-label="Añadir nueva lámina"
-        title="Añadir lámina ({{slides.length}}/8)"
-        (click)="addSlide.emit()">
-        <poly-icon name="plus" [size]="18" />
-        <small>Lámina</small>
-      </button>
+      <div class="film-add-wrap">
+        <button
+          class="film-add"
+          type="button"
+          [disabled]="slides.length >= 8"
+          [attr.aria-expanded]="recipePickerOpen()"
+          aria-label="Añadir nueva lámina desde receta"
+          title="Añadir lámina desde receta ({{slides.length}}/8)"
+          (click)="recipePickerOpen.set(!recipePickerOpen())">
+          <poly-icon name="plus" [size]="18" />
+          <small>Lámina</small>
+        </button>
+
+        @if(recipePickerOpen()){
+          <div class="recipe-picker-popover" role="dialog" aria-label="Elegir receta para nueva lámina">
+            <div class="recipe-picker-head">
+              <strong>Nueva lámina con receta</strong>
+              <button type="button" class="text-link-sm" (click)="openShowroom('all')">Ver showroom →</button>
+            </div>
+            <div class="recipe-picker-grid">
+              @for(rec of recipes; track rec.id){
+                <button type="button" class="recipe-pick-btn" (click)="addSlideWithRecipe(rec.id)">
+                  <strong>{{rec.label}}</strong>
+                  <small>{{rec.detail}}</small>
+                </button>
+              }
+            </div>
+            <button type="button" class="recipe-blank-btn" (click)="addBlankSlide()">
+              Crear lámina vacía
+            </button>
+          </div>
+        }
+      </div>
     </div>
 
     <div class="film-controls">
@@ -864,6 +1082,68 @@
     </div>
   </footer>
 </section>
+
+@if(showroomOpen()){
+  <div class="showroom-backdrop" (click)="closeShowroom()" role="dialog" aria-modal="true" aria-label="Design Showroom de plantillas y estilos">
+    <section class="showroom-modal" (click)="$event.stopPropagation()">
+      <header class="showroom-head">
+        <div>
+          <span class="eyebrow">DESIGN SHOWROOM</span>
+          <h2>Recetas y estilos combinados</h2>
+          <p>Compara cada plantilla en todos los ambientes para decidir cuáles usar o conservar.</p>
+        </div>
+        <button type="button" class="ghost-icon" (click)="closeShowroom()" aria-label="Cerrar showroom">
+          <poly-icon name="x" [size]="18" />
+        </button>
+      </header>
+
+      <div class="showroom-filters">
+        <div class="showroom-pills" role="group" aria-label="Filtrar por ambiente">
+          <button type="button" [class.active]="showroomStyleId() === 'all'" (click)="setShowroomStyle('all')">Todos ({{recipes.length * ambientPresets.length}})</button>
+          @for(amb of ambientPresets; track amb.id){
+            <button type="button" [class.active]="showroomStyleId() === amb.id" (click)="setShowroomStyle(amb.id)">
+              <i class="swatch-dot" [style.background]="amb.background" [style.borderColor]="amb.accent"></i>
+              <span>{{amb.label}}</span>
+            </button>
+          }
+        </div>
+        <div class="showroom-cats" role="group" aria-label="Filtrar por tipo de lámina">
+          <button type="button" [class.active]="showroomCategory() === 'all'" (click)="setShowroomCategory('all')">Todas ({{recipes.length}})</button>
+          <button type="button" [class.active]="showroomCategory() === 'portada'" (click)="setShowroomCategory('portada')">Portada</button>
+          <button type="button" [class.active]="showroomCategory() === 'contenido'" (click)="setShowroomCategory('contenido')">Contenido</button>
+          <button type="button" [class.active]="showroomCategory() === 'datos'" (click)="setShowroomCategory('datos')">Datos</button>
+          <button type="button" [class.active]="showroomCategory() === 'visual'" (click)="setShowroomCategory('visual')">Visual</button>
+          <button type="button" [class.active]="showroomCategory() === 'cierre'" (click)="setShowroomCategory('cierre')">Cierre</button>
+        </div>
+      </div>
+
+      <div class="showroom-grid">
+        @for(entry of showroomEntries(); track entry.key){
+          <article class="showroom-card">
+            <div class="showroom-preview" [style.background]="entry.ambient.background">
+              @if(showroomThumbs()[entry.key]; as thumb){
+                <img [src]="thumb" [alt]="entry.recipe.label + ' en ' + entry.ambient.label" />
+              } @else {
+                <span class="showroom-loading">Renderizando…</span>
+              }
+            </div>
+            <div class="showroom-card-body">
+              <div class="showroom-card-meta">
+                <strong>#{{entry.recipe.code}} · {{entry.recipe.label}}</strong>
+                <span class="showroom-tag">{{entry.ambient.label}}</span>
+              </div>
+              <small>{{entry.recipe.detail}}</small>
+              <div class="showroom-card-actions">
+                <button type="button" class="secondary-btn" (click)="applyRecipeToCurrent(entry.recipe.id, entry.ambient.id)">Aplicar aquí</button>
+                <button type="button" class="primary-cta" [disabled]="slides.length >= 8" (click)="addSlideWithRecipe(entry.recipe.id, entry.ambient.id)">+ Lámina</button>
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+    </section>
+  </div>
+}
 
 @if(review(); as source){
   <poly-cutout-editor [source]="source" [ownsModelLease]="true" (closed)="closeReview()" (saved)="saveCutout($event)" />

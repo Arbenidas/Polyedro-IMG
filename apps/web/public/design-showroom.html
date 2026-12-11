@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Polyedro · Design Showroom (20 Recetas × 6 Estilos)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Instrument+Serif:ital@0;1&family=Share+Tech+Mono&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #131211;
+      --panel: #1a1917;
+      --surface: #22211e;
+      --muted-bg: #2b2926;
+      --border: #2c2a26;
+      --border-strong: #3e3b36;
+      --ink: #f3f1ec;
+      --ink-soft: #d2cec6;
+      --muted: #8f8a80;
+      --accent: #e85527;
+      --accent-soft: rgba(232, 85, 39, 0.16);
+      --ok: #7ed37c;
+      --danger: #f06558;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header.top {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(26, 25, 23, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px 14px;
+    }
+
+    .top-row {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .filters {
+      max-width: 1440px;
+      margin: 12px auto 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    button.pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-soft);
+      font: 500 12px/1 'Space Grotesk', sans-serif;
+      cursor: pointer;
+      transition: border-color 120ms ease, background 120ms ease;
+    }
+
+    button.pill:hover { border-color: var(--border-strong); color: var(--ink); }
+
+    button.pill.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      display: inline-block;
+    }
+
+    main {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 22px 24px 110px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 140ms ease, border-color 140ms ease, opacity 140ms ease;
+    }
+
+    .card:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+    .card.keep { border-color: var(--ok); box-shadow: 0 0 0 1px rgba(126, 211, 124, 0.35); }
+    .card.drop { opacity: 0.42; border-color: var(--danger); }
+
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      overflow: hidden;
+      cursor: zoom-in;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .stage-scaler {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1080px;
+      height: 1350px;
+      transform-origin: top left;
+      pointer-events: none;
+    }
+
+    .card-body {
+      padding: 12px 14px 14px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-head strong {
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .tag {
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--muted-bg);
+      color: var(--ink-soft);
+      font-size: 10.5px;
+      white-space: nowrap;
+    }
+
+    .card-desc {
+      margin: 0;
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .vote-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .vote-btn {
+      padding: 7px 8px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-soft);
+      font: 600 11.5px/1 'Space Grotesk', sans-serif;
+      cursor: pointer;
+    }
+
+    .vote-btn.yes.active { background: rgba(126, 211, 124, 0.18); border-color: var(--ok); color: var(--ok); }
+    .vote-btn.no.active { background: rgba(240, 101, 88, 0.18); border-color: var(--danger); color: var(--danger); }
+
+    /* Sticky shortlist bar */
+    .shortlist-bar {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      z-index: 60;
+      width: min(920px, calc(100vw - 28px));
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: rgba(26, 25, 23, 0.96);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12.5px;
+    }
+
+    .shortlist-meta { color: var(--ink-soft); }
+    .shortlist-meta strong { color: var(--ink); }
+
+    .cta {
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #fff;
+      font: 600 12px/1 'Space Grotesk', sans-serif;
+      cursor: pointer;
+    }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(10, 9, 8, 0.85);
+      backdrop-filter: blur(8px);
+      display: none;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .lightbox.open { display: grid; }
+
+    .lightbox-inner {
+      display: grid;
+      gap: 12px;
+      justify-items: center;
+    }
+
+    .lightbox-frame {
+      position: relative;
+      width: min(520px, 88vw);
+      aspect-ratio: 4 / 5;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+    }
+
+    .lightbox-caption {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--ink-soft);
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="top-row">
+      <div class="brand">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f3f1ec" stroke-width="1.8">
+          <polygon points="12 2 21 7 21 17 12 22 3 17 3 7"/>
+          <path d="M12 2v20M3 7l9 5 9-5"/>
+        </svg>
+        <div>
+          <h1>Polyedro · Design Showroom</h1>
+          <p>20 recetas editoriales × 6 ambientes. Haz clic en cualquier lámina para ampliarla y vota cuáles se quedan.</p>
+        </div>
+      </div>
+      <div class="pill-row" id="catPills"></div>
+    </div>
+    <div class="filters">
+      <div class="pill-row" id="stylePills"></div>
+    </div>
+  </header>
+
+  <main>
+    <div class="grid" id="grid"></div>
+  </main>
+
+  <div class="shortlist-bar">
+    <div class="shortlist-meta" id="shortlistText">Marca <strong>Se queda</strong> o <strong>Descartar</strong> en las tarjetas para armar tu selección.</div>
+    <button type="button" class="cta" id="copyBtn">Copiar selección</button>
+  </div>
+
+  <div class="lightbox" id="lightbox">
+    <div class="lightbox-inner">
+      <div class="lightbox-frame" id="lightboxFrame"></div>
+      <div class="lightbox-caption">
+        <span id="lightboxTitle"></span>
+        <button type="button" class="pill" id="lightboxClose">Cerrar (Esc)</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const AMBIENTS = [
+      { id: 'paper-cream', label: 'Papel Crema', background: '#F5F2EB', ink: '#161514', muted: '#6B665E', accent: '#E85527', panel: '#FFFFFF' },
+      { id: 'ink-dark', label: 'Tinta Oscura', background: '#141413', ink: '#F5F2EB', muted: '#A8A29E', accent: '#FF5C28', panel: '#22211E' },
+      { id: 'swiss-red', label: 'Suizo Rojo', background: '#F7F5F0', ink: '#141413', muted: '#57534E', accent: '#E63B1F', panel: '#FFFFFF' },
+      { id: 'cutting-mat', label: 'Tapete Verde', background: '#3F6A3C', ink: '#F5F2EB', muted: '#D1E4CF', accent: '#F2DF3A', panel: '#2E512C' },
+      { id: 'cobalt-zine', label: 'Cobalto Zine', background: '#111827', ink: '#F5F0E4', muted: '#94A3B8', accent: '#2563EB', panel: '#1E293B' },
+      { id: 'sand-teal', label: 'Arena & Teal', background: '#EFECE4', ink: '#1C1917', muted: '#78716C', accent: '#0F766E', panel: '#FFFFFF' },
+    ];
+
+    const RECIPES = [
+      { id: 'cover-editorial', code: '01', label: 'Portada editorial', detail: 'Titular fuerte + subtítulo + marco inferior', category: 'portada' },
+      { id: 'cover-poster', code: '02', label: 'Póster tipográfico', detail: 'Titular gigante + tira inclinada de acento', category: 'portada' },
+      { id: 'cover-split-frame', code: '03', label: 'Portada partida', detail: 'Columna editorial izquierda + imagen vertical', category: 'portada' },
+      { id: 'cover-badge-stack', code: '04', label: 'Portada con etiquetas', detail: 'Titular limpio + 3 píldoras temáticas + tarjeta', category: 'portada' },
+      { id: 'steps-list', code: '05', label: '3 pasos / Lista', detail: 'Tres bloques numerados muy legibles', category: 'contenido' },
+      { id: 'compare-split', code: '06', label: 'Comparativa A vs B', detail: 'Dos columnas contrastadas lado a lado', category: 'contenido' },
+      { id: 'checklist-card', code: '07', label: 'Checklist práctica', detail: '4 puntos accionables con marca de verificación', category: 'contenido' },
+      { id: 'timeline-vertical', code: '08', label: 'Línea de tiempo', detail: '3 hitos o fases conectados en eje vertical', category: 'contenido' },
+      { id: 'bento-grid', code: '09', label: 'Bento 2×2', detail: 'Cuadrícula modular con 1 tarjeta destacada', category: 'contenido' },
+      { id: 'myth-reality', code: '10', label: 'Mito vs Realidad', detail: 'Dos bloques apilados con contraste claro', category: 'contenido' },
+      { id: 'big-stat', code: '11', label: 'Cifra protagonista', detail: 'Dato gigante en acento + contexto claro', category: 'datos' },
+      { id: 'kpi-trio', code: '12', label: 'Trío de métricas', detail: '3 KPIs en fila + lectura estratégica abajo', category: 'datos' },
+      { id: 'bar-comparison', code: '13', label: 'Gráfico de barras', detail: '3 barras proporcionales con porcentajes', category: 'datos' },
+      { id: 'formula-equation', code: '14', label: 'Fórmula / Regla', detail: 'Ecuación visual A + B = Resultado', category: 'datos' },
+      { id: 'sticky-board', code: '15', label: 'Tablero Post-it', detail: 'Titular + 3 notas adhesivas editables', category: 'visual' },
+      { id: 'photo-frame', code: '16', label: 'Imagen + Titular', detail: 'Marco protagonista arriba + titular abajo', category: 'visual' },
+      { id: 'pull-quote', code: '17', label: 'Cita destacada', detail: 'Frase editorial protagonista + autor', category: 'visual' },
+      { id: 'editorial-collage', code: '18', label: 'Collage + Tira papel', detail: 'Marco visual + tira rotada + post-it lateral', category: 'visual' },
+      { id: 'closing-cta', code: '19', label: 'Cierre / CTA', detail: 'Resumen final + botón destacado + firma', category: 'cierre' },
+      { id: 'summary-takeaways', code: '20', label: 'Resumen (TL;DR)', detail: '3 aprendizajes rápidos + barra de cierre', category: 'cierre' },
+    ];
+
+    const CATS = [
+      { id: 'all', label: 'Todas (20)' },
+      { id: 'portada', label: 'Portada' },
+      { id: 'contenido', label: 'Contenido' },
+      { id: 'datos', label: 'Datos' },
+      { id: 'visual', label: 'Visual' },
+      { id: 'cierre', label: 'Cierre' },
+    ];
+
+    let activeStyle = 'paper-cream';
+    let activeCat = 'all';
+    const votes = {}; // code -> 'keep' | 'drop'
+
+    const isDark = hex => {
+      const n = parseInt(hex.slice(1), 16);
+      return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) < 125;
+    };
+    const contrastInk = hex => isDark(hex) ? '#FFFFFF' : '#161514';
+
+    function slideHtml(recipeId, p) {
+      const dark = isDark(p.background);
+      const border = dark ? 'rgba(255,255,255,0.14)' : 'rgba(22,21,20,0.12)';
+      const aInk = contrastInk(p.accent);
+      const mono = `'Share Tech Mono', monospace`;
+      const disp = `'Space Grotesk', sans-serif`;
+      const hand = `'Caveat', cursive`;
+      const gridBg = p.id === 'cutting-mat'
+        ? `background-image: linear-gradient(rgba(255,255,255,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.07) 1px, transparent 1px); background-size: 48px 48px;`
+        : '';
+
+      const wrap = inner => `
+        <div style="position:relative;width:1080px;height:1350px;background:${p.background};${gridBg}color:${p.ink};font-family:${disp};overflow:hidden;">
+          ${inner}
+          <div style="position:absolute;right:76px;bottom:44px;font:600 21px/1 ${mono};color:${p.muted};opacity:.78;letter-spacing:1.5px;">01 / 05</div>
+        </div>`;
+
+      const kicker = (txt, x = 84, y = 92, col = p.accent, extra = '') =>
+        `<div style="position:absolute;left:${x}px;top:${y}px;font:700 22px/1.2 ${mono};color:${col};letter-spacing:2px;${extra}">${txt}</div>`;
+
+      switch (recipeId) {
+        case 'cover-editorial':
+          return wrap(`
+            ${kicker('GUÍA PRÁCTICA · TEMA CLAVE')}
+            <div style="position:absolute;left:84px;top:158px;width:912px;font:800 98px/0.98 ${disp};letter-spacing:-2px;">Tu gran idea en una frase directa</div>
+            <div style="position:absolute;left:84px;top:478px;width:148px;height:10px;border-radius:5px;background:${p.accent};"></div>
+            <div style="position:absolute;left:84px;top:520px;width:840px;font:500 35px/1.3 ${disp};color:${p.muted};">Resume en dos líneas por qué esto importa hoy y qué aprenderá quien deslice.</div>
+            <div style="position:absolute;left:84px;top:680px;width:912px;height:530px;border-radius:26px;background:${p.panel};border:2px solid ${border};box-shadow:0 14px 28px rgba(0,0,0,.14);display:grid;place-items:center;padding:40px;text-align:center;font:600 28px/1.35 ${disp};color:${p.muted};">Coloca aquí una imagen IA, gráfico o captura destacada</div>
+          `);
+
+        case 'cover-poster':
+          return wrap(`
+            <div style="position:absolute;left:84px;top:96px;width:912px;text-align:center;font:700 23px/1.2 ${mono};color:${p.muted};letter-spacing:2.5px;">EDICIÓN ESPECIAL · 2026</div>
+            <div style="position:absolute;left:76px;top:210px;width:928px;text-align:center;font:800 148px/0.92 ${disp};letter-spacing:-3px;">DISEÑA<br>CON MENOS<br>RUIDO</div>
+            <div style="position:absolute;left:140px;top:760px;width:800px;height:112px;border-radius:10px;background:${p.accent};color:${aInk};transform:rotate(-2.2deg);box-shadow:0 12px 26px rgba(0,0,0,.22);display:grid;place-items:center;font:800 42px/1 ${disp};letter-spacing:1px;">EL SISTEMA EN 5 MINUTOS</div>
+            <div style="position:absolute;left:140px;top:960px;width:800px;text-align:center;font:500 34px/1.35 ${disp};color:${p.muted};">Desliza para ver las reglas prácticas que hacen que cualquier lámina se vea profesional.</div>
+            <div style="position:absolute;left:140px;top:1175px;width:800px;text-align:center;font:700 24px/1 ${mono};color:${p.muted};letter-spacing:2px;">@tu_marca</div>
+          `);
+
+        case 'cover-split-frame':
+          return wrap(`
+            ${kicker('CASO DE ESTUDIO', 76, 112)}
+            <div style="position:absolute;left:76px;top:186px;width:450px;font:800 80px/1.0 ${disp};letter-spacing:-2px;">Por qué este detalle cambia todo</div>
+            <div style="position:absolute;left:76px;top:640px;width:110px;height:8px;border-radius:4px;background:${p.accent};"></div>
+            <div style="position:absolute;left:76px;top:682px;width:430px;font:400 34px/1.36 ${disp};color:${p.muted};">Una explicación clara y visual en menos de 60 segundos.</div>
+            <div style="position:absolute;left:76px;top:1080px;width:280px;height:74px;border-radius:37px;background:${p.accent};color:${aInk};display:grid;place-items:center;font:700 28px/1 ${disp};">Desliza →</div>
+            <div style="position:absolute;left:556px;top:92px;width:448px;height:1120px;border-radius:28px;background:${p.panel};border:2px solid ${border};box-shadow:0 16px 30px rgba(0,0,0,.16);display:grid;place-items:center;text-align:center;padding:30px;font:600 30px/1.3 ${disp};color:${p.muted};">Imagen vertical<br>o recorte IA</div>
+          `);
+
+        case 'cover-badge-stack':
+          return wrap(`
+            ${kicker('MAPA RÁPIDO', 84, 96, p.muted)}
+            <div style="position:absolute;left:84px;top:156px;width:912px;font:800 84px/1.02 ${disp};letter-spacing:-2px;">Todo lo que necesitas dominar esta semana</div>
+            <div style="position:absolute;left:84px;top:492px;display:flex;gap:18px;">
+              <span style="padding:18px 28px;border-radius:34px;background:${p.accent};color:${aInk};font:700 24px/1 ${disp};">01 · Fundamentos</span>
+              <span style="padding:18px 28px;border-radius:34px;background:${p.panel};border:2px solid ${border};font:700 24px/1 ${disp};">02 · Ejemplos</span>
+              <span style="padding:18px 28px;border-radius:34px;background:${p.panel};border:2px solid ${border};font:700 24px/1 ${disp};">03 · Checklist</span>
+            </div>
+            <div style="position:absolute;left:84px;top:616px;width:912px;height:590px;border-radius:28px;background:${p.panel};border:2px solid ${border};box-shadow:0 14px 28px rgba(0,0,0,.14);padding:54px;">
+              <div style="font:700 22px/1 ${mono};color:${p.accent};letter-spacing:2px;margin-bottom:28px;">QUÉ VAS A ENCONTRAR</div>
+              <div style="font:500 42px/1.3 ${disp};color:${p.ink};">Un recorrido sin relleno con ideas accionables, métricas reales y plantillas listas para aplicar en tu flujo de trabajo.</div>
+              <div style="position:absolute;left:54px;bottom:48px;font:500 25px/1 ${disp};color:${p.muted};">Lectura estimada: 2 min · Guarda esta guía</div>
+            </div>
+          `);
+
+        case 'steps-list':
+          return wrap(`
+            ${kicker('PASO A PASO')}
+            <div style="position:absolute;left:84px;top:144px;width:912px;font:800 70px/1.04 ${disp};letter-spacing:-1.5px;">Tres claves para aplicarlo hoy</div>
+            ${[
+              ['01', 'Define una sola idea por lámina', 'Menos texto hace que el mensaje se recuerde el doble.'],
+              ['02', 'Apóyate en un punto focal claro', 'Una cifra, un recorte o un esquema guía la mirada.'],
+              ['03', 'Cierra con una acción concreta', 'Invita a guardar, comentar o aplicar el paso siguiente.'],
+            ].map(([n, t, d], i) => `
+              <div style="position:absolute;left:84px;top:${344 + i * 288}px;width:912px;height:254px;border-radius:22px;background:${p.panel};border:2px solid ${border};padding:38px;display:flex;gap:32px;align-items:flex-start;">
+                <div style="width:86px;height:86px;flex:none;border-radius:18px;background:${p.accent};color:${aInk};display:grid;place-items:center;font:800 36px/1 ${mono};">${n}</div>
+                <div>
+                  <div style="font:700 38px/1.15 ${disp};margin-bottom:14px;">${t}</div>
+                  <div style="font:400 30px/1.32 ${disp};color:${p.muted};">${d}</div>
+                </div>
+              </div>
+            `).join('')}
+          `);
+
+        case 'compare-split':
+          return wrap(`
+            ${kicker('COMPARATIVA')}
+            <div style="position:absolute;left:84px;top:148px;width:912px;font:800 70px/1.04 ${disp};letter-spacing:-1.5px;">Enfoque clásico vs. nuevo enfoque</div>
+            <div style="position:absolute;left:84px;top:360px;width:438px;height:830px;border-radius:24px;background:${p.panel};border:2px solid ${border};padding:36px;">
+              <div style="width:92px;height:8px;border-radius:4px;background:${p.muted};margin-bottom:24px;"></div>
+              <div style="font:800 44px/1.1 ${disp};margin-bottom:36px;">Antes</div>
+              <div style="font:400 32px/1.42 ${disp};color:${p.muted};">• Mucho trabajo manual repetitivo.<br><br>• Resultados inconsistentes entre piezas.<br><br>• Difícil de iterar rápido.</div>
+            </div>
+            <div style="position:absolute;left:558px;top:360px;width:438px;height:830px;border-radius:24px;background:${p.panel};border:3px solid ${p.accent};box-shadow:0 14px 28px rgba(0,0,0,.16);padding:36px;">
+              <div style="width:92px;height:8px;border-radius:4px;background:${p.accent};margin-bottom:24px;"></div>
+              <div style="font:800 44px/1.1 ${disp};color:${p.accent};margin-bottom:36px;">Ahora</div>
+              <div style="font:500 32px/1.42 ${disp};color:${p.ink};">• Recetas listas para personalizar.<br><br>• Coherencia visual en todo el carrusel.<br><br>• Edita y publica en minutos.</div>
+            </div>
+          `);
+
+        case 'checklist-card':
+          return wrap(`
+            ${kicker('CHECKLIST ANTES DE PUBLICAR')}
+            <div style="position:absolute;left:84px;top:146px;width:912px;font:800 72px/1.04 ${disp};letter-spacing:-1.5px;">Verifica estos 4 puntos clave</div>
+            <div style="position:absolute;left:84px;top:326px;width:912px;height:874px;border-radius:28px;background:${p.panel};border:2px solid ${border};box-shadow:0 14px 28px rgba(0,0,0,.14);padding:46px;display:grid;gap:34px;align-content:center;">
+              ${[
+                ['Gancho claro en los primeros 3 segundos', 'El titular debe entenderse sin leer el resto.'],
+                ['Un solo mensaje principal por lámina', 'Evita párrafos largos o listas interminables.'],
+                ['Contraste alto y tipografía legible en móvil', 'Comprueba cómo se lee en pantalla pequeña.'],
+                ['Cierre con invitación concreta', 'Indica qué hacer al terminar de deslizar.'],
+              ].map(([t, d]) => `
+                <div style="display:flex;gap:28px;align-items:flex-start;">
+                  <div style="width:58px;height:58px;flex:none;border-radius:50%;background:${p.accent};color:${aInk};display:grid;place-items:center;font:800 30px/1 ${disp};">✓</div>
+                  <div>
+                    <div style="font:700 34px/1.15 ${disp};margin-bottom:8px;">${t}</div>
+                    <div style="font:400 28px/1.3 ${disp};color:${p.muted};">${d}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `);
+
+        case 'timeline-vertical':
+          return wrap(`
+            ${kicker('HOJA DE RUTA')}
+            <div style="position:absolute;left:84px;top:144px;width:912px;font:800 72px/1.04 ${disp};letter-spacing:-1.5px;">Cómo evoluciona en 3 fases</div>
+            <div style="position:absolute;left:142px;top:390px;width:6px;height:700px;background:${p.accent};opacity:.45;border-radius:3px;"></div>
+            ${[
+              ['FASE 01 · DÍA 1', 'Diagnóstico y objetivo', 'Identifica qué pieza tiene mayor impacto y recorta lo secundario.'],
+              ['FASE 02 · SEMANA 1', 'Sistema repetible', 'Usa recetas base y paleta consistente para producir el doble.'],
+              ['FASE 03 · MES 1', 'Iteración con datos', 'Conserva los formatos que generan más guardados y descarta el resto.'],
+            ].map(([tag, t, d], i) => `
+              <div style="position:absolute;left:121px;top:${386 + i * 288}px;width:48px;height:48px;border-radius:50%;background:${p.accent};border:6px solid ${p.background};"></div>
+              <div style="position:absolute;left:204px;top:${350 + i * 288}px;width:792px;height:248px;border-radius:22px;background:${p.panel};border:2px solid ${border};padding:28px 34px;">
+                <div style="font:700 20px/1 ${mono};color:${p.accent};letter-spacing:1.8px;margin-bottom:12px;">${tag}</div>
+                <div style="font:700 38px/1.12 ${disp};margin-bottom:12px;">${t}</div>
+                <div style="font:400 29px/1.32 ${disp};color:${p.muted};">${d}</div>
+              </div>
+            `).join('')}
+          `);
+
+        case 'bento-grid':
+          return wrap(`
+            ${kicker('ARQUITECTURA MODULAR')}
+            <div style="position:absolute;left:84px;top:146px;width:912px;font:800 70px/1.04 ${disp};letter-spacing:-1.5px;">Cuatro pilares en un vistazo</div>
+            <div style="position:absolute;left:84px;top:334px;width:912px;display:grid;grid-template-columns:1fr 1fr;gap:32px;">
+              ${[
+                ['01', 'Velocidad', 'Parte de una receta lista en vez de una hoja en blanco.', true],
+                ['02', 'Consistencia', 'Misma paleta, jerarquía y ritmo en cada lámina.', false],
+                ['03', 'Claridad', 'Cada bloque respira y guía la lectura sin esfuerzo.', false],
+                ['04', 'Flexibilidad', 'Cambia colores, tipografías o assets en un clic.', false],
+              ].map(([n, t, d, hi]) => `
+                <div style="height:420px;border-radius:26px;padding:38px;background:${hi ? p.accent : p.panel};color:${hi ? aInk : p.ink};border:2px solid ${hi ? p.accent : border};box-shadow:${hi ? '0 14px 26px rgba(0,0,0,.18)' : 'none'};">
+                  <div style="font:700 26px/1 ${mono};color:${hi ? aInk : p.accent};opacity:${hi ? .85 : 1};margin-bottom:34px;">${n}</div>
+                  <div style="font:800 44px/1.1 ${disp};margin-bottom:22px;">${t}</div>
+                  <div style="font:400 30px/1.34 ${disp};color:${hi ? aInk : p.muted};opacity:${hi ? .92 : 1};">${d}</div>
+                </div>
+              `).join('')}
+            </div>
+          `);
+
+        case 'myth-reality':
+          return wrap(`
+            ${kicker('DESMONTANDO IDEAS', 84, 92, p.muted)}
+            <div style="position:absolute;left:84px;top:146px;width:912px;font:800 70px/1.04 ${disp};letter-spacing:-1.5px;">Lo que se cree vs. lo que funciona</div>
+            <div style="position:absolute;left:84px;top:348px;width:912px;height:386px;border-radius:26px;background:${p.panel};border:2px solid ${border};padding:44px;">
+              <span style="display:inline-block;padding:10px 22px;border-radius:24px;background:rgba(143,138,128,.2);color:${p.muted};font:800 21px/1 ${mono};letter-spacing:1.2px;margin-bottom:28px;">✕ MITO</span>
+              <div style="font:600 42px/1.24 ${disp};color:${p.muted};">«Necesitas diseñar cada publicación desde cero para que se vea original.»</div>
+            </div>
+            <div style="position:absolute;left:84px;top:774px;width:912px;height:420px;border-radius:26px;background:${p.panel};border:3px solid ${p.accent};box-shadow:0 16px 30px rgba(0,0,0,.18);padding:44px;">
+              <span style="display:inline-block;padding:10px 24px;border-radius:24px;background:${p.accent};color:${aInk};font:800 21px/1 ${mono};letter-spacing:1.2px;margin-bottom:28px;">✓ REALIDAD</span>
+              <div style="font:700 42px/1.22 ${disp};color:${p.ink};">Los mejores equipos usan sistemas de plantillas sólidas y dedican su energía a la idea, los datos y el visual principal.</div>
+            </div>
+          `);
+
+        case 'big-stat':
+          return wrap(`
+            ${kicker('EL DATO QUE IMPORTA', 84, 100, p.muted)}
+            <div style="position:absolute;left:84px;top:190px;width:912px;height:470px;border-radius:30px;background:${p.panel};border:2px solid ${border};box-shadow:0 14px 28px rgba(0,0,0,.14);display:grid;place-items:center;align-content:center;gap:24px;padding:40px;text-align:center;">
+              <div style="font:800 210px/0.92 ${disp};color:${p.accent};letter-spacing:-4px;">84 %</div>
+              <div style="font:700 24px/1.3 ${mono};color:${p.muted};letter-spacing:1.5px;">DE LOS EQUIPOS MEJORA AL SIMPLIFICAR SU PROCESO</div>
+            </div>
+            <div style="position:absolute;left:84px;top:720px;width:912px;font:800 62px/1.06 ${disp};letter-spacing:-1px;">Qué significa este número en la práctica</div>
+            <div style="position:absolute;left:84px;top:900px;width:880px;font:400 36px/1.35 ${disp};color:${p.muted};">Añade aquí un ejemplo concreto o el hallazgo principal que respalda la cifra sin saturar la lámina.</div>
+          `);
+
+        case 'kpi-trio':
+          return wrap(`
+            ${kicker('RESULTADOS MEDIBLES')}
+            <div style="position:absolute;left:84px;top:150px;width:912px;font:800 70px/1.04 ${disp};letter-spacing:-1.5px;">Tres métricas que demuestran el impacto</div>
+            <div style="position:absolute;left:84px;top:374px;width:912px;display:grid;grid-template-columns:repeat(3,1fr);gap:30px;">
+              ${[
+                ['3.2×', 'Más rápido<br>de producir', true],
+                ['95 %', 'Consistencia<br>visual', false],
+                ['+48 %', 'Guardados<br>por pieza', false],
+              ].map(([v, l, hi]) => `
+                <div style="height:356px;border-radius:24px;background:${hi ? p.accent : p.panel};color:${hi ? aInk : p.ink};border:2px solid ${hi ? p.accent : border};box-shadow:0 12px 24px rgba(0,0,0,.14);display:grid;place-items:center;align-content:center;gap:22px;text-align:center;padding:20px;">
+                  <div style="font:800 80px/1 ${disp};color:${hi ? aInk : p.accent};">${v}</div>
+                  <div style="font:600 27px/1.28 ${disp};">${l}</div>
+                </div>
+              `).join('')}
+            </div>
+            <div style="position:absolute;left:84px;top:780px;width:912px;height:400px;border-radius:26px;background:${p.panel};border:2px solid ${border};padding:48px;">
+              <div style="font:700 21px/1 ${mono};color:${p.accent};letter-spacing:2px;margin-bottom:24px;">LECTURA CLAVE</div>
+              <div style="font:500 38px/1.34 ${disp};">Cuando estandarizas la estructura visual, cada publicación requiere menos correcciones y comunica mejor desde el primer segundo.</div>
+            </div>
+          `);
+
+        case 'bar-comparison':
+          return wrap(`
+            ${kicker('COMPARATIVA DE RENDIMIENTO')}
+            <div style="position:absolute;left:84px;top:150px;width:912px;font:800 70px/1.04 ${disp};letter-spacing:-1.5px;">Dónde se concentra el mayor impacto</div>
+            <div style="position:absolute;left:84px;top:356px;width:912px;height:830px;border-radius:28px;background:${p.panel};border:2px solid ${border};padding:58px 52px;display:grid;align-content:space-between;">
+              ${[
+                ['Carrusel con sistema visual', '88 %', '88%', true],
+                ['Pieza única con dato clave', '64 %', '64%', false],
+                ['Texto largo sin jerarquía', '27 %', '27%', false],
+              ].map(([l, pct, w, hi]) => `
+                <div>
+                  <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px;">
+                    <span style="font:700 34px/1.1 ${disp};">${l}</span>
+                    <span style="font:800 36px/1 ${mono};color:${hi ? p.accent : p.muted};">${pct}</span>
+                  </div>
+                  <div style="width:100%;height:54px;border-radius:14px;background:${p.background};overflow:hidden;">
+                    <div style="width:${w};height:100%;border-radius:14px;background:${hi ? p.accent : p.muted};opacity:${hi ? 1 : .45};"></div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `);
+
+        case 'formula-equation':
+          return wrap(`
+            ${kicker('LA FÓRMULA')}
+            <div style="position:absolute;left:84px;top:150px;width:912px;font:800 70px/1.04 ${disp};letter-spacing:-1.5px;">Cómo se construye una pieza memorable</div>
+            <div style="position:absolute;left:84px;top:374px;width:912px;height:184px;border-radius:24px;background:${p.panel};border:2px solid ${border};display:grid;place-items:center;font:700 42px/1.15 ${disp};">Una idea concreta y verificada</div>
+            <div style="position:absolute;left:0;top:568px;width:1080px;text-align:center;font:800 72px/1 ${disp};color:${p.accent};">+</div>
+            <div style="position:absolute;left:84px;top:660px;width:912px;height:184px;border-radius:24px;background:${p.panel};border:2px solid ${border};display:grid;place-items:center;font:700 42px/1.15 ${disp};">Jerarquía visual limpia + recorte focal</div>
+            <div style="position:absolute;left:0;top:854px;width:1080px;text-align:center;font:800 72px/1 ${disp};color:${p.accent};">=</div>
+            <div style="position:absolute;left:84px;top:948px;width:912px;height:230px;border-radius:26px;background:${p.accent};color:${aInk};box-shadow:0 14px 28px rgba(0,0,0,.2);display:grid;place-items:center;text-align:center;padding:30px 48px;font:800 46px/1.16 ${disp};">Contenido que se guarda, se entiende y se comparte</div>
+          `);
+
+        case 'sticky-board':
+          return wrap(`
+            ${kicker('RESUMEN VISUAL')}
+            <div style="position:absolute;left:84px;top:144px;width:912px;font:800 76px/1.02 ${disp};letter-spacing:-1.5px;">Notas rápidas para recordar</div>
+            ${[
+              [96, 360, 420, 350, -3, '#C7EFE0', 'Idea clave #1:<br>Explica el concepto con un ejemplo cotidiano.'],
+              [560, 410, 420, 350, 2.5, '#FBC7D1', 'Idea clave #2:<br>Destaca el error más común al empezar.'],
+              [290, 790, 490, 350, -1.5, '#BFE4FF', 'Idea clave #3:<br>La regla práctica que cualquiera puede aplicar.'],
+            ].map(([x, y, w, h, rot, bg, txt]) => `
+              <div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:${bg};color:#1B1917;border-radius:4px;transform:rotate(${rot}deg);box-shadow:0 16px 32px rgba(0,0,0,.24);display:grid;place-items:center;text-align:center;padding:36px;font:700 40px/1.18 ${hand};">
+                <div style="position:absolute;top:-18px;left:50%;transform:translateX(-50%) rotate(-2deg);width:150px;height:38px;background:rgba(245,236,204,.75);border-radius:2px;"></div>
+                ${txt}
+              </div>
+            `).join('')}
+          `);
+
+        case 'photo-frame':
+          return wrap(`
+            <div style="position:absolute;left:76px;top:80px;width:928px;height:670px;border-radius:28px;background:${p.panel};border:2px solid ${border};box-shadow:0 14px 28px rgba(0,0,0,.16);display:grid;place-items:center;text-align:center;padding:48px;font:600 28px/1.35 ${disp};color:${p.muted};">Inserta una imagen de la galería, sube una foto o créala con IA</div>
+            ${kicker('CASO VISUAL', 84, 794)}
+            <div style="position:absolute;left:84px;top:844px;width:912px;font:800 68px/1.05 ${disp};letter-spacing:-1.5px;">Un titular breve que acompañe la imagen</div>
+            <div style="position:absolute;left:84px;top:1044px;width:880px;font:400 34px/1.35 ${disp};color:${p.muted};">Dos líneas de contexto claro para que la imagen se entienda de inmediato.</div>
+          `);
+
+        case 'pull-quote':
+          return wrap(`
+            ${kicker('IDEA CENTRAL', 84, 100, p.muted)}
+            <div style="position:absolute;left:84px;top:200px;width:912px;height:940px;border-radius:32px;background:${p.panel};border:2px solid ${border};box-shadow:0 16px 32px rgba(0,0,0,.14);padding:52px 62px;">
+              <div style="font:400 220px/0.75 'Instrument Serif', serif;color:${p.accent};margin-bottom:24px;">“</div>
+              <div style="font:700 64px/1.15 ${disp};letter-spacing:-1px;margin-bottom:68px;">La claridad visual no es decoración: es la forma más rápida de explicar algo complejo.</div>
+              <div style="width:112px;height:6px;border-radius:3px;background:${p.accent};margin-bottom:26px;"></div>
+              <div style="font:700 24px/1.2 ${mono};color:${p.muted};letter-spacing:1.5px;">NOMBRE DEL AUTOR · CONTEXTO O FUENTE</div>
+            </div>
+          `);
+
+        case 'editorial-collage':
+          return wrap(`
+            ${kicker('ESTUDIO DE COLLAGE', 84, 90, p.muted)}
+            <div style="position:absolute;left:84px;top:210px;width:760px;height:740px;border-radius:22px;background:${p.panel};border:2px solid ${border};transform:rotate(-1.5deg);box-shadow:0 16px 28px rgba(0,0,0,.16);display:grid;place-items:center;font:600 30px/1.3 ${disp};color:${p.muted};">Añade aquí tu foto o recorte IA</div>
+            <div style="position:absolute;left:110px;top:150px;width:720px;height:112px;border-radius:6px;background:${p.accent};color:${aInk};transform:rotate(1.8deg);box-shadow:0 12px 24px rgba(0,0,0,.2);display:grid;place-items:center;font:800 42px/1 ${disp};">COMPOSICIÓN CON CARÁCTER</div>
+            <div style="position:absolute;left:644px;top:740px;width:352px;height:310px;border-radius:4px;background:#F7DF64;color:#1B1917;transform:rotate(3.2deg);box-shadow:0 16px 30px rgba(0,0,0,.26);display:grid;place-items:center;text-align:center;padding:30px;font:700 38px/1.18 ${hand};">
+              <div style="position:absolute;top:-16px;left:50%;transform:translateX(-50%);width:130px;height:34px;background:rgba(245,236,204,.78);"></div>
+              Apunte clave:<br>Combina foto + nota escrita a mano.
+            </div>
+            <div style="position:absolute;left:84px;top:1096px;width:540px;font:400 30px/1.35 ${disp};color:${p.muted};">Edita la tira, la nota o reemplaza la imagen central desde la galería.</div>
+          `);
+
+        case 'closing-cta':
+          return wrap(`
+            <div style="position:absolute;left:84px;top:210px;width:912px;text-align:center;font:700 24px/1 ${mono};color:${p.accent};letter-spacing:2.5px;">PARA LLEVARTE</div>
+            <div style="position:absolute;left:96px;top:286px;width:888px;text-align:center;font:800 86px/1.02 ${disp};letter-spacing:-2px;">Guarda esta guía para tu próximo proyecto</div>
+            <div style="position:absolute;left:140px;top:604px;width:800px;text-align:center;font:400 36px/1.36 ${disp};color:${p.muted};">Compártela con alguien de tu equipo o déjame en comentarios qué tema quieres ver después.</div>
+            <div style="position:absolute;left:250px;top:824px;width:580px;height:108px;border-radius:54px;background:${p.accent};color:${aInk};box-shadow:0 12px 24px rgba(0,0,0,.2);display:grid;place-items:center;font:800 36px/1 ${disp};">Guardar y compartir →</div>
+            <div style="position:absolute;left:180px;top:1030px;width:720px;text-align:center;font:600 26px/1 ${mono};color:${p.muted};letter-spacing:1.8px;">@tu_marca</div>
+          `);
+
+        case 'summary-takeaways':
+          return wrap(`
+            ${kicker('EN RESUMEN · TL;DR')}
+            <div style="position:absolute;left:84px;top:150px;width:912px;font:800 74px/1.04 ${disp};letter-spacing:-1.5px;">Quédate con estas 3 ideas</div>
+            ${[
+              'Empieza siempre por una estructura probada en lugar de una página en blanco.',
+              'Mantén el mismo ambiente, paleta y tipografía en todas las láminas.',
+              'Reutiliza recortes y assets mejorados con IA desde la galería compartida.',
+            ].map((line, i) => `
+              <div style="position:absolute;left:84px;top:${330 + i * 214}px;width:912px;height:182px;border-radius:22px;background:${p.panel};border:2px solid ${border};padding:34px 42px;display:flex;align-items:center;gap:26px;">
+                <div style="width:10px;height:110px;flex:none;border-radius:5px;background:${p.accent};"></div>
+                <div style="font:600 33px/1.3 ${disp};">${line}</div>
+              </div>
+            `).join('')}
+            <div style="position:absolute;left:84px;top:1014px;width:912px;height:154px;border-radius:24px;background:${p.accent};color:${aInk};box-shadow:0 12px 24px rgba(0,0,0,.18);padding:0 44px;display:flex;align-items:center;justify-content:space-between;gap:20px;">
+              <div style="font:700 31px/1.24 ${disp};max-width:640px;">¿Cuál de estas recetas usarías primero? Comenta abajo.</div>
+              <div style="font:700 22px/1 ${mono};">@tu_marca</div>
+            </div>
+          `);
+      }
+    }
+
+    function renderFilters() {
+      const catEl = document.getElementById('catPills');
+      catEl.innerHTML = CATS.map(c => `
+        <button type="button" class="pill ${activeCat === c.id ? 'active' : ''}" data-cat="${c.id}">${c.label}</button>
+      `).join('');
+      catEl.querySelectorAll('button').forEach(btn => btn.onclick = () => { activeCat = btn.dataset.cat; render(); });
+
+      const stEl = document.getElementById('stylePills');
+      stEl.innerHTML = [
+        `<button type="button" class="pill ${activeStyle === 'all' ? 'active' : ''}" data-style="all">Todos los estilos (120)</button>`,
+        ...AMBIENTS.map(a => `
+          <button type="button" class="pill ${activeStyle === a.id ? 'active' : ''}" data-style="${a.id}">
+            <i class="swatch" style="background:${a.background};border-color:${a.accent};"></i>
+            <span>${a.label}</span>
+          </button>
+        `)
+      ].join('');
+      stEl.querySelectorAll('button').forEach(btn => btn.onclick = () => { activeStyle = btn.dataset.style; render(); });
+    }
+
+    function updateShortlist() {
+      const keep = Object.entries(votes).filter(([, v]) => v === 'keep').map(([k]) => '#' + k).sort();
+      const drop = Object.entries(votes).filter(([, v]) => v === 'drop').map(([k]) => '#' + k).sort();
+      const el = document.getElementById('shortlistText');
+      if (!keep.length && !drop.length) {
+        el.innerHTML = 'Marca <strong>Se queda</strong> o <strong>Descartar</strong> en las tarjetas para armar tu selección.';
+        return;
+      }
+      el.innerHTML = `<strong>Se quedan (${keep.length}):</strong> ${keep.join(', ') || 'ninguna'} &nbsp;·&nbsp; <strong>Descartadas (${drop.length}):</strong> ${drop.join(', ') || 'ninguna'}`;
+    }
+
+    function scaleAll() {
+      document.querySelectorAll('.stage-wrap').forEach(wrap => {
+        const scaler = wrap.querySelector('.stage-scaler');
+        if (scaler) scaler.style.transform = `scale(${wrap.clientWidth / 1080})`;
+      });
+      const lbFrame = document.getElementById('lightboxFrame');
+      const lbScaler = lbFrame.querySelector('.stage-scaler');
+      if (lbScaler && lbFrame.clientWidth) lbScaler.style.transform = `scale(${lbFrame.clientWidth / 1080})`;
+    }
+
+    function openLightbox(recipe, ambient) {
+      const frame = document.getElementById('lightboxFrame');
+      frame.innerHTML = `<div class="stage-scaler">${slideHtml(recipe.id, ambient)}</div>`;
+      document.getElementById('lightboxTitle').textContent = `#${recipe.code} · ${recipe.label} — ${ambient.label}`;
+      document.getElementById('lightbox').classList.add('open');
+      requestAnimationFrame(scaleAll);
+    }
+
+    function render() {
+      renderFilters();
+      const recipes = activeCat === 'all' ? RECIPES : RECIPES.filter(r => r.category === activeCat);
+      const ambients = activeStyle === 'all' ? AMBIENTS : AMBIENTS.filter(a => a.id === activeStyle);
+      const grid = document.getElementById('grid');
+      grid.innerHTML = '';
+
+      for (const ambient of ambients) {
+        for (const recipe of recipes) {
+          const vote = votes[recipe.code];
+          const card = document.createElement('article');
+          card.className = `card ${vote === 'keep' ? 'keep' : vote === 'drop' ? 'drop' : ''}`;
+          card.innerHTML = `
+            <div class="stage-wrap">
+              <div class="stage-scaler">${slideHtml(recipe.id, ambient)}</div>
+            </div>
+            <div class="card-body">
+              <div class="card-head">
+                <strong>#${recipe.code} · ${recipe.label}</strong>
+                <span class="tag">${ambient.label}</span>
+              </div>
+              <p class="card-desc">${recipe.detail}</p>
+              <div class="vote-row">
+                <button type="button" class="vote-btn yes ${vote === 'keep' ? 'active' : ''}">✓ Se queda</button>
+                <button type="button" class="vote-btn no ${vote === 'drop' ? 'active' : ''}">✕ Descartar</button>
+              </div>
+            </div>
+          `;
+          card.querySelector('.stage-wrap').onclick = () => openLightbox(recipe, ambient);
+          card.querySelector('.vote-btn.yes').onclick = () => { votes[recipe.code] = votes[recipe.code] === 'keep' ? undefined : 'keep'; render(); updateShortlist(); };
+          card.querySelector('.vote-btn.no').onclick = () => { votes[recipe.code] = votes[recipe.code] === 'drop' ? undefined : 'drop'; render(); updateShortlist(); };
+          grid.appendChild(card);
+        }
+      }
+      requestAnimationFrame(scaleAll);
+    }
+
+    document.getElementById('lightboxClose').onclick = () => document.getElementById('lightbox').classList.remove('open');
+    document.getElementById('lightbox').onclick = e => { if (e.target.id === 'lightbox') e.target.classList.remove('open'); };
+    window.addEventListener('keydown', e => { if (e.key === 'Escape') document.getElementById('lightbox').classList.remove('open'); });
+    window.addEventListener('resize', scaleAll);
+
+    document.getElementById('copyBtn').onclick = async () => {
+      const keep = Object.entries(votes).filter(([, v]) => v === 'keep').map(([k]) => '#' + k).sort();
+      const drop = Object.entries(votes).filter(([, v]) => v === 'drop').map(([k]) => '#' + k).sort();
+      const text = `Se quedan: ${keep.join(', ') || 'ninguna'}\nDescartar: ${drop.join(', ') || 'ninguna'}`;
+      await navigator.clipboard.writeText(text).catch(() => {});
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = '¡Copiado!';
+      setTimeout(() => btn.textContent = 'Copiar selección', 1600);
+    };
+
+    render();
+    updateShortlist();
+  </script>
+</body>
+</html>

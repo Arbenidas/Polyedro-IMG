@@ -112,6 +112,7 @@ export class StudioService {
     const styleReferenceUrl = request.referenceImageUrl ?? styleReferenceImageFor(request.style);
     const content: DirectedContent = {
       format: request.format, hook: piece.hook, caption: piece.caption, cta: piece.cta,
+      sources: dossier.sources,
       design: { ...DEFAULT_DESIGN, typography: "sans" }, slides, directorArt: pending,
       directorDesign: {
         approach: piece.approach ?? request.approach ?? "editorial",

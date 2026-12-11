@@ -13,7 +13,7 @@
         [brandId]="brandId"
         [pieceTitle]="o.title"
         [topicLink]="['/brands',brandId,'estudio']"
-        [sources]="o.content.sources ?? []"
+        [sources]="pieceSources()"
         [slides]="visuals()"
         [dossier]="explanation()"
         [design]="design()"
@@ -36,7 +36,7 @@
         (publish)="openPublishDrawer()"
         (undo)="undo()"
         (redo)="redo()"
-        (addSlide)="addSlide()" />
+        (addSlide)="addSlide($event)" />
     } @else {
       <p class="studio-status" role="status">Preparando las capas…</p>
     }

@@ -13,6 +13,8 @@ import { socialPalette } from './output-export';
 import { bringLayerToFront, insertLayerBeforeText, moveLayerBefore, recolorScene, remapSceneFonts, reorderLayer, sendLayerBehindText } from './social-scene.mutations';
 import { auditCarousel, type CarouselIssue } from './carousel-audit';
 import { IconComponent, type IconName } from '../../shared/icon.component';
+import { SLIDE_RECIPES, buildRecipeScene, type SlideRecipeCategory, type SlideRecipeId } from './slide-recipes';
+import { PublicAssetsService, type PublicAssetItem, type PublicAssetKind } from '../studio/public-assets.service';
 
 export type WorkbenchPanel = 'design' | 'text' | 'shapes' | 'image' | 'background' | 'layers' | 'slide' | 'element';
 
@@ -101,7 +103,7 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
   @Output() publish = new EventEmitter<void>();
   @Output() undo = new EventEmitter<void>();
   @Output() redo = new EventEmitter<void>();
-  @Output() addSlide = new EventEmitter<void>();
+  @Output() addSlide = new EventEmitter<SocialCanvasScene | undefined>();
   @ViewChild('desk', { static: true }) desk!: ElementRef<HTMLElement>;
   @ViewChildren(SocialCanvasComponent) canvases!: QueryList<SocialCanvasComponent>;
 
@@ -119,8 +121,8 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
   readonly error = signal('');
   readonly notice = signal('');
   readonly review = signal<CutoutEditorSource | null>(null);
-  readonly auditOpen = signal(false);
-  readonly sourcesOpen = signal(false);
+  readonly menuOpen = signal(false);
+  readonly menuView = signal<'main' | 'audit' | 'sources'>('main');
   readonly showAllLayers = signal(false);
   readonly layerDragId = signal<string | null>(null);
   readonly layerOverId = signal<string | null>(null);
@@ -129,7 +131,24 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
   readonly imageStyleCards = IMAGE_STYLE_CARDS;
   readonly ambientPresets = AMBIENT_PRESETS;
   readonly fontPairs = FONT_PAIRS;
+  readonly recipes = SLIDE_RECIPES;
   readonly activeAmbientId = signal<string>('');
+  readonly activeFontId = signal<string>('');
+  readonly showroomOpen = signal(false);
+  readonly showroomStyleId = signal<string>('paper-cream');
+  readonly showroomCategory = signal<SlideRecipeCategory | 'all'>('all');
+  readonly showroomThumbs = signal<Record<string, string>>({});
+  readonly recipePickerOpen = signal(false);
+  readonly imageTab = signal<'create' | 'remix' | 'gallery'>('create');
+  readonly galleryItems = signal<PublicAssetItem[]>([]);
+  readonly galleryLoading = signal(false);
+  galleryQuery = '';
+  galleryKind: PublicAssetKind | 'all' = 'all';
+  remixFile: File | null = null;
+  readonly remixPreview = signal<string>('');
+  remixTitle = '';
+  remixInstruction = 'Estiliza este elemento como un recorte 3D limpio de estudio con iluminación natural y fondo transparente.';
+  remixTransparent = true;
   readonly directionPreview = signal<{ state: 'idle' | 'loading' | 'ready' | 'error'; url?: string }>({ state: 'idle' });
   renewMode: 'text' | 'composition' | 'images' = 'text';
   applyScope: 'current' | 'all' = 'all';
@@ -162,7 +181,7 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
   private directionThumbsTimer?: ReturnType<typeof setTimeout>;
   private directionThumbsRun = 0;
 
-  constructor(readonly visuals: WorkbenchVisualsService) {}
+  constructor(readonly visuals: WorkbenchVisualsService, readonly publicAssets: PublicAssetsService) {}
 
   readonly fonts = WORKBENCH_FONTS;
   readonly tools: Array<{ id: WorkbenchPanel; label: string; icon: IconName }> = [
@@ -187,10 +206,40 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
     return scenes.length === this.slides?.length ? auditCarousel(scenes) : [];
   }
 
+  toggleMenu(view: 'main' | 'audit' | 'sources' = 'main') {
+    if (this.menuOpen() && this.menuView() === view) {
+      this.menuOpen.set(false);
+      return;
+    }
+    this.menuView.set(view);
+    this.menuOpen.set(true);
+  }
+
+  openMenuView(view: 'main' | 'audit' | 'sources') {
+    this.menuView.set(view);
+    this.menuOpen.set(true);
+  }
+
+  closeMenu() {
+    this.menuOpen.set(false);
+  }
+
   goToIssue(issue: CarouselIssue) {
     const slide = this.slides[issue.slide - 1];
+    this.closeMenu();
+    if (this.viewAll()) {
+      this.viewAll.set(false);
+      requestAnimationFrame(() => this.fit(false));
+    }
     if (slide) this.activeSlide.set(slide.id ?? '');
-    this.auditOpen.set(false);
+    if (issue.elementId) {
+      const targetId = issue.elementId;
+      this.elementId.set(targetId);
+      setTimeout(() => {
+        this.canvas()?.select(targetId);
+        this.openPanel('element');
+      }, 60);
+    }
   }
 
   selectImageTechnique(id: LocalTechnique) {
@@ -447,6 +496,12 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
 
   applyAmbientPreset(preset: AmbientPreset) {
     const targets = this.applyScope === 'all' ? this.slides : [this.slide()].filter((s): s is SocialSlide => !!s);
+    const textureForPreset: Record<string, string | undefined> = {
+      'paper-cream': '/textures/paper-cream-grain.jpg',
+      'cutting-mat': '/textures/cutting-mat-green.jpg',
+    };
+    const nextTex = textureForPreset[preset.id];
+
     for (const slide of targets) {
       if (!slide.scene) continue;
       const bg = slide.scene.background || '#F5F2EB';
@@ -458,17 +513,32 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
         accent: this.palette()[1] ?? '#E85527',
         panel: darkBg ? '#22211E' : '#FFFFFF',
       };
-      const next = recolorScene(slide.scene, from, {
+      // Quitar texturas opacas de fondo anteriores que taparían el nuevo color del ambiente.
+      const withoutBgTex = slide.scene.elements.filter(
+        e => !(e.type === 'image' && e.assetPath?.startsWith('/textures/') && (e.role === 'template' || (e.x <= 8 && e.y <= 8 && e.width >= slide.scene!.width - 16 && e.height >= slide.scene!.height - 16 && e.role !== 'finish'))),
+      );
+      let next = recolorScene({ ...slide.scene, elements: withoutBgTex }, from, {
         background: preset.background,
         ink: preset.ink,
         muted: preset.muted,
         accent: preset.accent,
         panel: preset.panel,
       });
+      if (nextTex) {
+        const texLayer: SocialCanvasElement = {
+          id: crypto.randomUUID(),
+          type: 'image',
+          role: 'template',
+          name: preset.id === 'cutting-mat' ? 'Fondo tapete verde' : 'Fondo papel crema',
+          x: 0, y: 0, width: next.width, height: next.height,
+          assetPath: nextTex, imageFit: 'cover', locked: true,
+        };
+        next = { ...next, elements: [texLayer, ...next.elements] };
+      }
       this.emit(slide, next);
     }
     this.activeAmbientId.set(preset.id);
-    this.notice.set(`Ambiente «${preset.label}» aplicado sin alterar el texto.`);
+    this.notice.set(`Ambiente «${preset.label}» aplicado.`);
   }
 
   applySurfaceTexture(kind: 'none' | 'paper-cream-grain' | 'cutting-mat-green') {
@@ -525,7 +595,260 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
       if (!slide.scene) continue;
       this.emit(slide, remapSceneFonts(slide.scene, family));
     }
+    this.activeFontId.set(family);
     this.notice.set(`Tipografía «${family}» aplicada.`);
+  }
+
+  private ambientById(id?: string): AmbientPreset {
+    if (id) {
+      const found = this.ambientPresets.find(p => p.id === id);
+      if (found) return found;
+    }
+    const active = this.ambientPresets.find(p => p.id === this.activeAmbientId());
+    if (active) return active;
+    const bg = this.slide()?.scene?.background;
+    if (bg) {
+      const darkBg = parseInt(bg.slice(1, 3), 16) * 0.299 + parseInt(bg.slice(3, 5), 16) * 0.587 + parseInt(bg.slice(5, 7), 16) * 0.114 < 120;
+      const [ink, accent] = this.palette();
+      return {
+        id: 'current',
+        label: 'Actual',
+        detail: '',
+        background: bg,
+        ink: ink || (darkBg ? '#F5F2EB' : '#161514'),
+        muted: darkBg ? '#A8A29E' : '#6B665E',
+        accent: accent || '#E85527',
+        panel: darkBg ? '#22211E' : '#FFFFFF',
+      };
+    }
+    return this.ambientPresets[0]!;
+  }
+
+  private textureForAmbient(ambientId: string): 'paper-cream-grain' | 'cutting-mat-green' | 'none' {
+    if (ambientId === 'paper-cream') return 'paper-cream-grain';
+    if (ambientId === 'cutting-mat') return 'cutting-mat-green';
+    return 'none';
+  }
+
+  private sceneFromRecipe(recipeId: SlideRecipeId, ambientId?: string, index = this.slides.length, total = this.slides.length + 1): SocialCanvasScene {
+    const ambient = this.ambientById(ambientId);
+    return buildRecipeScene(
+      recipeId,
+      { background: ambient.background, ink: ambient.ink, muted: ambient.muted, accent: ambient.accent, panel: ambient.panel },
+      {
+        displayFont: this.activeFontId() || 'Space Grotesk Variable',
+        texture: this.textureForAmbient(ambient.id),
+        index,
+        total,
+        brand: this.design?.brand,
+      },
+    );
+  }
+
+  addSlideWithRecipe(recipeId: SlideRecipeId, ambientId?: string) {
+    const scene = this.sceneFromRecipe(recipeId, ambientId, this.slides.length, this.slides.length + 1);
+    this.recipePickerOpen.set(false);
+    this.showroomOpen.set(false);
+    this.addSlide.emit(scene);
+    const label = this.recipes.find(r => r.id === recipeId)?.label ?? 'Receta';
+    this.notice.set(`Nueva lámina creada con «${label}».`);
+  }
+
+  applyRecipeToCurrent(recipeId: SlideRecipeId, ambientId?: string) {
+    const slide = this.slide() ?? this.slides[0];
+    if (!slide) return;
+    const idx = Math.max(0, this.slides.indexOf(slide));
+    const scene = this.sceneFromRecipe(recipeId, ambientId, idx, this.slides.length);
+    this.emit(slide, scene);
+    if (ambientId) this.activeAmbientId.set(ambientId);
+    this.showroomOpen.set(false);
+    this.recipePickerOpen.set(false);
+    const label = this.recipes.find(r => r.id === recipeId)?.label ?? 'Receta';
+    this.notice.set(`Receta «${label}» aplicada a esta lámina.`);
+  }
+
+  addBlankSlide() {
+    this.recipePickerOpen.set(false);
+    this.addSlide.emit(undefined);
+  }
+
+  openShowroom(initialStyleId?: string) {
+    this.recipePickerOpen.set(false);
+    this.showroomStyleId.set(initialStyleId || this.activeAmbientId() || 'paper-cream');
+    this.showroomOpen.set(true);
+    void this.renderShowroomThumbs();
+  }
+
+  closeShowroom() {
+    this.showroomOpen.set(false);
+  }
+
+  setShowroomStyle(styleId: string) {
+    this.showroomStyleId.set(styleId);
+    void this.renderShowroomThumbs();
+  }
+
+  setShowroomCategory(category: SlideRecipeCategory | 'all') {
+    this.showroomCategory.set(category);
+    void this.renderShowroomThumbs();
+  }
+
+  showroomEntries(): Array<{ key: string; recipe: (typeof SLIDE_RECIPES)[number]; ambient: AmbientPreset }> {
+    const cat = this.showroomCategory();
+    const styleId = this.showroomStyleId();
+    const recipes = cat === 'all' ? this.recipes : this.recipes.filter(r => r.category === cat);
+    const ambients = styleId === 'all' ? this.ambientPresets : this.ambientPresets.filter(a => a.id === styleId);
+    const list: Array<{ key: string; recipe: (typeof SLIDE_RECIPES)[number]; ambient: AmbientPreset }> = [];
+    for (const ambient of ambients) {
+      for (const recipe of recipes) {
+        list.push({ key: `${ambient.id}:${recipe.id}`, recipe, ambient });
+      }
+    }
+    return list;
+  }
+
+  private async renderShowroomThumbs() {
+    const entries = this.showroomEntries();
+    const existing = { ...this.showroomThumbs() };
+    const missing = entries.filter(e => !existing[e.key]);
+    if (!missing.length) return;
+    for (const entry of missing) {
+      if (!this.showroomOpen()) return;
+      const scene = buildRecipeScene(
+        entry.recipe.id,
+        { background: entry.ambient.background, ink: entry.ambient.ink, muted: entry.ambient.muted, accent: entry.ambient.accent, panel: entry.ambient.panel },
+        { displayFont: this.activeFontId() || 'Space Grotesk Variable', texture: this.textureForAmbient(entry.ambient.id), index: 0, total: 5 },
+      );
+      try {
+        const blob = await renderSocialScene(scene, this.resolveAsset, 0.24);
+        existing[entry.key] = URL.createObjectURL(blob);
+        this.showroomThumbs.set({ ...existing });
+      } catch {
+        // Ignorar errores puntuales de render de miniatura.
+      }
+    }
+  }
+
+  setImageTab(tab: 'create' | 'remix' | 'gallery') {
+    this.imageTab.set(tab);
+    if (tab === 'gallery') void this.loadGallery();
+  }
+
+  async loadGallery() {
+    this.galleryLoading.set(true);
+    try {
+      this.galleryItems.set(await this.publicAssets.list(this.galleryQuery, this.galleryKind));
+    } catch (e) {
+      this.fail(e);
+    } finally {
+      this.galleryLoading.set(false);
+    }
+  }
+
+  async insertPublicAsset(item: PublicAssetItem) {
+    const slide = this.slide() ?? this.slides[0];
+    if (!slide?.scene || this.busy()) return;
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      const response = await fetch(item.url);
+      if (!response.ok) throw new Error('No se pudo cargar este asset de la galería.');
+      const blob = await response.blob();
+      const stored = await this.visuals.store(blob, `${item.title}.png`);
+      const scale = Math.min(1, 520 / Math.max(1, item.width), 520 / Math.max(1, item.height));
+      const width = Math.round(Math.max(220, item.width * scale));
+      const height = Math.round(Math.max(220, item.height * scale));
+      const id = crypto.randomUUID();
+      const layer: SocialCanvasElement = {
+        id,
+        type: 'image',
+        role: 'generated',
+        name: item.title.slice(0, 32),
+        x: Math.round((slide.scene.width - width) / 2),
+        y: Math.round((slide.scene.height - height) / 2),
+        width,
+        height,
+        imageFit: 'contain',
+        ...(item.kind !== 'illustration' ? { shadow: { color: 'rgba(20,16,12,0.24)', blur: 28, offsetX: 0, offsetY: 14 } } : {}),
+        ...stored,
+      };
+      const next = item.kind !== 'illustration'
+        ? bringLayerToFront(insertLayerBeforeText(slide.scene, layer), id)
+        : insertLayerBeforeText(slide.scene, layer);
+      this.emit(slide, next);
+      this.elementId.set(id);
+      this.notice.set(`Asset «${item.title}» insertado desde la galería pública.`);
+      setTimeout(() => this.canvas()?.select(id), 70);
+    } catch (e) {
+      this.fail(e);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  onRemixFileChange(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) {
+      this.error.set('Usa una imagen o logo PNG, JPG o WebP de menos de 8 MB.');
+      input.value = '';
+      return;
+    }
+    this.remixFile = file;
+    if (!this.remixTitle.trim()) {
+      this.remixTitle = file.name.replace(/\.(png|jpe?g|webp)$/i, '').slice(0, 48);
+    }
+    const reader = new FileReader();
+    reader.onload = () => this.remixPreview.set(String(reader.result ?? ''));
+    reader.readAsDataURL(file);
+    input.value = '';
+  }
+
+  async runAiRemix() {
+    const slide = this.slide() ?? this.slides[0];
+    if (!slide?.scene || !this.remixFile || this.busy()) return;
+    const styleCard = this.imageStyleCards.find(c => c.id === this.imageTechnique);
+    this.busy.set(true);
+    this.error.set('');
+    this.stage.set('dibujar');
+    this.progress.set({ done: 0, total: 1 });
+    this.controller = new AbortController();
+    try {
+      const { blob, asset } = await this.publicAssets.remixWithAi({
+        file: this.remixFile,
+        title: this.remixTitle.trim() || 'Asset mejorado IA',
+        instruction: this.remixInstruction,
+        styleLabel: styleCard ? `${styleCard.label} (${styleCard.tag})` : '',
+        transparent: this.remixTransparent,
+      }, this.controller.signal);
+      const stored = await this.visuals.store(blob, `${asset.title}.png`);
+      const id = crypto.randomUUID();
+      const layer: SocialCanvasElement = {
+        id,
+        type: 'image',
+        role: 'generated',
+        name: asset.title.slice(0, 32),
+        x: Math.round(slide.scene.width / 2 - 240),
+        y: Math.round(slide.scene.height / 2 - 240),
+        width: 480,
+        height: 480,
+        imageFit: 'contain',
+        ...(this.remixTransparent ? { shadow: { color: 'rgba(20,16,12,0.26)', blur: 28, offsetX: 0, offsetY: 16 } } : {}),
+        ...stored,
+      };
+      this.emit(slide, bringLayerToFront(insertLayerBeforeText(slide.scene, layer), id));
+      this.elementId.set(id);
+      this.progress.set({ done: 1, total: 1 });
+      this.notice.set(`Asset «${asset.title}» generado con IA y guardado en la galería pública.`);
+      void this.loadGallery();
+      setTimeout(() => this.canvas()?.select(id), 80);
+    } catch (e) {
+      this.fail(e);
+    } finally {
+      this.busy.set(false);
+      this.stage.set('');
+    }
   }
 
   removeLayerById(id: string, event: Event) {
@@ -782,15 +1105,16 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
   close() {
     this.closeSelection();
     this.panel.set(null);
-    this.auditOpen.set(false);
-    this.sourcesOpen.set(false);
+    this.closeMenu();
     this.releaseDirectionPreview();
     requestAnimationFrame(() => this.fit());
   }
 
   @HostListener('document:keydown', ['$event']) key(event: KeyboardEvent) {
     if (event.key === 'Escape') {
-      if (this.auditOpen() || this.sourcesOpen()) { this.auditOpen.set(false); this.sourcesOpen.set(false); return; }
+      if (this.showroomOpen()) { this.closeShowroom(); return; }
+      if (this.recipePickerOpen()) { this.recipePickerOpen.set(false); return; }
+      if (this.menuOpen()) { this.closeMenu(); return; }
       if (this.elementId()) { this.closeSelection(); return; }
       this.close();
       return;
@@ -819,8 +1143,8 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
 
   @HostListener('document:pointerdown', ['$event']) outside(event: PointerEvent) {
     const target = event.target as HTMLElement;
-    if (!target.closest('.audit')) this.auditOpen.set(false);
-    if (!target.closest('.sources-popover-wrap')) this.sourcesOpen.set(false);
+    if (!target.closest('.topbar-menu-wrap,.audit-pill')) this.closeMenu();
+    if (!target.closest('.film-add-wrap')) this.recipePickerOpen.set(false);
     if (this.elementId() && !target.closest('.flyout,.float-bar,.tool-rail,.upper-canvas,.cutout-shell')) {
       this.closeSelection();
     }
@@ -992,8 +1316,23 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
       const nextScene = mode === 'object' ? bringLayerToFront(insertLayerBeforeText(current.scene, layer), id) : insertLayerBeforeText(current.scene, layer);
       this.emit(current, nextScene);
       this.elementId.set(id);
-      this.notice.set(mode === 'object' ? 'Recorte añadido al frente. Puedes moverlo o enviarlo detrás del texto.' : 'Imagen añadida como capa editable.');
+      this.notice.set(mode === 'object' ? 'Recorte añadido y guardado en la galería pública.' : 'Imagen añadida y guardada en la galería pública.');
       this.progress.set({ done: 1, total: 1 });
+      // Publicar automáticamente en la galería pública para que cualquiera pueda buscarlo y reutilizarlo.
+      const assetRef = generated.assetPath ?? generated.localAssetId;
+      if (assetRef) {
+        void this.resolveAsset(assetRef)
+          .then(url => fetch(url))
+          .then(r => r.blob())
+          .then(blob => this.publicAssets.publish({
+            blob,
+            title: description.slice(0, 64),
+            prompt: description,
+            kind: mode === 'object' ? 'cutout' : 'illustration',
+            style: this.imageStyleCards.find(c => c.id === this.imageTechnique)?.label ?? this.imageTechnique,
+          }))
+          .catch(() => undefined);
+      }
       setTimeout(() => this.canvas()?.select(id), 80);
     } catch (e) { this.fail(e); }
     finally { this.busy.set(false); this.stage.set(''); }

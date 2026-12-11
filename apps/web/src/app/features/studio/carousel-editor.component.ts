@@ -109,6 +109,16 @@ export class CarouselEditorComponent implements OnInit, OnDestroy {
   visuals(): SocialSlide[] { return this.output()?.content.slides ?? []; }
   currentSlide(): SocialSlide | undefined { return this.visuals()[this.slideIndex()]; }
   canvasWorkbench() { return this.visuals().length > 0 && this.visuals().every(s => !!s.scene); }
+  pieceSources() {
+    const merged = [...(this.output()?.content.sources ?? []), ...(this.explanation()?.sources ?? [])];
+    const seen = new Set<string>();
+    return merged.filter(src => {
+      const key = (src.url || src.title || "").trim();
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }
 
   setDesign(value: Partial<SocialDesign>) {
     const o = this.output();
@@ -347,16 +357,20 @@ export class CarouselEditorComponent implements OnInit, OnDestroy {
     slides.forEach((slide, index) => { if (slide.scene) slide.scene = refreshSceneFolio(slide.scene, index, slides.length); });
   }
 
-  addSlide() {
+  addSlide(scene?: SocialCanvasScene) {
     const o = this.output();
     if (!o) return;
     const slides = this.visuals();
     if (slides.length >= SLIDE_LIMIT) return;
-    const slide: SocialSlide = { id: crypto.randomUUID(), heading: "", body: "", kicker: "", example: "", type: "explain" };
+    const heading = scene?.elements.find(e => e.type === "text" && e.role === "heading")?.text ?? "";
+    const body = scene?.elements.find(e => e.type === "text" && e.role === "body")?.text ?? "";
+    const slide: SocialSlide = { id: crypto.randomUUID(), heading, body, kicker: "", example: "", type: "explain" };
     o.content.slides = slides;
     slides.push(slide);
     o.content.format = "carousel";
-    slide.scene = createSocialScene(slide, slides.length - 1, slides.length, this.palette(), this.design().direction, slides, this.design().brand);
+    slide.scene = scene
+      ? structuredClone(scene)
+      : createSocialScene(slide, slides.length - 1, slides.length, this.palette(), this.design().direction, slides, this.design().brand);
     this.slideIndex.set(slides.length - 1);
     this.refreshFolios();
     this.changed();
