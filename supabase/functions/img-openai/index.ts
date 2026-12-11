@@ -7,7 +7,9 @@ import { createClient } from "npm:@supabase/supabase-js@2.110.0";
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
 const MODEL = Deno.env.get("OPENAI_IMAGE_MODEL") ?? "gpt-image-1";
 const DEFAULT_QUALITY = (Deno.env.get("OPENAI_IMAGE_QUALITY") ?? "high") as Quality;
-const ALLOWED_ORIGINS = (Deno.env.get("POLYEDRO_IMG_ORIGINS") ?? "http://localhost:3002,http://127.0.0.1:3002").split(",").map(o => o.trim()).filter(Boolean);
+const ALLOWED_ORIGINS = (Deno.env.get("POLYEDRO_IMG_ORIGINS") ?? "https://polyedro-img.netlify.app,http://localhost:3002,http://127.0.0.1:3002").split(",").map(o => o.trim()).filter(Boolean);
+/** Vistas previas de Netlify (`<id>--polyedro-img.netlify.app`). */
+const PREVIEW_ORIGIN = /^https:\/\/[a-z0-9-]+--polyedro-img\.netlify\.app$/;
 /** Solo para `supabase functions serve` con la web en modo local sin login. */
 const ALLOW_ANONYMOUS = Deno.env.get("POLYEDRO_IMG_ALLOW_ANONYMOUS") === "true";
 
@@ -44,7 +46,7 @@ const CLICHES = " Avoid stock-photo clichés (glowing brains, padlocks, binary r
 class HttpError extends Error { constructor(readonly status: number, readonly code: string, message: string) { super(message); } }
 
 function cors(origin: string | null): Record<string, string> {
-  const allowed = origin && ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0] ?? "*";
+  const allowed = origin && (ALLOWED_ORIGINS.includes(origin) || PREVIEW_ORIGIN.test(origin)) ? origin : ALLOWED_ORIGINS[0] ?? "*";
   return { "Access-Control-Allow-Origin": allowed, "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS", "Vary": "Origin" };
 }
 

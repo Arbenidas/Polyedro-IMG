@@ -11,7 +11,7 @@ KEEP=(
   app/app.routes.ts app/app.component.ts app/shared/app-header.component.ts app/core/runtime-config.ts
   app/features/auth/workspace-redirect.component.ts app/features/workspace/workbench-visuals.service.ts
   app/features/carousel/carousel-art.ts app/features/workspace/draft-launcher.logic.ts
-  app/features/workspace/social-workbench.component.html
+  app/features/workspace/social-workbench.component.html app/features/auth/login.component.ts
 )
 cd "$ROOT/apps/web/src"
 updated=0

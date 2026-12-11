@@ -1,0 +1,4 @@
+# El API de Polyedro (Cloud Run) solo acepta por CORS el dominio de polyedro-editorial;
+# pasando por Netlify las llamadas son del mismo origen.
+/api/*  https://polyedro-api-y3nxli6rjq-uc.a.run.app/:splat  200!
+/*      /index.html  200

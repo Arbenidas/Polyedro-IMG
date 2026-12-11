@@ -13,11 +13,11 @@ import { EditorialService } from "../../editorial.service";
       <section class="login-card" aria-labelledby="login-title">
         <header class="card-head">
           <span class="card-num">00</span>
-          <p class="eyebrow">POLIEDRO EDITORIAL</p>
+          <p class="eyebrow">POLIEDRO IMG</p>
         </header>
         <div class="card-body">
-          <h1 id="login-title">{{ registered() ? (needsConfirmation() ? 'Revisa tu correo.' : 'Tu cuenta está lista.') : (registering ? 'Crea tu cuenta.' : 'Tu estudio, sin ruido.') }}</h1>
-          <p class="intro" *ngIf="!registered()">{{ registering ? 'Regístrate para empezar a trabajar en tu propio espacio editorial.' : 'Descubre ideas con fuentes y conviértelas en publicaciones, guiones o artículos.' }}</p>
+          <h1 id="login-title">{{ registered() ? (needsConfirmation() ? 'Revisa tu correo.' : 'Tu cuenta está lista.') : (registering ? 'Crea tu cuenta.' : 'Imágenes que se editan por capas.') }}</h1>
+          <p class="intro" *ngIf="!registered()">{{ registering ? 'Regístrate para empezar a trabajar en tu propio espacio editorial.' : 'Entra con tu cuenta de Polyedro: convierte ideas en carruseles e imágenes para redes.' }}</p>
 
           <form *ngIf="!registered()" (ngSubmit)="submit()" [attr.aria-busy]="loading()">
             <label>

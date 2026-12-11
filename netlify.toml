@@ -1,0 +1,13 @@
+# Polyedro IMG en Netlify. El build y el despliegue los hace GitHub Actions
+# (.github/workflows/deploy.yml) con `netlify deploy --no-build`. Las
+# redirecciones (proxy /api) y cabeceras viven en apps/web/public/_redirects y
+# _headers, para que viajen dentro del build.
+[build]
+  base = "."
+  command = "pnpm run build"
+  publish = "apps/web/dist/web/browser"
+
+[build.environment]
+  NODE_VERSION = "22.22.0"
+  PNPM_VERSION = "11.5.2"
+  ONNXRUNTIME_NODE_INSTALL_CUDA = "skip"
