@@ -4,10 +4,10 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.110.0";
 
 const BUCKET = "polyedro-img-usage";
-const DAILY_IMAGES = Number(Deno.env.get("POLYEDRO_IMG_DAILY_IMAGES") ?? "250");
-const VISITOR_IMAGES = Number(Deno.env.get("POLYEDRO_IMG_VISITOR_IMAGES") ?? "120");
-const DAILY_IDEAS = Number(Deno.env.get("POLYEDRO_IMG_DAILY_IDEAS") ?? "150");
-const VISITOR_IDEAS = Number(Deno.env.get("POLYEDRO_IMG_VISITOR_IDEAS") ?? "60");
+const DAILY_IMAGES = Number(Deno.env.get("POLYEDRO_IMG_DAILY_IMAGES") ?? "1000");
+const VISITOR_IMAGES = Number(Deno.env.get("POLYEDRO_IMG_VISITOR_IMAGES") ?? "500");
+const DAILY_IDEAS = Number(Deno.env.get("POLYEDRO_IMG_DAILY_IDEAS") ?? "500");
+const VISITOR_IDEAS = Number(Deno.env.get("POLYEDRO_IMG_VISITOR_IDEAS") ?? "250");
 
 type Usage = { date: string; images: number; ideas: number; visitors: Record<string, { images: number; ideas: number }> };
 export type Kind = "images" | "ideas";

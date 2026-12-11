@@ -91,6 +91,10 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
 
   ideasLeft() { const u = this.usage(); return u ? Math.max(0, u.limits.ideas - u.ideas) : null; }
 
+  selectedStyleLabel(): string {
+    return this.styles.find(s => s.id === this.style)?.label ?? "Automático";
+  }
+
   slideCount(piece: EditorialOutput): number {
     return piece.content?.slides?.length ?? 1;
   }

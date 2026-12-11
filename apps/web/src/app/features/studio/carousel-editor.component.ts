@@ -174,6 +174,23 @@ export class CarouselEditorComponent implements OnInit, OnDestroy {
     );
 
     let coverReference: string | undefined;
+    let styleReferenceDataUrl: string | undefined;
+    if (isFullAi && design.styleReferenceUrl) {
+      try {
+        const res = await fetch(design.styleReferenceUrl);
+        if (res.ok) {
+          const blob = await res.blob();
+          styleReferenceDataUrl = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result));
+            reader.onerror = () => reject(reader.error);
+            reader.readAsDataURL(blob);
+          });
+        }
+      } catch {
+        // Si no se puede leer la referencia local, genera solo con la styleBible.
+      }
+    }
     const colors = design.colors;
 
     const run = async (item: PendingArt) => {
@@ -182,12 +199,14 @@ export class CarouselEditorComponent implements OnInit, OnDestroy {
         const cutout = item.kind === "cutout";
         let imageDataUrl: string;
         if (isFullSlide) {
+          const useCoverRef = !!coverReference;
+          const refImg = useCoverRef ? coverReference : styleReferenceDataUrl;
           const result = await this.openai.generate({
             operation: "full-slide",
             prompt: item.prompt,
             style: `${design.imageStyle} Concept: ${design.concept}`,
             palette: [colors.background, colors.surface, colors.accent, colors.accent2, colors.ink],
-            ...(coverReference ? { referenceImage: coverReference } : {}),
+            ...(refImg ? { referenceImage: refImg, referenceKind: useCoverRef ? "cover" : "style" } : {}),
             quality: "high",
           });
           imageDataUrl = result.image;
@@ -217,8 +236,14 @@ export class CarouselEditorComponent implements OnInit, OnDestroy {
           const image: SocialCanvasElement = {
             id: slot.id, type: "image", role: "illustration", name, x: slot.x, y: slot.y, width: slot.width, height: slot.height,
             ...(slot.rotation ? { rotation: slot.rotation } : {}),
+            ...(slot.opacity !== undefined && slot.opacity < 1 && !cutout ? { opacity: slot.opacity } : {}),
+            ...(slot.blendMode ? { blendMode: slot.blendMode } : {}),
+            ...(slot.clipSvg ? { clipSvg: slot.clipSvg } : {}),
+            ...(slot.imageFilter ? { imageFilter: slot.imageFilter } : {}),
+            ...(slot.duotoneColors ? { duotoneColors: slot.duotoneColors } : {}),
+            ...(slot.dieCutBorder ? { dieCutBorder: slot.dieCutBorder } : {}),
             imageFit: cutout ? "contain" : "cover",
-            ...(cutout ? { shadow: { color: "rgba(20,16,12,0.28)", blur: 32, offsetX: 0, offsetY: 16 } } : {}),
+            ...(slot.shadow ? { shadow: slot.shadow } : slot.shadowPreset ? { shadowPreset: slot.shadowPreset } : cutout ? { shadowPreset: "studio-cutout" } : {}),
             ...(path.startsWith("local:") ? { localAssetId: path.slice(6) } : { assetPath: path }),
             generation: {
               mode: isFullSlide || !cutout ? "illustration" : "object",

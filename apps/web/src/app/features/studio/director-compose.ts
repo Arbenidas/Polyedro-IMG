@@ -1,4 +1,4 @@
-import type { SocialCanvasElement, SocialCanvasScene, SocialTextRun } from "@polyedro/contracts";
+import type { SocialBlendMode, SocialCanvasElement, SocialCanvasScene, SocialImageFilter, SocialShadowPreset, SocialTextRun } from "@polyedro/contracts";
 import { iconSvg } from "../carousel/carousel-icons";
 
 /**
@@ -10,18 +10,24 @@ import { iconSvg } from "../carousel/carousel-icons";
  */
 
 export type DirectedLayer =
-  | { type: "text"; role: string; text: string; x: number; y: number; w: number; h: number; rotate: number; font: "display" | "text" | "accent"; size: number; weight: number; color: string; align: "left" | "center" | "right"; upper: boolean; tracking: number; highlight?: string; highlightColor?: string; panel?: string }
+  | { type: "text"; role: string; text: string; x: number; y: number; w: number; h: number; rotate: number; font: "display" | "text" | "accent"; size: number; weight: number; color: string; align: "left" | "center" | "right"; upper: boolean; tracking: number; highlight?: string; highlightColor?: string; panel?: string; textStroke?: { color: string; width: number }; blendMode?: SocialBlendMode; shadowPreset?: SocialShadowPreset }
+  | { type: "paper-strip"; text: string; x: number; y: number; w: number; h: number; rotate: number; bg: string; color: string; size: number; font?: "display" | "text" | "accent" }
+  | { type: "sticker-text"; text: string; x: number; y: number; w: number; h: number; rotate: number; color: string; strokeColor: string; strokeWidth: number; size: number; font?: "display" | "accent" }
+  | { type: "sticky-note"; text: string; x: number; y: number; w: number; h: number; rotate: number; bg: string; color: string; size: number; tape?: boolean }
+  | { type: "ui-frame"; x: number; y: number; w: number; h: number; rotate: number; color: string; label?: string }
+  | { type: "svg"; name?: string; svg: string; x: number; y: number; w: number; h: number; rotate: number; opacity?: number; blendMode?: SocialBlendMode; shadowPreset?: SocialShadowPreset }
   | { type: "pill"; text: string; x: number; y: number; w: number; h: number; rotate: number; bg: string; color: string; size: number }
   | { type: "card"; x: number; y: number; w: number; h: number; rotate: number; bg: string; border?: string; accentBar?: string; radius: number; shadow?: boolean }
-  | { type: "image"; kind: "cutout" | "photo" | "illustration"; prompt: string; x: number; y: number; w: number; h: number; rotate: number }
-  | { type: "shape"; shape: "rect" | "circle" | "line" | "arrow"; x: number; y: number; w: number; h: number; rotate: number; color: string; opacity: number; radius: number; stroke: number }
+  | { type: "image"; kind: "cutout" | "photo" | "illustration"; prompt: string; x: number; y: number; w: number; h: number; rotate: number; imageFilter?: SocialImageFilter; duotoneColors?: [string, string]; dieCutBorder?: { color: string; width: number }; maskSvg?: string; blendMode?: SocialBlendMode; shadowPreset?: SocialShadowPreset }
+  | { type: "shape"; shape: "rect" | "circle" | "line" | "arrow"; x: number; y: number; w: number; h: number; rotate: number; color: string; opacity: number; radius: number; stroke: number; blendMode?: SocialBlendMode }
   | { type: "icon"; icon: string; x: number; y: number; w: number; h: number; rotate: number; color: string };
 export type DirectedBackground =
   | { type: "full-ai"; prompt: string }
   | { type: "image"; prompt: string; negativeSpace: "top" | "bottom" | "left" | "right" | "center" }
+  | { type: "texture"; texture: "cutting-mat-green" | "paper-cream-grain"; color: string }
   | { type: "color"; color: string; grain?: boolean }
   | { type: "gradient"; color: string; color2: string; angle: number; grain?: boolean };
-export type DirectedSlide = { heading?: string; intent: string; background: DirectedBackground; layers: DirectedLayer[] };
+export type DirectedSlide = { heading?: string; intent: string; finish?: "film-grain" | "folded-poster" | "none"; background: DirectedBackground; layers: DirectedLayer[] };
 export type DirectedColors = { background: string; surface: string; ink: string; muted: string; accent: string; accent2: string };
 export type DirectedFonts = { display: string; text: string; accent: string };
 export type DirectedPiece = {
@@ -30,7 +36,7 @@ export type DirectedPiece = {
   slides: DirectedSlide[]; sources: Array<{ title: string; url: string }>; model: string;
 };
 /** Estilo común de la pieza, para generar sus imágenes después. */
-export type DirectorDesign = { approach?: "editorial" | "full-ai"; colors: DirectedColors; fonts: DirectedFonts; imageStyle: string; concept: string };
+export type DirectorDesign = { approach?: "editorial" | "full-ai"; style?: string; styleReferenceUrl?: string; colors: DirectedColors; fonts: DirectedFonts; imageStyle: string; concept: string };
 
 /** Imagen pendiente: el editor la genera y la pone en el hueco `elementId`. */
 export type PendingArt = { slideId: string; elementId: string; kind: "cutout" | "photo" | "illustration" | "background" | "full-slide"; slideIndex?: number; prompt: string; width: number; height: number; negativeSpace?: string; rotation?: number; failed?: string };
@@ -134,6 +140,15 @@ function arrowSvg(dx: number, dy: number, color: string, stroke: number) {
   return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><g stroke="${color}" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><polyline points="${p(0.45)} ${x2},${y2} ${p(-0.45)}"/></g></svg>`, w, h, pad };
 }
 
+function uiFrameSvg(w: number, h: number, color: string) {
+  const s = 10, half = s / 2;
+  const x0 = half, y0 = half, x1 = Math.max(s + 2, w - half), y1 = Math.max(s + 2, h - half);
+  const xm = (x0 + x1) / 2, ym = (y0 + y1) / 2;
+  const pts = [[x0, y0], [xm, y0], [x1, y0], [x1, ym], [x1, y1], [xm, y1], [x0, y1], [x0, ym]];
+  const handles = pts.map(([hx, hy]) => `<rect x="${hx! - half}" y="${hy! - half}" width="${s}" height="${s}" fill="#FFFFFF" stroke="${color}" stroke-width="2"/>`).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="none" stroke="${color}" stroke-width="2"/>${handles}</svg>`;
+}
+
 /* ---------- Composición ---------- */
 
 export async function composeDirectedSlide(slide: DirectedSlide, index: number, total: number, piece: Pick<DirectedPiece, "colors" | "fonts">, slideId: string, pending: PendingArt[]): Promise<SocialCanvasScene> {
@@ -150,6 +165,11 @@ export async function composeDirectedSlide(slide: DirectedSlide, index: number, 
     return { version: 1, width: W, height: H, background: colors.background, elements: els };
   }
   if (bg.type === "color") background = bg.color;
+  if (bg.type === "texture") {
+    background = bg.color;
+    const texturePath = bg.texture === "cutting-mat-green" ? "/textures/cutting-mat-green.jpg" : "/textures/paper-cream-grain.jpg";
+    els.push({ id: id(), type: "image", role: "template", name: bg.texture === "cutting-mat-green" ? "Fondo tapete de corte" : "Fondo papel crema", x: 0, y: 0, width: W, height: H, assetPath: texturePath, imageFit: "cover", locked: true });
+  }
   if (bg.type === "gradient") {
     background = bg.color;
     els.push({ id: id(), type: "svg", role: "custom", name: "Fondo degradado", x: 0, y: 0, width: W, height: H, svg: gradientSvg(bg.color, bg.color2, bg.angle) });
@@ -159,7 +179,7 @@ export async function composeDirectedSlide(slide: DirectedSlide, index: number, 
     els.push(slot);
     pending.push({ slideId, elementId: slot.id, kind: "background", prompt: bg.prompt, width: W, height: H, negativeSpace: bg.negativeSpace });
   }
-  if (bg.type !== "image" && bg.grain) els.push({ id: id(), type: "svg", role: "custom", name: "Textura de grano", x: 0, y: 0, width: W, height: H, svg: GRAIN, opacity: 0.22 });
+  if ((bg.type === "color" || bg.type === "gradient") && bg.grain) els.push({ id: id(), type: "svg", role: "finish", name: "Textura de grano", x: 0, y: 0, width: W, height: H, svg: GRAIN, opacity: 0.22, locked: true });
 
   for (const layer of slide.layers) {
     const x = px(layer.x, W), y = px(layer.y, H), w = Math.max(8, px(layer.w, W)), h = Math.max(4, px(layer.h, H));
@@ -169,7 +189,7 @@ export async function composeDirectedSlide(slide: DirectedSlide, index: number, 
         const family = fonts[layer.font] ?? fonts.text;
         const weight = weightFor(family, layer.weight);
         const text = layer.upper ? layer.text.toUpperCase() : layer.text;
-        const lineHeight = layer.size >= 90 ? 0.98 : layer.size >= 48 ? 1.08 : 1.3;
+        const lineHeight = layer.size >= 90 ? 0.96 : layer.size >= 48 ? 1.06 : 1.3;
         const width = Math.min(w, W - x - 24);
         const fitted = fitText(text, family, weight, width, h, layer.size, layer.tracking, lineHeight);
         if (layer.panel) {
@@ -181,13 +201,105 @@ export async function composeDirectedSlide(slide: DirectedSlide, index: number, 
           id: id(), type: "text", role: "custom", name: textName(layer.role), text, x, y, width, height: fitted.height, rotation,
           fontSize: fitted.size, fontWeight: weight, fontFamily: family, fill: layer.color, lineHeight, textAlign: layer.align,
           ...(layer.tracking ? { charSpacing: layer.tracking } : {}), ...(runs ? { textStyles: runs } : {}),
-          // Sobre una foto, una sombra suave asegura la lectura si no hay panel.
-          ...(overPhoto && !layer.panel ? { shadow: { color: "rgba(0,0,0,.45)", blur: Math.round(fitted.size * 0.25), offsetX: 0, offsetY: 2 } } : {}),
+          ...(layer.textStroke ? { textStroke: layer.textStroke } : {}),
+          ...(layer.blendMode ? { blendMode: layer.blendMode } : {}),
+          ...(layer.shadowPreset ? { shadowPreset: layer.shadowPreset } : overPhoto && !layer.panel ? { shadow: { color: "rgba(0,0,0,.45)", blur: Math.round(fitted.size * 0.25), offsetX: 0, offsetY: 2 } } : {}),
+        });
+        break;
+      }
+      case "paper-strip": {
+        const family = fonts[layer.font ?? "display"] ?? fonts.display;
+        const weight = weightFor(family, 800);
+        const padX = Math.max(20, Math.round(layer.size * 0.32));
+        const padY = Math.max(12, Math.round(layer.size * 0.18));
+        const fitted = fitText(layer.text, family, weight, Math.max(80, w - padX * 2), Math.max(48, h - padY * 2), layer.size, -35, 1.02);
+        const stripH = Math.max(h, fitted.height + padY * 2);
+        const stripId = id();
+        els.push({
+          id: stripId, type: "rect", role: "custom", name: `Tira · ${layer.text.slice(0, 18)}`, x, y, width: w, height: stripH, fill: layer.bg, radius: 2, rotation,
+          shadowPreset: "sticky-note",
+        });
+        els.push({
+          id: id(), type: "text", role: "custom", anchor: stripId, name: "Texto tira", text: layer.text,
+          x: x + padX, y: y + Math.round((stripH - fitted.height) / 2), width: Math.max(40, w - padX * 2), height: fitted.height,
+          rotation, fontSize: fitted.size, fontWeight: weight, fontFamily: family, fill: layer.color, lineHeight: 1.02, textAlign: "center", charSpacing: -35,
+        });
+        break;
+      }
+      case "sticker-text": {
+        const family = fonts[layer.font ?? "display"] ?? fonts.display;
+        const weight = weightFor(family, 900);
+        const fitted = fitText(layer.text, family, weight, Math.max(120, w), Math.max(60, h), layer.size, -30, 0.96);
+        els.push({
+          id: id(), type: "text", role: "custom", name: `Sticker · ${layer.text.slice(0, 18)}`, text: layer.text,
+          x, y, width: w, height: fitted.height, rotation,
+          fontSize: fitted.size, fontWeight: weight, fontFamily: family, fill: layer.color, lineHeight: 0.96, textAlign: "center", charSpacing: -30,
+          textStroke: { color: layer.strokeColor, width: layer.strokeWidth },
+          shadowPreset: "studio-cutout",
+        });
+        break;
+      }
+      case "sticky-note": {
+        const family = "Caveat";
+        const pad = Math.max(18, Math.round(w * 0.1));
+        const fitted = fitText(layer.text, family, 700, Math.max(60, w - pad * 2), Math.max(48, h - pad * 2), layer.size, 0, 1.15);
+        const noteH = Math.max(h, fitted.height + pad * 2);
+        const noteId = id();
+        els.push({
+          id: noteId, type: "rect", role: "custom", name: `Post-it · ${layer.text.slice(0, 16)}`, x, y, width: w, height: noteH, fill: layer.bg, radius: 3, rotation,
+          shadowPreset: "sticky-note",
+        });
+        if (layer.tape !== false) {
+          const tapeW = Math.round(w * 0.42), tapeH = Math.round(tapeW * 0.28);
+          els.push({
+            id: id(), type: "image", role: "custom", anchor: noteId, name: "Cinta adhesiva",
+            x: x + Math.round((w - tapeW) / 2), y: y - Math.round(tapeH * 0.45), width: tapeW, height: tapeH,
+            rotation: (rotation ?? 0) - 2, assetPath: "/textures/masking-tape.jpg", imageFit: "cover", blendMode: "multiply", opacity: 0.78,
+          });
+        }
+        els.push({
+          id: id(), type: "text", role: "custom", anchor: noteId, name: "Texto post-it", text: layer.text,
+          x: x + pad, y: y + Math.round((noteH - fitted.height) / 2), width: Math.max(40, w - pad * 2), height: fitted.height,
+          rotation, fontSize: fitted.size, fontWeight: 700, fontFamily: family, fill: layer.color, lineHeight: 1.15, textAlign: "center",
+        });
+        break;
+      }
+      case "ui-frame": {
+        const frameId = id();
+        els.push({
+          id: frameId, type: "svg", role: "custom", name: layer.label ? `Marco UI · ${layer.label}` : "Marco selección UI",
+          x, y, width: w, height: h, rotation, svg: uiFrameSvg(w, h, layer.color),
+        });
+        if (layer.label) {
+          els.push({
+            id: id(), type: "text", role: "custom", anchor: frameId, name: "Etiqueta UI", text: layer.label,
+            x: x + 4, y: Math.max(4, y - 26), width: Math.max(120, w), height: 22, rotation,
+            fontSize: 18, fontWeight: 600, fontFamily: "Share Tech Mono", fill: layer.color, lineHeight: 1.1, textAlign: "left",
+          });
+        }
+        break;
+      }
+      case "svg": {
+        els.push({
+          id: id(), type: "svg", role: "custom", name: layer.name || "Gráfico SVG",
+          x, y, width: w, height: h, rotation, svg: layer.svg, opacity: layer.opacity ?? 1,
+          ...(layer.blendMode ? { blendMode: layer.blendMode } : {}),
+          ...(layer.shadowPreset ? { shadowPreset: layer.shadowPreset } : {}),
         });
         break;
       }
       case "image": {
-        const slot: SocialCanvasElement = { id: id(), type: "rect", role: "image-slot", name: `${layer.kind === "cutout" ? "Objeto" : "Imagen"} · generando…`, x, y, width: w, height: h, fill: colors.accent2, opacity: layer.kind === "cutout" ? 0.16 : 0.3, radius: layer.kind === "cutout" ? Math.round(Math.min(w, h) / 2) : 0, rotation };
+        const slot: SocialCanvasElement = {
+          id: id(), type: "rect", role: "image-slot", name: `${layer.kind === "cutout" ? "Objeto" : "Imagen"} · generando…`,
+          x, y, width: w, height: h, fill: colors.accent2, opacity: layer.kind === "cutout" ? 0.16 : 0.3,
+          radius: layer.kind === "cutout" ? Math.round(Math.min(w, h) / 2) : 0, rotation,
+          ...(layer.imageFilter ? { imageFilter: layer.imageFilter } : {}),
+          ...(layer.duotoneColors ? { duotoneColors: layer.duotoneColors } : {}),
+          ...(layer.dieCutBorder ? { dieCutBorder: layer.dieCutBorder } : {}),
+          ...(layer.maskSvg ? { clipSvg: layer.maskSvg } : {}),
+          ...(layer.blendMode ? { blendMode: layer.blendMode } : {}),
+          ...(layer.shadowPreset ? { shadowPreset: layer.shadowPreset } : {}),
+        };
         els.push(slot);
         pending.push({ slideId, elementId: slot.id, kind: layer.kind, prompt: layer.prompt, width: w, height: h, rotation });
         break;
@@ -197,10 +309,10 @@ export async function composeDirectedSlide(slide: DirectedSlide, index: number, 
           const dx = px(layer.w, W), dy = px(layer.h, H);
           if (layer.shape === "arrow") {
             const a = arrowSvg(dx, dy, layer.color, layer.stroke);
-            els.push({ id: id(), type: "svg", role: "custom", name: "Flecha", x: Math.min(x, x + dx) - a.pad, y: Math.min(y, y + dy) - a.pad, width: a.w, height: a.h, svg: a.svg, opacity: layer.opacity });
-          } else els.push({ id: id(), type: "line", role: "custom", name: "Línea", x, y, width: dx, height: dy, stroke: layer.color, strokeWidth: layer.stroke, opacity: layer.opacity });
+            els.push({ id: id(), type: "svg", role: "custom", name: "Flecha", x: Math.min(x, x + dx) - a.pad, y: Math.min(y, y + dy) - a.pad, width: a.w, height: a.h, svg: a.svg, opacity: layer.opacity, ...(layer.blendMode ? { blendMode: layer.blendMode } : {}) });
+          } else els.push({ id: id(), type: "line", role: "custom", name: "Línea", x, y, width: dx, height: dy, stroke: layer.color, strokeWidth: layer.stroke, opacity: layer.opacity, ...(layer.blendMode ? { blendMode: layer.blendMode } : {}) });
         } else {
-          els.push({ id: id(), type: layer.shape === "circle" ? (Math.abs(w - h) < 4 ? "circle" : "ellipse") : "rect", role: "custom", name: layer.shape === "circle" ? "Círculo" : "Forma", x, y, width: w, height: layer.shape === "circle" && Math.abs(w - h) < 4 ? w : h, fill: layer.color, opacity: layer.opacity, radius: layer.radius, rotation });
+          els.push({ id: id(), type: layer.shape === "circle" ? (Math.abs(w - h) < 4 ? "circle" : "ellipse") : "rect", role: "custom", name: layer.shape === "circle" ? "Círculo" : "Forma", x, y, width: w, height: layer.shape === "circle" && Math.abs(w - h) < 4 ? w : h, fill: layer.color, opacity: layer.opacity, radius: layer.radius, rotation, ...(layer.blendMode ? { blendMode: layer.blendMode } : {}) });
         }
         break;
       }
@@ -244,6 +356,11 @@ export async function composeDirectedSlide(slide: DirectedSlide, index: number, 
   if (total > 1) {
     const light = overPhoto || contrastWith(background) < 4.5;
     els.push({ id: id(), type: "text", role: "folio", name: "Folio", text: `${String(index + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`, x: W - 260, y: H - 64, width: 200, height: 28, fontSize: 22, fontWeight: 600, fontFamily: fonts.text, fill: light ? "#FFFFFF" : colors.ink, textAlign: "right", opacity: 0.7, charSpacing: 80 });
+  }
+  if (slide.finish === "folded-poster") {
+    els.push({ id: id(), type: "image", role: "finish", name: "Acabado póster doblado", x: 0, y: 0, width: W, height: H, assetPath: "/textures/folded-poster.jpg", imageFit: "cover", blendMode: "multiply", opacity: 0.42, locked: true });
+  } else if (slide.finish === "film-grain") {
+    els.push({ id: id(), type: "svg", role: "finish", name: "Acabado grano analógico", x: 0, y: 0, width: W, height: H, svg: GRAIN, blendMode: "overlay", opacity: 0.24, locked: true });
   }
   return { version: 1, width: W, height: H, background, elements: els };
 

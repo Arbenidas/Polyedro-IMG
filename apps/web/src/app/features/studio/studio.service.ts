@@ -26,19 +26,41 @@ export const CREATIVE_STYLES: Array<{ id: string; label: string; prompt: string;
 
 export type IdeaFormat = "carousel" | "single";
 export type IdeaApproach = "editorial" | "full-ai";
-export type StudioStyleId = "editorial-paper" | "photo-editorial" | "swiss-editorial" | "data-editorial" | "anatomy-grid" | "clay-editorial";
+export type StudioStyleId =
+  | "desk-collage"
+  | "zine-process"
+  | "retro-postit"
+  | "mixed-media"
+  | "swiss-grid"
+  | "maximalism"
+  | "fluid-editorial"
+  | "naive-imperfect";
 export type IdeaRequest = { idea: string; format: IdeaFormat; approach?: IdeaApproach; style?: StudioStyleId; palette?: CarouselPalette; instruction?: string };
 /** Contenido de una pieza dirigida por la IA: imágenes por generar y su estilo común. */
 export type DirectedContent = EditorialOutputContent & { directorArt?: PendingArt[]; directorDesign?: DirectorDesign };
 
-export const CAROUSEL_STYLES: Array<{ id: StudioStyleId; label: string; detail: string; swatch: string }> = [
-  { id: "editorial-paper", label: "Editorial papel", detail: "Papel crema, naranja y stickers", swatch: "linear-gradient(135deg,#f5f2eb 55%,#e85527 55%)" },
-  { id: "photo-editorial", label: "Foto editorial", detail: "Foto a sangre + aire superior", swatch: "linear-gradient(180deg,#5d768d 55%,#3b4f3a 55%)" },
-  { id: "swiss-editorial", label: "Suizo / Checklist", detail: "Blanco puro y retícula 8pt", swatch: "linear-gradient(135deg,#ffffff 62%,#ff4f00 62%)" },
-  { id: "data-editorial", label: "Periodismo datos", detail: "Cifra monumental + barra", swatch: "linear-gradient(135deg,#f7f5f0 55%,#141413 55%)" },
-  { id: "anatomy-grid", label: "Anatomía técnica", detail: "Papel milimetrado + callouts", swatch: "linear-gradient(135deg,#f6f4ee 50%,#2563eb 50%)" },
-  { id: "clay-editorial", label: "3D Clay cálido", detail: "Arcilla mate sobre crema", swatch: "linear-gradient(135deg,#faf4ea 50%,#e05a2b 50%)" },
+export type StudioStylePreset = {
+  id: StudioStyleId;
+  label: string;
+  detail: string;
+  image: string;
+  swatch: string;
+};
+
+export const CAROUSEL_STYLES: StudioStylePreset[] = [
+  { id: "desk-collage", label: "Desk Collage", detail: "Tapete verde, recortes y tiras", image: "/styles/ref-desk-collage.jpg", swatch: "linear-gradient(135deg,#3f6a3c 55%,#f2df3a 55%)" },
+  { id: "zine-process", label: "Zine & Process", detail: "Foto cálida, serif y doodles", image: "/styles/ref-zine-process.jpg", swatch: "linear-gradient(135deg,#1d4ed8 55%,#f5f0e4 55%)" },
+  { id: "retro-postit", label: "Retro & Post-its", detail: "Objeto retro y notas a mano", image: "/styles/ref-retro-postit.jpg", swatch: "linear-gradient(135deg,#2a2c29 55%,#4ade80 55%)" },
+  { id: "mixed-media", label: "Mixed Media", detail: "B&N halftone, color y marcador", image: "/styles/ref-mixed-media.jpg", swatch: "linear-gradient(135deg,#e84a27 55%,#f7df34 55%)" },
+  { id: "swiss-grid", label: "Swiss Grid", detail: "Retícula estricta y alto impacto", image: "/styles/ref-swiss-grid.jpg", swatch: "linear-gradient(135deg,#f5f2eb 58%,#e63b1f 58%)" },
+  { id: "maximalism", label: "Maximalism", detail: "Papel rasgado, multiply y rayones", image: "/styles/ref-maximalism.jpg", swatch: "linear-gradient(135deg,#e63b4b 50%,#2563eb 50%)" },
+  { id: "fluid-editorial", label: "Fluid Editorial", detail: "Máscaras fluidas y minimalismo", image: "/styles/ref-fluid-editorial.jpg", swatch: "linear-gradient(135deg,#f6f4ef 55%,#0f766e 55%)" },
+  { id: "naive-imperfect", label: "Naive / Riso", detail: "Trazo a mano, crayón y riso", image: "/styles/ref-naive-imperfect.jpg", swatch: "linear-gradient(135deg,#f7f3e8 50%,#2563eb 50%)" },
 ];
+
+export function styleReferenceImageFor(styleId?: string): string | undefined {
+  return CAROUSEL_STYLES.find(s => s.id === styleId)?.image;
+}
 
 export type CreativeRequest = { title: string; prompt: string; style: string; format: CanvasFormat; palette: string[]; quality: ImageQuality };
 
@@ -87,10 +109,16 @@ export class StudioService {
       const words = slide.layers.flatMap(l => l.type === "text" ? [l.text] : []);
       slides.push({ id, heading: slide.heading || words[0] || piece.title, body: words.slice(1).join(" "), kicker: "", type: (index === 0 ? "cover" : index === piece.slides.length - 1 ? "closing" : "explain") as "cover" | "explain" | "closing", scene });
     }
+    const styleReferenceUrl = styleReferenceImageFor(request.style);
     const content: DirectedContent = {
       format: request.format, hook: piece.hook, caption: piece.caption, cta: piece.cta,
       design: { ...DEFAULT_DESIGN, typography: "sans" }, slides, directorArt: pending,
-      directorDesign: { approach: piece.approach ?? request.approach ?? "editorial", colors: piece.colors, fonts: piece.fonts, imageStyle: piece.imageStyle, concept: piece.concept },
+      directorDesign: {
+        approach: piece.approach ?? request.approach ?? "editorial",
+        ...(request.style ? { style: request.style } : {}),
+        ...(styleReferenceUrl ? { styleReferenceUrl } : {}),
+        colors: piece.colors, fonts: piece.fonts, imageStyle: piece.imageStyle, concept: piece.concept,
+      },
     };
     return this.insert(brandId, piece.title, dossier, content);
   }

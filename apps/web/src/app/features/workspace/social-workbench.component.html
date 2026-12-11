@@ -705,6 +705,15 @@
                   <span [style.background]="value('fill', '#171613')"></span>
                   <input type="color" aria-label="Color del texto" [ngModel]="value('fill', '#171613')" (ngModelChange)="format({fill:$event})">
                 </label>
+                <button
+                  type="button"
+                  class="bar-label-btn"
+                  [attr.aria-pressed]="!!el.textStroke"
+                  (pointerdown)="$event.preventDefault()"
+                  (click)="toggleTextStroke(el)"
+                  title="Contorno sticker detrás del texto">
+                  <span>Contorno</span>
+                </button>
               </div>
             }@else if(el.type === 'image'){
               <div class="bar-cluster" role="group" aria-label="Edición de imagen">
@@ -741,21 +750,53 @@
                 <button
                   type="button"
                   class="bar-label-btn"
-                  [attr.aria-pressed]="!!el.shadow"
+                  [attr.aria-pressed]="!!el.shadow || (!!el.shadowPreset && el.shadowPreset !== 'none')"
                   (click)="toggleImageShadow(el)"
                   title="Sombra de profundidad">
                   <span>Sombra</span>
                 </button>
+                <button
+                  type="button"
+                  class="bar-label-btn"
+                  [attr.aria-pressed]="!!el.dieCutBorder"
+                  (click)="toggleDieCutBorder(el)"
+                  title="Borde blanco estilo sticker recortado">
+                  <span>Sticker</span>
+                </button>
+                <select class="font-select" aria-label="Filtro de imagen" title="Filtro fotográfico" [ngModel]="el.imageFilter ?? 'none'" (ngModelChange)="setImageFilter($event)">
+                  <option value="none">Color</option>
+                  <option value="bw-contrast">B&amp;N</option>
+                  <option value="halftone-bw">Halftone</option>
+                  <option value="duotone">Duotono</option>
+                </select>
+                <select class="font-select" aria-label="Modo de fusión" title="Modo de fusión (Photoshop)" [ngModel]="el.blendMode ?? 'normal'" (ngModelChange)="setBlendMode($event)">
+                  <option value="normal">Normal</option>
+                  <option value="multiply">Multiply</option>
+                  <option value="overlay">Overlay</option>
+                  <option value="screen">Screen</option>
+                </select>
                 <label class="bar-opacity" title="Opacidad de la imagen">
                   <span>{{opacityPercent(el)}}%</span>
                   <input type="range" min="20" max="100" step="5" aria-label="Opacidad" [ngModel]="opacityPercent(el)" (ngModelChange)="setLayerOpacity($event)">
                 </label>
               </div>
             }@else{
-              <div class="bar-cluster" role="group" aria-label="Color de forma">
-                <label class="bar-color" title="Color">
-                  <span [style.background]="fillValue()"></span>
-                  <input type="color" aria-label="Color de la forma" [ngModel]="fillValue()" (ngModelChange)="setFill($event)">
+              <div class="bar-cluster" role="group" aria-label="Color y fusión">
+                @if(el.type !== 'svg'){
+                  <label class="bar-color" title="Color">
+                    <span [style.background]="fillValue()"></span>
+                    <input type="color" aria-label="Color de la forma" [ngModel]="fillValue()" (ngModelChange)="setFill($event)">
+                  </label>
+                }
+                <select class="font-select" aria-label="Modo de fusión" title="Modo de fusión" [ngModel]="el.blendMode ?? 'normal'" (ngModelChange)="setBlendMode($event)">
+                  <option value="normal">Normal</option>
+                  <option value="multiply">Multiply</option>
+                  <option value="overlay">Overlay</option>
+                  <option value="screen">Screen</option>
+                </select>
+                <label class="bar-opacity" title="Opacidad">
+                  <span>{{opacityPercent(el)}}%</span>
+                  <input type="range" min="15" max="100" step="5" aria-label="Opacidad" [ngModel]="opacityPercent(el)" (ngModelChange)="setLayerOpacity($event)">
                 </label>
               </div>
             }

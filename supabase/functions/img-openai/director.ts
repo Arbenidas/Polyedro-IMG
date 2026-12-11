@@ -34,6 +34,14 @@ export type Palette = { primary: string; secondary: string; tertiary: string; ba
 export type Approach = "editorial" | "full-ai";
 
 const VISUAL_ARCHETYPES: Record<string, string> = {
+  "desk-collage": "Desk Collage (Tapete de Corte + Recortes Cenitales): fondo textura real `cutting-mat-green` (tapete verde bosque #3F6A3C con cuadrícula blanca), 2–4 recortes fotográficos cenitales (`cutout` con sombra de estudio) colocados en los bordes (objetos físicos del tema: teclado, auriculares, cámara, herramientas), titulares divididos en tiras de papel recortadas y rotadas (`paper-strip` en marrón #6B442A, amarillo #F2DF3A y blanco #FFFFFF con tipografía grotesca bold apretada), detalles SVG de marcos de selección punteados, estrellitas de papel y pequeños badges UI retro. Acabado `film-grain`.",
+  "zine-process": "Zine & Process (Foto Editorial Cálida + Doodles + Serif Gigante): fondo fotográfico real cálido/documental (`background.type = 'image'`), titular superior e inferior en serif editorial monumental con contorno grueso tipo sticker (`sticker-text` en crema #F5F0E4 con contorno azul cobalto #1D4ED8 o viceversa), 1–2 notas adhesivas amarillas con cinta (`sticky-note` con `tape: true`), doodles SVG dibujados a mano (estrellas, flechas curvas, subrayados de marcador amarillo/blanco) y acabado `film-grain` sobre toda la lámina.",
+  "retro-postit": "Retro & Post-its (Objeto Protagonista + Notas Manuscritas): fondo fotográfico o escena limpia con un objeto retro/físico central protagonista (monitor CRT, libreta, equipo analógico), titular limpio y directo en el centro rodeado por un óvalo dibujado a mano en SVG naranja/amarillo, y 3–4 notas adhesivas (`sticky-note` en verde menta, azul cielo, rosa coral con letra manuscrita Caveat y sombras de contacto realistas) pegadas alrededor con datos clave.",
+  "mixed-media": "Mixed Media (Recortes B&N Halftone + Bloques de Color + Marcador): fondo en color vibrante con textura de papel (rojo-naranja #E84A27, amarillo #F7DF34 o tapete verde), recortes fotográficos en blanco y negro de alto contraste (`imageFilter: 'halftone-bw'` o `'bw-contrast'`), starbursts y trazos zig-zag de marcador resaltador en SVG (`blendMode: 'multiply'` o detrás del texto), titulares en tiras blancas apiladas (`paper-strip`) con texto negro grotesco muy apretado (`tracking: -40`) y acabado `folded-poster`.",
+  "swiss-grid": "Swiss Grid (Estilo Suizo Internacional): fondo papel hueso/crema (`paper-cream-grain`), retícula matemática visible dibujada con líneas finas SVG, tipografía grotesca monumental en negro #141413 y rojo bermellón #E63B1F con tracking negativo apretado que interactúa asimétricamente con 1 recorte fotográfico limpio en B&N (`imageFilter: 'bw-contrast'`, sin desorden) y micro-etiquetas alineadas a la retícula. Acabado `folded-poster`.",
+  "maximalism": "Maximalism (Collage Papel Rasgado + Multiply + Rayones): composición rica en capas con recortes de papel rasgado en SVG, recorte fotográfico protagonista en B&N alto contraste (`bw-contrast`) cruzado por bloques de color en `blendMode: 'multiply'`, rayones expresivos de marcador neón/negro dibujados en SVG por encima de la foto, y titular en tiras de alto contraste (`paper-strip` / `sticker-text`). Acabado `film-grain`.",
+  "fluid-editorial": "Fluid Editorial (Máscaras Orgánicas Fluidas + Minimalismo): fondo papel blanco hueso (#F6F4EF) con mucho aire, fotografía editorial recortada mediante una máscara orgánica fluida/metaball (`maskSvg` en capa `image`), combinada con tipografía grotesca negra ultra limpia, contraste fuerte, y micro-bloques editoriales en los márgenes. Acabado `paper-cream-grain`.",
+  "naive-imperfect": "Naive / Risograph (Ilustración Imperfecta a Mano + Riso): fondo papel crema algodón (`paper-cream-grain`), ilustración protagonista en estilo crayón/tinta ingenua (`illustration` en azul cobalto #2563EB, rojo bermellón #E84A27 y amarillo #F7DF34), doodles SVG a mano (caritas, flores, garabatos orgánicos), titular grotesco condensado en negro con tracking negativo (`-50`) y acabado `film-grain`.",
   "editorial-paper": "Editorial Papel (Revista Moderna): papel crema cálido texturizado (#F5F2EB) con grano fino de impresión, tinta carbón (#161514), acento naranja editorial (#E85527), stickers amarillos rotados -3° (#F7DF64), tarjetas blancas con borde fino limpio (#161514 / #D8D3C8) y recortes fotográficos de objetos físicos reales con sombra natural. Estética táctil, humana y de revista.",
   "photo-editorial": "Foto Editorial + Aire Superior (Kinfolk / Revista): fotografía cinematográfica real con luz natural y 60% de espacio negativo superior limpio (cielo, pared o fondo desenfocado) + scrim suave de lectura, titular display blanco monumental centrado o alineado en la zona despejada y subtítulo breve abajo.",
   "swiss-editorial": "Estilo Suizo / Checklist: fondo blanco puro (#FFFFFF), barra superior o acento en naranja internacional (#FF4F00), retícula matemática estricta de 8pt, tipografía grotesca negra alineada a la izquierda en bandera, filas separadas por filetes finos con checkboxes limpios y amplio espacio en blanco.",
@@ -56,7 +64,7 @@ export function fullAiDirectorPrompt(format: "carousel" | "single", palette?: Pa
     : "Exactamente 5 láminas (arco narrativo óptimo): Lámina 1 = Portada gancho (promesa concreta de 5–8 palabras, etiqueta superior tipo «01 / TEMA» + pill «POLYEDRO LAB», sticker opcional rotado -3° y objeto físico/foto protagonista con aire). Láminas 2–4 = 1 sola idea por lámina alternando ritmo visual (ej. comparación 2 tarjetas lado a lado, pasos numerados 01/02/03, o cifra monumental). Lámina 5 = Síntesis / Checklist de 3 puntos + 1 único CTA en sticker o botón con la misma estética que la portada (Ley de Hick).";
   const chosenStyle = style && VISUAL_ARCHETYPES[style]
     ? `\nESTILO VISUAL OBLIGATORIO: ${VISUAL_ARCHETYPES[style]}`
-    : `\nESTILO VISUAL POR DEFECTO: Elige el arquetipo que mejor encaje con el tema entre estos 6 (para carruseles prioriza Editorial Papel salvo que el tema pida otro):\n${Object.values(VISUAL_ARCHETYPES).map((v, i) => `${i + 1}. ${v}`).join("\n")}`;
+    : `\nESTILO VISUAL POR DEFECTO: Elige el arquetipo que mejor encaje con el tema entre estos 8 (prioriza Desk Collage, Swiss Grid, Mixed Media o Zine & Process según el tono):\n${Object.values(VISUAL_ARCHETYPES).map((v, i) => `${i + 1}. ${v}`).join("\n")}`;
   const paletteHint = palette
     ? `\nPALETA OBLIGATORIA de la persona: principal ${palette.primary}, acento ${palette.secondary}, detalles ${palette.tertiary}${palette.background ? `, fondo ${palette.background}` : ""}. Aplícala bajo la regla 60-30-10.`
     : "";
@@ -159,19 +167,35 @@ ${DESIGN_HARMONY_RULES}
 
 LIENZO: 1080×1350 px (4:5). Coordenadas de cada capa en PORCENTAJE del lienzo (x,y,w,h de 0 a 100; x,y = esquina superior izquierda). Margen seguro: textos entre x 7–93 e y 6–94. El folio y la marca los pone el sistema; no los dibujes.
 
-CAPAS (en orden de abajo hacia arriba; lo último queda encima):
-- text: {"type":"text","role":"hook|title|body|label|number|quote|caption","text","x","y","w","h","font":"display|text|accent","size","weight","color","align":"left|center|right","upper","tracking","rotate","highlight","highlightColor","panel"}
-  size en px sobre 1080 (gancho 110–200, títulos 64–130, cifras 160–360, cuerpo 30–42, etiquetas 22–30). La caja (w,h) debe dar espacio al texto a ese tamaño. highlight = palabra copiada EXACTA del text que va en highlightColor. panel = hex de un fondo detrás del texto (para leer sobre fotos) o null. tracking en milésimas de em (0–300, para etiquetas en mayúsculas).
+CAPAS (en orden de abajo hacia arriba; lo último queda encima — usa libremente SVGs, sombras, modos de fusión y recortes para que se vea como una edición profesional de Photoshop):
+- text: {"type":"text","role":"hook|title|body|label|number|quote|caption","text","x","y","w","h","font":"display|text|accent","size","weight","color","align":"left|center|right","upper","tracking","rotate","highlight","highlightColor","panel","textStroke":{"color":"#FFFFFF","width":12},"blendMode":"normal|multiply|screen|overlay","shadowPreset":"none|soft-card|studio-cutout|sticky-note|hard-offset"}
+  size en px sobre 1080 (gancho 110–200, títulos 64–130, cifras 160–360, cuerpo 30–42, etiquetas 22–30). tracking en milésimas de em (-80 a 300; usa -40 a -65 para títulos grotescos estilo suizo/editorial). highlight = palabra exacta que va en highlightColor.
+- paper-strip: {"type":"paper-strip","text","x","y","w","h","bg","color","rotate","size","font":"display|text|accent"}
+  Tira de papel recortada de color con titular bold encima y sombra realista (estilo collage editorial / Desk Collage / Mixed Media). Ideal para partir un titular de 3 palabras en 3 tiras con colores y ligeras rotaciones distintas (-5° a +4°).
+- sticker-text: {"type":"sticker-text","text","x","y","w","h","color","strokeColor","strokeWidth","rotate","size","font":"display|accent"}
+  Titular gigante con contorno grueso tipo sticker die-cut detrás de las letras (ej. strokeWidth 18–34, estilo Zine & Process / music poster).
+- sticky-note: {"type":"sticky-note","text","x","y","w","h","bg","color","rotate","size","tape":true|false}
+  Nota adhesiva Post-it con tipografía manuscrita Caveat, sombra realista de papel y cinta masking-tape opcional arriba (`tape: true`).
+- ui-frame: {"type":"ui-frame","x","y","w","h","color","label","rotate"}
+  Marco de selección editorial con borde fino y 8 cuadraditos de control en esquinas y lados (estilo Editorial Design) + etiqueta opcional tipo archivo.
+- svg: {"type":"svg","name","svg":"<svg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'>...</svg>","x","y","w","h","rotate","opacity","blendMode":"normal|multiply|screen|overlay","shadowPreset":"none|soft-card|studio-cutout|hard-offset"}
+  ¡ÚSALO ACTIVAMENTE! Dibuja gráficos vectoriales a medida: óvalos a mano rodeando palabras clave, flechas curvas manuscritas, estrellas irregulares, starbursts dentados, subrayados zig-zag de marcador, marcos punteados (`stroke-dasharray`), retículas suizas o formas de papel rasgado. Usa viewBox explícito y paths limpios.
 - pill: {"type":"pill","text","x","y","w","h","bg","color","rotate","size"}
-  Etiqueta tipo sticker o cinta redondeada con texto breve (2–4 palabras, p. ej. "(en 60 segundos)" en amarillo rotado -3°, o "POLYEDRO LAB" en esquina superior derecha). Úsala para dar jerarquía editorial real.
+  Etiqueta tipo sticker o cinta redondeada con texto breve (2–4 palabras).
 - card: {"type":"card","x","y","w","h","bg","border","accentBar","radius","shadow"}
-  Tarjeta editorial limpia con borde sutil y sombra ligera (ideal para comparaciones lado a lado, pasos numerados o bloques de datos). accentBar = hex opcional para una franja de acento superior. Pon los textos e íconos encima en capas posteriores.
-- image: {"type":"image","kind":"cutout|photo|illustration","prompt","x","y","w","h","rotate"}
-  cutout = objeto aislado sin fondo que se integra con el diseño (puede salir del borde o tapar parte de una forma; el sistema añade sombra de estudio automáticamente). photo/illustration = rectángulo con encuadre propio. prompt EN INGLÉS, muy concreto (sujeto, materiales, ángulo, luz) y SIN texto, letras ni logos en la imagen.
-- shape: {"type":"shape","shape":"rect|circle|line|arrow","x","y","w","h","color","opacity","radius","stroke"}  (line/arrow: va de (x,y) a (x+w,y+h); stroke = grosor en px).
+  Tarjeta editorial limpia con borde sutil y sombra ligera.
+- image: {"type":"image","kind":"cutout|photo|illustration","prompt","x","y","w","h","rotate","imageFilter":"none|bw-contrast|halftone-bw|duotone","duotoneColors":["#161514","#E85527"],"dieCutBorder":{"color":"#FFFFFF","width":14},"maskSvg":"<svg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'><path d='...' fill='#000'/></svg>","blendMode":"normal|multiply|screen|overlay","shadowPreset":"none|studio-cutout|soft-card|hard-offset"}
+  cutout = objeto aislado sin fondo (añade sombra de estudio automática, o borde blanco de sticker con `dieCutBorder`). `maskSvg` recorta una foto dentro de una forma orgánica fluida (Fluid Design) o papel rasgado. prompt EN INGLÉS y SIN texto/letras/logos.
+- shape: {"type":"shape","shape":"rect|circle|line|arrow","x","y","w","h","color","opacity","radius","stroke","blendMode":"normal|multiply|screen|overlay"}
 - icon: {"type":"icon","icon","x","y","w","h","color"}  icon entre: ${ICONS.join(", ")}.
 
-FONDO de cada lámina: {"type":"image","prompt","negativeSpace":"top|bottom|left|right|center"} (imagen a sangre generada; describe la escena y DEJA VACÍA la zona negativeSpace, que es donde irá el texto) o {"type":"color","color"} o {"type":"gradient","color","color2","angle"} con "grain": true|false para textura.
+FONDO de cada lámina:
+- {"type":"image","prompt","negativeSpace":"top|bottom|left|right|center"} (fotografía a sangre)
+- {"type":"texture","texture":"cutting-mat-green|paper-cream-grain","color":"#F5F2EB"} (textura real de alta resolución: tapete de corte verde o papel crema editorial)
+- {"type":"color","color","grain":true|false} o {"type":"gradient","color","color2","angle","grain":true|false}
+
+ACABADO GLOBAL de cada lámina ("finish"):
+- "film-grain" | "folded-poster" | "none" — capa final bloqueada en modo multiply/overlay que unifica fotos, texto y SVGs como en Photoshop (úsala en casi todas las láminas salvo minimalismo puro).
 
 REGLAS DE CALIDAD (ESTILO REVISTA EDITORIAL — CRÍTICO):
 - NO dibujes diagramas técnicos con cajitas grises, íconos de línea sueltos ni flechas de PowerPoint. Ese estilo se ve barato en un lienzo por capas. Si el tema es técnico, represéntalo con UNA metáfora visual potente (un objeto fotográfico/recorte de estudio grande y nítido con sombra, o una foto editorial a sangre) + tipografía display enorme.
@@ -186,7 +210,7 @@ REGLAS DE CALIDAD (ESTILO REVISTA EDITORIAL — CRÍTICO):
 ${count}
 
 Devuelve SOLO este objeto json:
-{"title","hook","caption","cta","concept","palette":{"background","surface","ink","muted","accent","accent2"},"fonts":{"display","text","accent"},"imageStyle","slides":[{"intent","background":{...},"layers":[...]}]}
+{"title","hook","caption","cta","concept","palette":{"background","surface","ink","muted","accent","accent2"},"fonts":{"display","text","accent"},"imageStyle","slides":[{"intent","finish":"film-grain|folded-poster|none","background":{...},"layers":[...]}]}
 caption: 150–250 palabras que enseñan el tema (atribuciones ahí). hook: una frase gancho. cta: llamada a la acción breve.`;
 }
 
@@ -226,6 +250,16 @@ export function direction(raw: unknown, format: "carousel" | "single", sources: 
   const fonts = { display: font(f.display, "Inter Tight"), text: font(f.text, "Inter"), accent: font(f.accent, font(f.display, "Inter Tight")) };
   if (["Anton", "Bebas Neue", "Caveat", "Big Shoulders Display", "Archivo Black", "Unbounded"].includes(fonts.text)) fonts.text = "Inter";
 
+  const BLEND_MODES = ["normal", "multiply", "screen", "overlay", "darken", "lighten"] as const;
+  const SHADOW_PRESETS = ["none", "soft-card", "studio-cutout", "sticky-note", "hard-offset"] as const;
+  const IMAGE_FILTERS = ["none", "bw-contrast", "halftone-bw", "duotone"] as const;
+  const blend = (v: unknown) => BLEND_MODES.includes(String(v) as (typeof BLEND_MODES)[number]) && v !== "normal" ? String(v) : undefined;
+  const shadowPreset = (v: unknown) => SHADOW_PRESETS.includes(String(v) as (typeof SHADOW_PRESETS)[number]) ? String(v) : undefined;
+  const rawSvg = (v: unknown, max = 4500) => {
+    const s = typeof v === "string" ? v.trim().slice(0, max) : "";
+    return s && /<svg[\s>]/i.test(s) ? s : undefined;
+  };
+
   let images = MAX_IMAGES[format];
   const slides = arr(r.slides).slice(0, format === "single" ? 1 : 8).map(rawSlide => {
     const s = obj(rawSlide);
@@ -234,38 +268,117 @@ export function direction(raw: unknown, format: "carousel" | "single", sources: 
     if (b.type === "image" && str(b.prompt, 600) && images > 0) {
       images--;
       bg = { type: "image", prompt: str(b.prompt, 600), negativeSpace: ["top", "bottom", "left", "right", "center"].includes(String(b.negativeSpace)) ? b.negativeSpace : "top" };
+    } else if (b.type === "texture" && ["cutting-mat-green", "paper-cream-grain"].includes(String(b.texture))) {
+      bg = { type: "texture", texture: String(b.texture), color: hex(b.color, String(b.texture) === "cutting-mat-green" ? "#3F6A3C" : "#F5F2EB") };
     } else if (b.type === "gradient") bg = { type: "gradient", color: hex(b.color, colors.background), color2: hex(b.color2, colors.surface), angle: num(b.angle, 0, 360, 160), grain: b.grain === true };
     else bg = { type: "color", color: hex(b.color, colors.background), grain: b.grain === true };
+    const finish = ["film-grain", "folded-poster", "none"].includes(String(s.finish)) ? String(s.finish) : "none";
 
-    const layers = arr(s.layers).slice(0, 24).map(obj).flatMap((l): Json[] => {
+    const layers = arr(s.layers).slice(0, 32).map(obj).flatMap((l): Json[] => {
       const at = box(l);
       const rotate = num(l.rotate, -30, 30, 0);
+      const bm = blend(l.blendMode);
+      const sp = shadowPreset(l.shadowPreset);
       switch (l.type) {
         case "text": {
           const text = str(l.text, 400);
           if (!text) return [];
           const highlight = str(l.highlight, 60);
+          const ts = obj(l.textStroke);
+          const textStroke = ts.color && num(ts.width, 0, 48, 0) > 0
+            ? { color: hex(ts.color, "#FFFFFF"), width: num(ts.width, 2, 48, 12) }
+            : undefined;
           return [{
             type: "text", role: str(l.role, 20) || "body", text, ...at, rotate,
             font: ["display", "text", "accent"].includes(String(l.font)) ? l.font : "text",
             size: num(l.size, 14, 420, 40), weight: num(l.weight, 100, 900, 600),
             color: hex(l.color, colors.ink), align: ["left", "center", "right"].includes(String(l.align)) ? l.align : "left",
-            upper: l.upper === true, tracking: num(l.tracking, 0, 400, 0),
+            upper: l.upper === true, tracking: num(l.tracking, -120, 400, 0),
             ...(highlight && text.toLowerCase().includes(highlight.toLowerCase()) ? { highlight, highlightColor: hex(l.highlightColor, colors.accent) } : {}),
             ...(typeof l.panel === "string" && /^#[0-9a-fA-F]{6}$/.test(l.panel) ? { panel: l.panel.toUpperCase() } : {}),
+            ...(textStroke ? { textStroke } : {}),
+            ...(bm ? { blendMode: bm } : {}),
+            ...(sp ? { shadowPreset: sp } : {}),
+          }];
+        }
+        case "paper-strip": {
+          const text = str(l.text, 120);
+          if (!text) return [];
+          const bg = hex(l.bg, colors.accent);
+          const color = hex(l.color, luminance(bg) > 0.4 ? "#151515" : "#FFFFFF");
+          return [{
+            type: "paper-strip", text, ...at, rotate, bg, color,
+            size: num(l.size, 24, 180, 74),
+            font: ["display", "text", "accent"].includes(String(l.font)) ? l.font : "display",
+          }];
+        }
+        case "sticker-text": {
+          const text = str(l.text, 120);
+          if (!text) return [];
+          const color = hex(l.color, colors.accent);
+          const strokeColor = hex(l.strokeColor, luminance(color) > 0.45 ? "#151515" : "#F5F2EB");
+          return [{
+            type: "sticker-text", text, ...at, rotate, color, strokeColor,
+            strokeWidth: num(l.strokeWidth, 8, 44, 22),
+            size: num(l.size, 40, 240, 118),
+            font: ["display", "accent"].includes(String(l.font)) ? l.font : "display",
+          }];
+        }
+        case "sticky-note": {
+          const text = str(l.text, 160);
+          if (!text) return [];
+          const bg = hex(l.bg, "#F7DF64");
+          const color = hex(l.color, luminance(bg) > 0.35 ? "#1B1917" : "#FFFFFF");
+          return [{
+            type: "sticky-note", text, ...at, rotate, bg, color,
+            size: num(l.size, 20, 64, 34),
+            tape: l.tape !== false,
+          }];
+        }
+        case "ui-frame": {
+          return [{
+            type: "ui-frame", ...at, rotate,
+            color: hex(l.color, colors.accent2),
+            ...(str(l.label, 40) ? { label: str(l.label, 40) } : {}),
+          }];
+        }
+        case "svg": {
+          const svg = rawSvg(l.svg);
+          if (!svg) return [];
+          return [{
+            type: "svg", name: str(l.name, 40) || "Gráfico SVG", svg, ...at, rotate,
+            opacity: num(l.opacity, 0.08, 1, 1),
+            ...(bm ? { blendMode: bm } : {}),
+            ...(sp ? { shadowPreset: sp } : {}),
           }];
         }
         case "image": {
           const prompt = str(l.prompt, 500);
           if (!prompt || images <= 0) return [];
           images--;
-          return [{ type: "image", kind: ["cutout", "photo", "illustration"].includes(String(l.kind)) ? l.kind : "cutout", prompt, ...at, rotate }];
+          const filter = IMAGE_FILTERS.includes(String(l.imageFilter) as (typeof IMAGE_FILTERS)[number]) ? String(l.imageFilter) : undefined;
+          const dc = arr(l.duotoneColors).slice(0, 2).map(c => hex(c, "")).filter(Boolean);
+          const dcb = obj(l.dieCutBorder);
+          const dieCutBorder = dcb.color || num(dcb.width, 0, 40, 0) > 0
+            ? { color: hex(dcb.color, "#FFFFFF"), width: num(dcb.width, 6, 36, 14) }
+            : undefined;
+          const maskSvg = rawSvg(l.maskSvg, 2500);
+          return [{
+            type: "image", kind: ["cutout", "photo", "illustration"].includes(String(l.kind)) ? l.kind : "cutout",
+            prompt, ...at, rotate,
+            ...(filter && filter !== "none" ? { imageFilter: filter } : {}),
+            ...(dc.length === 2 ? { duotoneColors: dc } : {}),
+            ...(dieCutBorder ? { dieCutBorder } : {}),
+            ...(maskSvg ? { maskSvg } : {}),
+            ...(bm ? { blendMode: bm } : {}),
+            ...(sp ? { shadowPreset: sp } : {}),
+          }];
         }
         case "shape": {
           const shape = ["rect", "circle", "line", "arrow"].includes(String(l.shape)) ? String(l.shape) : "rect";
           // Líneas y flechas van de (x,y) a (x+w,y+h): pueden apuntar hacia arriba o a la izquierda.
           const signed = shape === "line" || shape === "arrow" ? { w: num(l.w, -100, 100, 20), h: num(l.h, -100, 100, 0) } : {};
-          return [{ type: "shape", shape, ...at, ...signed, rotate, color: hex(l.color, colors.accent), opacity: num(l.opacity, 0.05, 1, 1), radius: num(l.radius, 0, 600, 0), stroke: num(l.stroke, 1, 40, 6) }];
+          return [{ type: "shape", shape, ...at, ...signed, rotate, color: hex(l.color, colors.accent), opacity: num(l.opacity, 0.05, 1, 1), radius: num(l.radius, 0, 600, 0), stroke: num(l.stroke, 1, 40, 6), ...(bm ? { blendMode: bm } : {}) }];
         }
         case "pill": {
           const text = str(l.text, 60);
@@ -286,8 +399,8 @@ export function direction(raw: unknown, format: "carousel" | "single", sources: 
           return [];
       }
     });
-    if (!layers.some(l => l.type === "text")) return null;
-    return { intent: str(s.intent, 200), background: bg, layers };
+    if (!layers.some(l => ["text", "paper-strip", "sticker-text", "sticky-note", "pill"].includes(String(l.type)))) return null;
+    return { intent: str(s.intent, 200), finish, background: bg, layers };
   }).filter((s): s is NonNullable<typeof s> => !!s);
   if (!slides.length) throw new Error("La IA no devolvió láminas válidas. Reintenta.");
   return {

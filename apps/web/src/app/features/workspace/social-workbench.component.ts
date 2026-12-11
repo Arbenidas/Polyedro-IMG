@@ -1,7 +1,7 @@
 import { AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, OnDestroy, Output, QueryList, SimpleChanges, ViewChild, ViewChildren, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import type { Dossier, LocalTechnique, LocalVisualPrompt, ResearchSource, SocialArtDirection, SocialCanvasElement, SocialCanvasScene, SocialDesign, SocialSlide } from '@polyedro/contracts';
+import type { Dossier, LocalTechnique, LocalVisualPrompt, ResearchSource, SocialArtDirection, SocialBlendMode, SocialCanvasElement, SocialCanvasScene, SocialDesign, SocialImageFilter, SocialSlide } from '@polyedro/contracts';
 import { SocialCanvasComponent } from './social-canvas.component';
 import { isLocked, renderSocialScene, type AssetResolver } from './social-canvas';
 import { CutoutEditorComponent, type CutoutEditorSource, type CutoutSaveEvent } from '../editor/cutout-editor.component';
@@ -292,8 +292,38 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
 
   toggleImageShadow(layer = this.element()) {
     if (!layer || layer.type !== 'image') return;
-    const nextShadow = layer.shadow ? undefined : { color: 'rgba(20,16,12,0.34)', blur: 36, offsetX: 0, offsetY: 20 };
-    this.patchLayer(layer.id, { shadow: nextShadow });
+    const has = !!layer.shadow || (!!layer.shadowPreset && layer.shadowPreset !== 'none');
+    this.patchLayer(layer.id, has
+      ? { shadow: undefined, shadowPreset: 'none' }
+      : { shadow: undefined, shadowPreset: 'studio-cutout' });
+  }
+
+  setBlendMode(mode: SocialBlendMode) {
+    const el = this.element();
+    if (!el) return;
+    this.patchElement({ blendMode: mode === 'normal' ? undefined : mode });
+  }
+
+  setImageFilter(filter: SocialImageFilter) {
+    const el = this.element();
+    if (!el || el.type !== 'image') return;
+    this.patchElement({ imageFilter: filter === 'none' ? undefined : filter });
+  }
+
+  toggleDieCutBorder(layer = this.element()) {
+    if (!layer || layer.type !== 'image') return;
+    this.patchLayer(layer.id, {
+      dieCutBorder: layer.dieCutBorder ? undefined : { color: '#FFFFFF', width: 14 },
+    });
+  }
+
+  toggleTextStroke(layer = this.element()) {
+    if (!layer || layer.type !== 'text') return;
+    const fill = (layer.fill ?? '#171613').toLowerCase();
+    const isLight = fill === '#ffffff' || fill === '#fff' || fill.startsWith('#f');
+    this.patchLayer(layer.id, {
+      textStroke: layer.textStroke ? undefined : { color: isLight ? '#171613' : '#FFFFFF', width: 16 },
+    });
   }
 
   setLayerOpacity(percent: number) {

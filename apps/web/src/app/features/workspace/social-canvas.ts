@@ -1,5 +1,5 @@
 import { Canvas, Circle, Ellipse, FabricImage, Line, Rect, Shadow, StaticCanvas, Textbox, util, type FabricObject } from "fabric/es";
-import type { SocialArtDirection, SocialCanvasElement, SocialCanvasScene, SocialSlide } from "@polyedro/contracts";
+import type { SocialArtDirection, SocialBlendMode, SocialCanvasElement, SocialCanvasScene, SocialShadowPreset, SocialSlide } from "@polyedro/contracts";
 
 import { editorialScene } from "./social-layout";
 import { remapTextStyles } from "./text-style-remap";
@@ -7,6 +7,90 @@ import { snapBox, type Guide } from "./canvas-guides";
 import { connectorPoints, routeConnectors } from "./carousel-system";
 
 export type CanvasObject = FabricObject & { polyId?: string; polyRole?: string; polyType?: SocialCanvasElement["type"]; polyAssetPath?: string; polyDataUrl?: string; polyAnchor?: string; polyConnector?: {from:string;to:string} };
+
+/** Sanitiza un SVG generado por la IA antes de renderizarlo en el lienzo. */
+export function sanitizeSvg(raw: string): string {
+  let cleaned = raw
+    .replace(/<script[\s\S]*?<\/script>/gi, "")
+    .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, "")
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/javascript:/gi, "")
+    .trim();
+  if (!/^<svg[\s>]/i.test(cleaned)) {
+    cleaned = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${cleaned}</svg>`;
+  } else if (!/xmlns\s*=/i.test(cleaned)) {
+    cleaned = cleaned.replace(/^<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+  }
+  return cleaned;
+}
+
+function compositeOp(mode?: SocialBlendMode): GlobalCompositeOperation {
+  return !mode || mode === "normal" ? "source-over" : mode;
+}
+
+export function resolveShadow(element: SocialCanvasElement): { color: string; blur: number; offsetX: number; offsetY: number } | undefined {
+  if (element.shadow) return element.shadow;
+  const presets: Record<Exclude<SocialShadowPreset, "none">, { color: string; blur: number; offsetX: number; offsetY: number }> = {
+    "soft-card": { color: "rgba(18,16,14,0.14)", blur: 26, offsetX: 0, offsetY: 12 },
+    "studio-cutout": { color: "rgba(15,12,10,0.32)", blur: 34, offsetX: 8, offsetY: 18 },
+    "sticky-note": { color: "rgba(15,12,10,0.28)", blur: 18, offsetX: 4, offsetY: 12 },
+    "hard-offset": { color: "rgba(18,16,14,0.92)", blur: 0, offsetX: 7, offsetY: 7 },
+  };
+  return element.shadowPreset && element.shadowPreset !== "none" ? presets[element.shadowPreset] : undefined;
+}
+
+function hexToRgb(hex: string): [number, number, number] {
+  const clean = hex.replace("#", "").trim();
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return [20, 20, 20];
+  return [parseInt(clean.slice(0, 2), 16), parseInt(clean.slice(2, 4), 16), parseInt(clean.slice(4, 6), 16)];
+}
+
+function applyImageFilterPixels(ctx: CanvasRenderingContext2D, w: number, h: number, element: SocialCanvasElement) {
+  const filter = element.imageFilter;
+  if (!filter || filter === "none") return;
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const d = imgData.data;
+  if (filter === "bw-contrast" || filter === "halftone-bw") {
+    const contrast = filter === "halftone-bw" ? 1.55 : 1.32;
+    const step = 4;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        if (d[i + 3]! === 0) continue;
+        const lum = 0.299 * d[i]! + 0.587 * d[i + 1]! + 0.114 * d[i + 2]!;
+        let v = Math.min(255, Math.max(0, (lum - 128) * contrast + 128));
+        if (filter === "halftone-bw") {
+          const dot = ((x % step) - step / 2) ** 2 + ((y % step) - step / 2) ** 2;
+          const threshold = (1 - v / 255) * (step * step * 0.45);
+          v = dot < threshold ? Math.max(18, v * 0.45) : Math.min(248, v * 1.12);
+        }
+        d[i] = d[i + 1] = d[i + 2] = v;
+      }
+    }
+  } else if (filter === "duotone") {
+    const [darkHex, lightHex] = element.duotoneColors ?? ["#161514", "#E85527"];
+    const [dr, dg, db] = hexToRgb(darkHex);
+    const [lr, lg, lb] = hexToRgb(lightHex);
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3]! === 0) continue;
+      const t = (0.299 * d[i]! + 0.587 * d[i + 1]! + 0.114 * d[i + 2]!) / 255;
+      d[i] = Math.round(dr + (lr - dr) * t);
+      d[i + 1] = Math.round(dg + (lg - dg) * t);
+      d[i + 2] = Math.round(db + (lb - db) * t);
+    }
+  }
+  ctx.putImageData(imgData, 0, 0);
+}
+
+function loadHtmlImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("No se pudo cargar la máscara SVG."));
+    img.src = src;
+  });
+}
 
 /** Flecha de diagrama: una línea con punta, dibujada en el sentido x1→x2. */
 class ArrowLine extends Line {
@@ -24,11 +108,14 @@ export function createSocialScene(slide:SocialSlide,index:number,total:number,pa
 }
 
 export async function canvasObject(element:SocialCanvasElement,resolveAsset:AssetResolver):Promise<CanvasObject> {
-  const common={left:element.x,top:element.y,opacity:element.opacity??1,originX:"left" as const,originY:"top" as const,angle:element.rotation??0};
+  const common={left:element.x,top:element.y,opacity:element.opacity??1,originX:"left" as const,originY:"top" as const,angle:element.rotation??0,globalCompositeOperation:compositeOp(element.blendMode)};
   const stroke=element.strokeWidth?{stroke:element.stroke??"transparent",strokeWidth:element.strokeWidth}:{};
   let object:CanvasObject;
   if(element.type==="text"){
-    const textbox=new Textbox(element.text??"",{...common,width:element.width,fontSize:element.fontSize??32,fontWeight:element.fontWeight??400,fontStyle:element.fontStyle??"normal",underline:element.underline??false,styles:util.stylesFromArray(element.textStyles??[],element.text??""),fontFamily:element.fontFamily??"Space Grotesk Variable",fill:element.fill??"#fff",lineHeight:element.lineHeight??1.08,breakWords:true,textAlign:element.textAlign??"left",charSpacing:element.charSpacing??0});
+    const textStroke=element.textStroke&&element.textStroke.width>0
+      ? {stroke:element.textStroke.color,strokeWidth:element.textStroke.width,strokeLineJoin:"round" as const,paintFirst:"stroke" as const}
+      : {};
+    const textbox=new Textbox(element.text??"",{...common,...textStroke,width:element.width,fontSize:element.fontSize??32,fontWeight:element.fontWeight??400,fontStyle:element.fontStyle??"normal",underline:element.underline??false,styles:util.stylesFromArray(element.textStyles??[],element.text??""),fontFamily:element.fontFamily??"Space Grotesk Variable",fill:element.fill??"#fff",lineHeight:element.lineHeight??1.08,breakWords:true,textAlign:element.textAlign??"left",charSpacing:element.charSpacing??0});
     object=textbox as CanvasObject;
   } else if(element.type==="rect"){
     object=new Rect({...common,...stroke,width:element.width,height:element.height,fill:element.fill??"#000",rx:element.radius??0,ry:element.radius??0}) as CanvasObject;
@@ -37,40 +124,80 @@ export async function canvasObject(element:SocialCanvasElement,resolveAsset:Asse
   } else if(element.type==="ellipse"){
     object=new Ellipse({...common,...stroke,rx:Math.max(1,element.width/2),ry:Math.max(1,element.height/2),fill:element.fill??"#000"}) as CanvasObject;
   } else if(element.type==="line"&&element.connector){
-    object=new ArrowLine([element.x,element.y,element.x+element.width,element.y+element.height],{opacity:element.opacity??1,stroke:element.stroke??"#000",strokeWidth:element.strokeWidth??4,strokeLineCap:"round",fill:"transparent"}) as CanvasObject;
+    object=new ArrowLine([element.x,element.y,element.x+element.width,element.y+element.height],{opacity:element.opacity??1,globalCompositeOperation:compositeOp(element.blendMode),stroke:element.stroke??"#000",strokeWidth:element.strokeWidth??4,strokeLineCap:"round",fill:"transparent"}) as CanvasObject;
   } else if(element.type==="line"){
     object=new Line([0,0,element.width,element.height],{...common,stroke:element.stroke??"#000",strokeWidth:element.strokeWidth??4,strokeLineCap:"round",fill:element.fill??"transparent"}) as CanvasObject;
   } else if(element.type==="svg"){
     if(!element.svg)throw new Error("No se encontró el dibujo de esta capa.");
-    const url="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(element.svg);
+    const url="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(sanitizeSvg(element.svg));
     object=await FabricImage.fromURL(url,{crossOrigin:"anonymous"},common) as CanvasObject;
     object.set({scaleX:element.width/Math.max(1,object.width),scaleY:element.height/Math.max(1,object.height)});
   } else {
-    const src=element.localAssetId?await resolveAsset("local:"+element.localAssetId):element.dataUrl??(element.assetPath?await resolveAsset(element.assetPath):"");
+    const src=element.localAssetId
+      ? await resolveAsset("local:"+element.localAssetId)
+      : element.dataUrl ?? (element.assetPath ? (element.assetPath.startsWith("/") ? element.assetPath : await resolveAsset(element.assetPath)) : "");
     if(!src)throw new Error("No se encontró el archivo de esta imagen.");
     const source=await FabricImage.fromURL(src,{crossOrigin:"anonymous"},common);
-    const frame=document.createElement('canvas');frame.width=512;frame.height=Math.max(1,Math.round(512*element.height/Math.max(1,element.width)));
+    const frame=document.createElement('canvas');
+    // Resolución real (hasta 1600px) para preservar nitidez editorial al exportar 2x.
+    const targetW=Math.min(1600,Math.max(800,Math.round(element.width*1.5)));
+    frame.width=targetW;
+    frame.height=Math.max(1,Math.round(targetW*element.height/Math.max(1,element.width)));
     const context=frame.getContext('2d');if(!context)throw new Error("No se pudo preparar el encuadre de la imagen.");
     const sourceElement=source.getElement();
     const fit=element.imageFit??"contain";
-    const scale=fit==='cover'?Math.max(frame.width/source.width,frame.height/source.height):Math.min(frame.width/source.width,frame.height/source.height);
+    const pad=element.dieCutBorder?Math.max(6,Math.round(element.dieCutBorder.width*(frame.width/Math.max(1,element.width)))):0;
+    const innerW=Math.max(1,frame.width-pad*2),innerH=Math.max(1,frame.height-pad*2);
+    const scale=fit==='cover'?Math.max(innerW/source.width,innerH/source.height):Math.min(innerW/source.width,innerH/source.height);
     const width=source.width*scale,height=source.height*scale;
-    context.drawImage(sourceElement,(frame.width-width)/2,(frame.height-height)/2,width,height);
+    const drawX=(frame.width-width)/2,drawY=(frame.height-height)/2;
+
+    if(element.dieCutBorder&&pad>0){
+      const sil=document.createElement('canvas');sil.width=frame.width;sil.height=frame.height;
+      const sctx=sil.getContext('2d');
+      if(sctx){
+        sctx.drawImage(sourceElement,drawX,drawY,width,height);
+        sctx.globalCompositeOperation='source-in';
+        sctx.fillStyle=element.dieCutBorder.color||'#FFFFFF';
+        sctx.fillRect(0,0,sil.width,sil.height);
+        const steps=16;
+        for(let a=0;a<steps;a++){
+          const rad=(a/steps)*Math.PI*2;
+          context.drawImage(sil,Math.cos(rad)*pad,Math.sin(rad)*pad);
+        }
+      }
+    }
+    context.drawImage(sourceElement,drawX,drawY,width,height);
+    if(element.imageFilter&&element.imageFilter!=="none"){
+      applyImageFilterPixels(context,frame.width,frame.height,element);
+    }
+    if(element.clipSvg){
+      try {
+        const maskUrl="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(sanitizeSvg(element.clipSvg));
+        const maskImg=await loadHtmlImage(maskUrl);
+        context.globalCompositeOperation="destination-in";
+        context.drawImage(maskImg,0,0,frame.width,frame.height);
+        context.globalCompositeOperation="source-over";
+      } catch {
+        // Si la máscara SVG falla, conserva la imagen completa sin romper la escena.
+      }
+    }
     object=new FabricImage(frame,common) as CanvasObject;
     object.set({scaleX:element.width/Math.max(1,object.width),scaleY:element.height/Math.max(1,object.height),lockScalingFlip:true});
     object.setControlsVisibility({ml:false,mr:false,mt:false,mb:false});
   }
-  if(element.shadow)object.set({shadow:new Shadow({color:element.shadow.color,blur:element.shadow.blur,offsetX:element.shadow.offsetX,offsetY:element.shadow.offsetY})});
+  const shadow=resolveShadow(element);
+  if(shadow)object.set({shadow:new Shadow({color:shadow.color,blur:shadow.blur,offsetX:shadow.offsetX,offsetY:shadow.offsetY})});
   object.polyId=element.id;object.polyRole=element.role;object.polyType=element.type;object.polyAssetPath=element.assetPath;object.polyDataUrl=element.dataUrl;object.polyAnchor=element.anchor;object.polyConnector=element.connector;
   applyLayerState(object,element);
   return object;
 }
 
-/** Capas de fondo de plantilla: bloqueadas salvo que el usuario las desbloquee. */
+/** Capas de fondo de plantilla o acabado global: bloqueadas salvo que el usuario las desbloquee. */
 export function isLocked(element:SocialCanvasElement):boolean {
   if(element.locked!==undefined)return element.locked;
   if(element.connector)return true;
-  return element.role==="folio"||element.role==="template"||element.type==="rect"&&element.width===1080;
+  return element.role==="folio"||element.role==="template"||element.role==="finish"||element.type==="rect"&&element.width===1080;
 }
 function applyLayerState(object:CanvasObject,element:SocialCanvasElement){
   const locked=isLocked(element);
@@ -235,12 +362,17 @@ export async function mountSocialCanvas(element:HTMLCanvasElement,scene:SocialCa
         if(before&&JSON.stringify(before)===JSON.stringify(layer)&&existing){canvas.moveObjectTo(existing,index);continue;}
         if(existing instanceof Textbox&&layer.type==='text'){
           const range={start:existing.selectionStart,end:existing.selectionEnd,editing:existing.isEditing};
-          existing.set({left:layer.x,top:layer.y,width:layer.width,angle:layer.rotation??0,opacity:layer.opacity??1,fill:layer.fill,fontSize:layer.fontSize,fontWeight:layer.fontWeight,fontFamily:layer.fontFamily,fontStyle:layer.fontStyle??'normal',underline:layer.underline??false,textAlign:layer.textAlign??"left",lineHeight:layer.lineHeight??1.08,charSpacing:layer.charSpacing??0});
+          const shadow=resolveShadow(layer);
+          const textStroke=layer.textStroke&&layer.textStroke.width>0
+            ? {stroke:layer.textStroke.color,strokeWidth:layer.textStroke.width,strokeLineJoin:"round" as const,paintFirst:"stroke" as const}
+            : {stroke:null,strokeWidth:0};
+          existing.set({left:layer.x,top:layer.y,width:layer.width,angle:layer.rotation??0,opacity:layer.opacity??1,globalCompositeOperation:compositeOp(layer.blendMode),shadow:shadow?new Shadow(shadow):null,...textStroke,fill:layer.fill,fontSize:layer.fontSize,fontWeight:layer.fontWeight,fontFamily:layer.fontFamily,fontStyle:layer.fontStyle??'normal',underline:layer.underline??false,textAlign:layer.textAlign??"left",lineHeight:layer.lineHeight??1.08,charSpacing:layer.charSpacing??0});
           if(existing.text!==layer.text){existing.set('text',layer.text??'');existing.set('styles',util.stylesFromArray(layer.textStyles??[],layer.text??''));}
           else existing.set('styles',util.stylesFromArray(layer.textStyles??[],layer.text??''));
           existing.initDimensions();existing.selectionStart=Math.min(range.start,existing._text.length);existing.selectionEnd=Math.min(range.end,existing._text.length);existing.setCoords();
-        }else if(existing&&before&&before.type===layer.type&&before.localAssetId===layer.localAssetId&&before.assetPath===layer.assetPath&&before.dataUrl===layer.dataUrl&&before.svg===layer.svg&&before.imageFit===layer.imageFit){
-          existing.set({left:layer.x,top:layer.y,angle:layer.rotation??0,opacity:layer.opacity??1,fill:layer.fill,stroke:layer.stroke,strokeWidth:layer.strokeWidth??0});
+        }else if(existing&&before&&before.type===layer.type&&before.localAssetId===layer.localAssetId&&before.assetPath===layer.assetPath&&before.dataUrl===layer.dataUrl&&before.svg===layer.svg&&before.imageFit===layer.imageFit&&before.clipSvg===layer.clipSvg&&before.imageFilter===layer.imageFilter&&JSON.stringify(before.duotoneColors)===JSON.stringify(layer.duotoneColors)&&JSON.stringify(before.dieCutBorder)===JSON.stringify(layer.dieCutBorder)){
+          const shadow=resolveShadow(layer);
+          existing.set({left:layer.x,top:layer.y,angle:layer.rotation??0,opacity:layer.opacity??1,globalCompositeOperation:compositeOp(layer.blendMode),shadow:shadow?new Shadow(shadow):null,fill:layer.fill,stroke:layer.stroke,strokeWidth:layer.strokeWidth??0});
           if(existing instanceof FabricImage)existing.set({scaleX:layer.width/Math.max(1,existing.width),scaleY:layer.height/Math.max(1,existing.height)});
           else if(existing instanceof Circle)existing.set({radius:layer.width/2,scaleX:1,scaleY:layer.height/Math.max(1,layer.width)});
           else if(existing instanceof Ellipse)existing.set({rx:layer.width/2,ry:layer.height/2,scaleX:1,scaleY:1});

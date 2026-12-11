@@ -33,6 +33,9 @@ export type SocialTextStyle = {fill?:string;fontSize?:number;fontFamily?:string;
 export type SocialTextRun = {start:number;end:number;style:SocialTextStyle};
 /** Shared provenance. Hosted providers do not expose a seed or sampler steps. */
 export type LocalGeneration = {prompt:LocalVisualPrompt;description:string;seed?:number;model:string;provider?:string;mode?:"object"|"illustration";steps?:number;width:number;height:number;createdAt:string;originalAssetId?:string;originalAssetPath?:string;maskAssetId?:string;maskAssetPath?:string;cutoutStyle?:{outlineColor:string;outlineWidth:number;shadowBlur:number};cutoutFailed?:boolean;cutoutError?:string;seconds?:number;peakMlxGb?:number};
+export type SocialBlendMode = "normal" | "multiply" | "screen" | "overlay" | "darken" | "lighten";
+export type SocialImageFilter = "none" | "bw-contrast" | "halftone-bw" | "duotone";
+export type SocialShadowPreset = "none" | "soft-card" | "studio-cutout" | "sticky-note" | "hard-offset";
 export type SocialCanvasElementType = "text" | "rect" | "circle" | "ellipse" | "line" | "image" | "svg";
 export type SocialCanvasElement = {
   id:string; type:SocialCanvasElementType; role?:string; x:number;y:number;width:number;height:number;
@@ -50,6 +53,20 @@ export type SocialCanvasElement = {
   anchor?:string;
   /** Sombra de la capa: dura (blur 0) para el neo-brutal, difusa para el resplandor del bento. */
   shadow?:{color:string;blur:number;offsetX:number;offsetY:number};
+  /** Modo de fusión estilo Photoshop (multiply, overlay, screen, etc.). */
+  blendMode?:SocialBlendMode;
+  /** Máscara vectorial SVG aplicada como clipPath (p. ej. Fluid Design o papel rasgado). */
+  clipSvg?:string;
+  /** Filtro fotográfico no destructivo en el lienzo. */
+  imageFilter?:SocialImageFilter;
+  /** Colores [sombras, luces] cuando `imageFilter === "duotone"`. */
+  duotoneColors?:[string,string];
+  /** Borde blanco/color grueso estilo sticker die-cut alrededor de un recorte PNG transparente. */
+  dieCutBorder?:{color:string;width:number};
+  /** Contorno dibujado detrás del relleno de la letra (`paintFirst: "stroke"`). */
+  textStroke?:{color:string;width:number};
+  /** Atajo semántico de sombra realista de estudio. */
+  shadowPreset?:SocialShadowPreset;
 };
 export type SocialCanvasScene = {version:1;width:number;height:number;background:string;elements:SocialCanvasElement[]; artFrame?:{x:number;y:number;width:number;height:number}; direction?:SocialArtDirection; layout?:CarouselLayout};
 /** Paleta que elige la persona para un carrusel: cada color tiene un papel en el diseño. */

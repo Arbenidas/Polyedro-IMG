@@ -197,6 +197,7 @@ async function fullSlideGenerate(body: Record<string, unknown>, q: Quality): Pro
   const fullInstruction = `${styleBible ? `VISUAL DESIGN SYSTEM: ${styleBible}\n\n` : ""}SLIDE CONTENT & LAYOUT: ${prompt}${colorLine}${typographyGuard}`;
 
   const reference = typeof body.referenceImage === "string" ? body.referenceImage.trim() : "";
+  const referenceKind = body.referenceKind === "style" ? "style" : "cover";
   const refMatch = /^data:(image\/(?:png|jpeg|webp));base64,(.+)$/.exec(reference);
   if (refMatch) {
     try {
@@ -207,8 +208,11 @@ async function fullSlideGenerate(body: Record<string, unknown>, q: Quality): Pro
         form.append("model", imageModel);
         form.append("size", "1024x1536");
         form.append("quality", q);
-        form.append("image", new Blob([bytes], { type: refMatch[1] }), "reference-cover.png");
-        form.append("prompt", `Create the NEXT slide in the exact same Instagram/LinkedIn carousel series as the reference slide image. Match the EXACT same background atmosphere, lighting, color palette, glassmorphic card styling, 3D icon material, typography font family, and top progress indicator style — do NOT copy the previous slide's text or topic. Replace ALL text and visuals with this new slide:\n\n${fullInstruction}`);
+        form.append("image", new Blob([bytes], { type: refMatch[1] }), referenceKind === "style" ? "style-reference.jpg" : "reference-cover.png");
+        const lead = referenceKind === "style"
+          ? "Use the attached poster image strictly as a VISUAL ART-DIRECTION REFERENCE. Inherit its exact graphic design style, surface material/texture, lighting, shadow realism, typography treatment (such as paper strips, die-cut outlines, sticky notes, hand-drawn doodles, halftone cutouts, Swiss grid lines, or fluid masks), and print grain finish. Do NOT copy any text, words, or specific subject from the reference. Create a completely original publication slide with the new Spanish content and visuals below:"
+          : "Create the NEXT slide in the exact same editorial Instagram/LinkedIn carousel series as the attached cover slide. Match the EXACT same background surface texture, lighting, color palette, typography hierarchy, graphic accents, shadow treatment, and print finish — do NOT copy the previous slide's text or topic. Replace ALL text and visuals with this new slide:";
+        form.append("prompt", `${lead}\n\n${fullInstruction}`);
         const response = await fetch("https://api.openai.com/v1/images/edits", { method: "POST", headers: { "Authorization": `Bearer ${OPENAI_API_KEY}` }, body: form });
         if (response.ok) return await readImage(response);
       }

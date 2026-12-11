@@ -31,11 +31,11 @@
         <div class="approach-toggle" role="radiogroup" aria-label="Motor visual">
           <button type="button" role="radio" [attr.aria-checked]="approach==='full-ai'" [class.selected]="approach==='full-ai'" (click)="approach='full-ai'">
             <poly-icon name="sparkles" [size]="15" />
-            <span><strong>Arte IA completo</strong><small>Editorial, suizo y clay</small></span>
+            <span><strong>Arte IA completo</strong><small>Fidelidad visual de estudio</small></span>
           </button>
           <button type="button" role="radio" [attr.aria-checked]="approach==='editorial'" [class.selected]="approach==='editorial'" (click)="approach='editorial'">
             <poly-icon name="layers" [size]="15" />
-            <span><strong>Editorial por capas</strong><small>Revista 100% editable</small></span>
+            <span><strong>Editorial por capas</strong><small>SVGs, sombras y 100% editable</small></span>
           </button>
         </div>
       </div>
@@ -77,35 +77,50 @@
         </div>
       }
 
-      <details class="idea-options">
-        <summary>
-          <poly-icon name="palette" [size]="14" />
-          <span>Estilo y colores</span>
-          <span class="muted">{{style ? '' : '· automático'}}</span>
-        </summary>
-        <div class="options-inner">
-          <div class="style-grid" role="radiogroup" aria-label="Estilo">
-            <button type="button" role="radio" [attr.aria-checked]="style===''" [class.selected]="style===''" (click)="style=''">
-              <span class="swatch swatch-auto" aria-hidden="true">✦</span>
-              <span><strong>Automático</strong><small>La IA elige</small></span>
-            </button>
-            @for(item of styles;track item.id){
-              <button type="button" role="radio" [attr.aria-checked]="style===item.id" [class.selected]="style===item.id" (click)="style=item.id">
-                <span class="swatch" [style.background]="item.swatch" aria-hidden="true"></span>
-                <span><strong>{{item.label}}</strong><small>{{item.detail}}</small></span>
-              </button>
-            }
+      <div class="style-section">
+        <div class="style-section-head">
+          <div class="style-section-title">
+            <poly-icon name="palette" [size]="14" />
+            <span>Estilo de referencia</span>
+            <span class="style-active-pill">{{selectedStyleLabel()}}</span>
           </div>
-          <label class="own-colors"><input type="checkbox" name="ownColors" [(ngModel)]="ownColors"> Usar mis propios colores</label>
-          @if(ownColors){
-            <div class="palette-row">
-              <label>Principal <input type="color" name="primary" [(ngModel)]="palette.primary"></label>
-              <label>Acento <input type="color" name="secondary" [(ngModel)]="palette.secondary"></label>
-              <label>Detalles <input type="color" name="tertiary" [(ngModel)]="palette.tertiary"></label>
+          <label class="own-colors"><input type="checkbox" name="ownColors" [(ngModel)]="ownColors"> Usar mis colores</label>
+        </div>
+
+        <div class="ref-style-grid" role="radiogroup" aria-label="Estilo visual de referencia">
+          <button type="button" class="ref-card ref-card-auto" role="radio" [attr.aria-checked]="style===''" [class.selected]="style===''" (click)="style=''">
+            <div class="ref-thumb ref-thumb-auto" aria-hidden="true">
+              <poly-icon name="sparkles" [size]="22" />
+              <span>AUTO</span>
             </div>
+            <div class="ref-meta">
+              <strong>Automático</strong>
+              <small>La IA elige</small>
+            </div>
+            @if(style===''){<span class="ref-check" aria-hidden="true">✓</span>}
+          </button>
+          @for(item of styles;track item.id){
+            <button type="button" class="ref-card" role="radio" [attr.aria-checked]="style===item.id" [class.selected]="style===item.id" (click)="style=item.id">
+              <div class="ref-thumb">
+                <img [src]="item.image" [alt]="'Referencia de estilo ' + item.label" loading="lazy">
+              </div>
+              <div class="ref-meta">
+                <strong>{{item.label}}</strong>
+                <small>{{item.detail}}</small>
+              </div>
+              @if(style===item.id){<span class="ref-check" aria-hidden="true">✓</span>}
+            </button>
           }
         </div>
-      </details>
+
+        @if(ownColors){
+          <div class="palette-row">
+            <label>Principal <input type="color" name="primary" [(ngModel)]="palette.primary"></label>
+            <label>Acento <input type="color" name="secondary" [(ngModel)]="palette.secondary"></label>
+            <label>Detalles <input type="color" name="tertiary" [(ngModel)]="palette.tertiary"></label>
+          </div>
+        }
+      </div>
     </fieldset>
 
     @if(error()){<p class="error" role="alert">{{error()}}</p>}
