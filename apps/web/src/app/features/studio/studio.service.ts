@@ -6,7 +6,7 @@ import { WorkspaceService } from "../workspace/workspace.service";
 import { RemoteAssetService } from "../editor/remote-asset.service";
 import { LocalVisualsService } from "../workspace/local-visuals.service";
 import { OpenAiImagesService, type ImageQuality } from "./openai-images.service";
-import { composeDirectorSlide, type DirectorDesign, type DirectorPiece, type PendingArt } from "./director-compose";
+import { composeDirectedSlide, ensureFonts, type DirectedPiece, type DirectorDesign, type PendingArt } from "./director-compose";
 
 export type CanvasFormat = { id: "portrait" | "square" | "story"; label: string; detail: string; width: number; height: number };
 export const CANVAS_FORMATS: CanvasFormat[] = [
@@ -58,26 +58,35 @@ export class StudioService {
    * Idea → pieza: GPT investiga en la web y escribe el carrusel v2 (o una sola
    * lámina). El editor compone las láminas y genera la portada al abrirla.
    */
-  async createFromIdea(brandId: string, request: IdeaRequest, signal?: AbortSignal): Promise<EditorialOutput> {
-    const piece = await this.openai.invoke<DirectorPiece>({ operation: "idea", ...request }, signal, 240_000);
+  async createFromIdea(brandId: string, request: IdeaRequest, signal?: AbortSignal, onStage?: (stage: "research" | "direct" | "compose") => void): Promise<EditorialOutput> {
+    // 1. Investigar: brief con datos, ángulo y referencias visuales.
+    onStage?.("research");
+    const research = await this.openai.invoke<{ brief: string; sources: Array<{ title: string; url: string }> }>({ operation: "research", idea: request.idea, instruction: request.instruction }, signal, 240_000);
+    // 2. Dirigir: concepto, paleta, tipografía y capas de cada lámina.
+    onStage?.("direct");
+    const piece = await this.openai.invoke<DirectedPiece>({ operation: "direct", ...request, brief: research.brief, sources: research.sources }, signal, 240_000);
+    // 3. Componer las capas; las imágenes quedan pendientes para el editor.
+    onStage?.("compose");
+    await ensureFonts([piece.fonts.display, piece.fonts.text, piece.fonts.accent]);
     const now = new Date().toISOString();
     const dossier: Dossier = {
-      title: piece.title, summary: piece.hook || piece.caption.slice(0, 280), whyItMatters: piece.caption, angle: request.instruction ?? "",
+      title: piece.title, summary: piece.hook || piece.caption.slice(0, 280), whyItMatters: piece.caption, angle: piece.concept,
       verifiedAt: now, evidenceStatus: piece.sources.length ? "sources" : "authored",
       warning: piece.sources.length ? "Investigado con búsqueda web de OpenAI; revisa las fuentes antes de publicar." : "Sin fuentes: revisa los datos antes de publicar.",
       facts: [], sources: piece.sources.map(source => ({ url: source.url, title: source.title, snippet: "" })), originalText: request.idea, researchQuery: request.idea,
     };
-    // La IA dirigió cada lámina: aquí se convierte en capas; las imágenes quedan pendientes para el editor.
     const pending: PendingArt[] = [];
     const slides = [];
     for (const [index, slide] of piece.slides.entries()) {
       const id = crypto.randomUUID();
-      const scene = await composeDirectorSlide(slide, index, piece.slides.length, piece.design, id, pending);
-      slides.push({ id, heading: slide.title, body: slide.body, kicker: slide.kicker, type: (index === 0 ? "cover" : index === piece.slides.length - 1 ? "closing" : "explain") as "cover" | "explain" | "closing", scene });
+      const scene = await composeDirectedSlide(slide, index, piece.slides.length, piece, id, pending);
+      const words = slide.layers.flatMap(l => l.type === "text" ? [l.text] : []);
+      slides.push({ id, heading: words[0] ?? piece.title, body: words.slice(1).join(" "), kicker: "", type: (index === 0 ? "cover" : index === piece.slides.length - 1 ? "closing" : "explain") as "cover" | "explain" | "closing", scene });
     }
     const content: DirectedContent = {
       format: request.format, hook: piece.hook, caption: piece.caption, cta: piece.cta,
-      design: { ...DEFAULT_DESIGN, typography: "sans" }, slides, directorArt: pending, directorDesign: piece.design,
+      design: { ...DEFAULT_DESIGN, typography: "sans" }, slides, directorArt: pending,
+      directorDesign: { colors: piece.colors, fonts: piece.fonts, imageStyle: piece.imageStyle, concept: piece.concept },
     };
     return this.insert(brandId, piece.title, dossier, content);
   }

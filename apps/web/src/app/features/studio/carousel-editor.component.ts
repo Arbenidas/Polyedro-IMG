@@ -15,7 +15,7 @@ import { mergeEdits, syncSlideFromScene } from "../workspace/carousel-system";
 import { composeSocialSlide, slidesFromDoc, withSlideText } from "../carousel/carousel-bridge";
 import { chromaKey, generateCarouselArt } from "../carousel/carousel-art";
 import type { DirectedContent } from "./studio.service";
-import type { PendingArt } from "./director-compose";
+import { ensureFonts, sceneFamilies, type PendingArt } from "./director-compose";
 import { cloneSceneWithNewIds, recolorScene, refreshSceneFolio, remapSceneFonts, syncSceneText } from "../workspace/social-scene.mutations";
 import { OutputHistory } from "../workspace/output-editor.history";
 import { runtimeConfig } from "../../core/runtime-config";
@@ -88,6 +88,7 @@ export class CarouselEditorComponent implements OnInit, OnDestroy {
         delete o.content.diagram; delete o.content.diagramSvg; delete o.content.diagramScene;
       }
       await loadSocialFonts(o.content).catch(() => undefined);
+      await ensureFonts(sceneFamilies((o.content.slides ?? []).map(slide => slide.scene))).catch(() => undefined);
       this.output.set(o);
       await this.ensureScenes(o);
       const topic = await this.workspace.topic(o.topic_id).catch(() => null);
@@ -166,8 +167,12 @@ export class CarouselEditorComponent implements OnInit, OnDestroy {
     const run = async (item: PendingArt) => {
       try {
         const cutout = item.kind === "cutout";
-        const kind = item.kind === "illustration" ? "Editorial illustration." : cutout ? "Single isolated object, studio lighting, crisp edges." : "Photograph.";
-        const result = await this.openai.generate({ operation: "creative", prompt: `${kind} ${item.prompt}`, style: design.imageStyle, palette: [design.accent, design.accent2, design.background], aspectRatio: item.width / item.height, transparent: cutout, quality: "high" });
+        const lead = item.kind === "background"
+          ? `Full-bleed background image for a social media slide. ${item.prompt}. Leave the ${item.negativeSpace ?? "top"} area of the frame calm, simple and empty so typography can sit there.`
+          : item.kind === "illustration" ? `Editorial illustration. ${item.prompt}.`
+          : cutout ? `Single isolated object, studio product shot. ${item.prompt}.` : `Photograph. ${item.prompt}.`;
+        const colors = design.colors;
+        const result = await this.openai.generate({ operation: "creative", prompt: lead, style: `${design.imageStyle} Visual concept: ${design.concept}`, palette: [colors.accent, colors.accent2, colors.background, colors.surface], aspectRatio: item.width / item.height, transparent: cutout, quality: "high" });
         const blob = cutout ? await chromaKey(result.image) : await (await fetch(result.image)).blob();
         const path = this.workspace.local
           ? "local:" + await this.localVisuals.store(blob, `ia-${item.elementId}.png`)
@@ -179,7 +184,7 @@ export class CarouselEditorComponent implements OnInit, OnDestroy {
         if (scene && slot) {
           const name = slot.name?.replace(/ · generando…$/, "") ?? "Imagen IA";
           const image: SocialCanvasElement = {
-            id: slot.id, type: "image", role: "illustration", name, x: slot.x, y: slot.y, width: slot.width, height: slot.height,
+            id: slot.id, type: "image", role: "illustration", name, x: slot.x, y: slot.y, width: slot.width, height: slot.height, ...(slot.rotation ? { rotation: slot.rotation } : {}),
             imageFit: cutout ? "contain" : "cover", ...(path.startsWith("local:") ? { localAssetId: path.slice(6) } : { assetPath: path }),
           };
           slide!.scene = { ...scene, elements: scene.elements.map(e => e.id === slot.id ? image : e) };

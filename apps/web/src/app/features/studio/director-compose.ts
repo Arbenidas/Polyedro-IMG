@@ -1,214 +1,219 @@
 import type { SocialCanvasElement, SocialCanvasScene, SocialTextRun } from "@polyedro/contracts";
+import { iconSvg } from "../carousel/carousel-icons";
 
 /**
- * Convierte la dirección de arte que escribió la IA en capas editables.
- * La IA decide el layout, el texto, los colores, las fuentes y qué imágenes
- * van en cada lámina; aquí se calcula la geometría y se mide el texto para que
- * cada titular quepa en su caja. Las imágenes entran como huecos
- * (`role: "image-slot"`) que el editor reemplaza al generarlas.
+ * Traduce la dirección de arte de la IA a capas editables. La IA decide el
+ * concepto, la paleta, las fuentes y dónde va cada capa (en % del lienzo);
+ * aquí se pasa a píxeles, se mide el texto para que quepa en su caja, se
+ * protege la lectura sobre fotos y las imágenes entran como huecos que el
+ * editor reemplaza al generarlas.
  */
 
-export type DirectorLayout = "full-bleed" | "split-top" | "split-side" | "cutout-hero" | "big-stat" | "list" | "quote" | "cta";
-export type DirectorImage = { kind: "photo" | "illustration" | "cutout"; prompt: string };
-export type DirectorSlide = {
-  layout: DirectorLayout; kicker: string; title: string; highlight?: string; body: string;
-  items: Array<{ title: string; text: string }>; stat?: { value: string; label: string }; action: string;
-  image?: DirectorImage; support: DirectorImage[];
+export type DirectedLayer =
+  | { type: "text"; role: string; text: string; x: number; y: number; w: number; h: number; rotate: number; font: "display" | "text" | "accent"; size: number; weight: number; color: string; align: "left" | "center" | "right"; upper: boolean; tracking: number; highlight?: string; highlightColor?: string; panel?: string }
+  | { type: "image"; kind: "cutout" | "photo" | "illustration"; prompt: string; x: number; y: number; w: number; h: number; rotate: number }
+  | { type: "shape"; shape: "rect" | "circle" | "line" | "arrow"; x: number; y: number; w: number; h: number; rotate: number; color: string; opacity: number; radius: number; stroke: number }
+  | { type: "icon"; icon: string; x: number; y: number; w: number; h: number; rotate: number; color: string };
+export type DirectedBackground =
+  | { type: "image"; prompt: string; negativeSpace: "top" | "bottom" | "left" | "right" | "center" }
+  | { type: "color"; color: string; grain?: boolean }
+  | { type: "gradient"; color: string; color2: string; angle: number; grain?: boolean };
+export type DirectedSlide = { intent: string; background: DirectedBackground; layers: DirectedLayer[] };
+export type DirectedColors = { background: string; surface: string; ink: string; muted: string; accent: string; accent2: string };
+export type DirectedFonts = { display: string; text: string; accent: string };
+export type DirectedPiece = {
+  title: string; hook: string; caption: string; cta: string; concept: string; colors: DirectedColors; fonts: DirectedFonts; imageStyle: string;
+  slides: DirectedSlide[]; sources: Array<{ title: string; url: string }>; model: string;
 };
-export type DirectorDesign = { background: string; ink: string; accent: string; accent2: string; headingFont: string; bodyFont: string; imageStyle: string };
-export type DirectorPiece = { title: string; hook: string; caption: string; cta: string; sources: Array<{ title: string; url: string }>; design: DirectorDesign; slides: DirectorSlide[]; model: string };
+/** Estilo común de la pieza, para generar sus imágenes después. */
+export type DirectorDesign = { colors: DirectedColors; fonts: DirectedFonts; imageStyle: string; concept: string };
 
 /** Imagen pendiente: el editor la genera y la pone en el hueco `elementId`. */
-export type PendingArt = { slideId: string; elementId: string; kind: DirectorImage["kind"]; prompt: string; width: number; height: number; failed?: string };
+export type PendingArt = { slideId: string; elementId: string; kind: "cutout" | "photo" | "illustration" | "background"; prompt: string; width: number; height: number; negativeSpace?: string; rotation?: number; failed?: string };
 
-const W = 1080, H = 1350, M = 88;
+const W = 1080, H = 1350;
+
+/* ---------- Fuentes ---------- */
+
+/** Fuentes de Google Fonts que la IA puede elegir, con sus pesos reales. Las demás ya vienen en la app. */
+const GOOGLE: Record<string, number[]> = {
+  "Playfair Display": [400, 700, 900], "Bebas Neue": [400], "DM Serif Display": [400], "Syne": [400, 700, 800], "Archivo Black": [400],
+  "Fraunces": [400, 700, 900], "Unbounded": [400, 700, 900], "Sora": [400, 600, 800], "Bricolage Grotesque": [400, 600, 800],
+  "Space Mono": [400, 700], "Oswald": [400, 600, 700], "Big Shoulders Display": [400, 700, 900], "Manrope": [400, 600, 800], "Libre Caslon Text": [400, 700],
+};
+const LOCAL: Record<string, number[]> = { "Anton": [400], "Instrument Serif": [400], "Caveat": [400, 700], "Share Tech Mono": [400], "Merriweather": [400, 700] };
+
+/** El peso disponible más cercano: evita negritas falsas en fuentes de un solo peso. */
+export function weightFor(family: string, wanted: number) {
+  const weights = GOOGLE[family] ?? LOCAL[family];
+  if (!weights) return wanted;
+  return weights.reduce((best, w) => Math.abs(w - wanted) < Math.abs(best - wanted) ? w : best, weights[0]!);
+}
+
+const requested = new Set<string>();
+/** Carga (una vez) las fuentes de Google que use la pieza y espera a que estén listas para medir. */
+export async function ensureFonts(families: Iterable<string>) {
+  const list = [...new Set(families)].filter(Boolean);
+  for (const family of list) {
+    if (!GOOGLE[family] || requested.has(family)) continue;
+    requested.add(family);
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family).replace(/%20/g, "+")}:wght@${GOOGLE[family]!.join(";")}&display=swap`;
+    document.head.appendChild(link);
+    await new Promise(resolve => { link.onload = resolve; link.onerror = resolve; setTimeout(resolve, 4000); });
+  }
+  if (!document.fonts) return;
+  await Promise.all(list.flatMap(family => (GOOGLE[family] ?? LOCAL[family] ?? [400, 700]).map(w => document.fonts.load(`${w} 64px "${family}"`).catch(() => undefined))));
+}
+
+/** Familias usadas en una pieza ya guardada, para cargarlas al abrir el editor. */
+export function sceneFamilies(scenes: Array<SocialCanvasScene | undefined>) {
+  return scenes.flatMap(scene => scene?.elements.flatMap(e => [e.fontFamily ?? "", ...(e.textStyles ?? []).map(r => r.style.fontFamily ?? "")]) ?? []).filter(Boolean);
+}
+
+/* ---------- Texto ---------- */
 
 let measurer: CanvasRenderingContext2D | null = null;
-function ctx() { return measurer ??= document.createElement("canvas").getContext("2d")!; }
+const ctx = () => measurer ??= document.createElement("canvas").getContext("2d")!;
 
-function wrap(text: string, font: string, width: number): string[] {
+function lines(text: string, font: string, width: number, spacing: number) {
   const c = ctx(); c.font = font;
-  const lines: string[] = [];
+  const measure = (s: string) => c.measureText(s).width + spacing * s.length;
+  const out: string[] = [];
+  let widest = 0;
   for (const paragraph of text.split("\n")) {
     let line = "";
     for (const word of paragraph.split(/\s+/).filter(Boolean)) {
       const next = line ? `${line} ${word}` : word;
-      if (line && c.measureText(next).width > width) { lines.push(line); line = word; } else line = next;
+      if (line && measure(next) > width) { out.push(line); widest = Math.max(widest, measure(line)); line = word; } else line = next;
     }
-    lines.push(line);
+    out.push(line); widest = Math.max(widest, measure(line));
   }
-  return lines;
+  return { count: out.length, widest };
 }
 
-/** El mayor tamaño (entre min y max) con el que el texto cabe en la caja, sin partir palabras. */
-function fit(text: string, family: string, weight: number, width: number, height: number, max: number, min: number, lineHeight: number) {
-  for (let size = max; size >= min; size -= 2) {
-    const font = `${weight} ${size}px "${family}"`;
-    const lines = wrap(text, font, width);
-    const widest = Math.max(...lines.map(l => ctx().measureText(l).width));
-    if (lines.length * size * lineHeight <= height && widest <= width) return { size, height: Math.ceil(lines.length * size * lineHeight) };
+/** Tamaño que cabe en la caja empezando por el que pidió la IA; si ni al 55 % cabe, la caja crece hacia abajo. */
+function fitText(text: string, family: string, weight: number, width: number, height: number, wanted: number, tracking: number, lineHeight: number) {
+  const floor = Math.max(18, Math.round(wanted * 0.55));
+  for (let size = Math.round(wanted); size >= floor; size -= Math.max(1, Math.round(size * 0.04))) {
+    const { count, widest } = lines(text, `${weight} ${size}px "${family}"`, width, size * tracking / 1000);
+    if (count * size * lineHeight <= height && widest <= width + 1) return { size, height: Math.ceil(count * size * lineHeight) };
   }
-  const lines = wrap(text, `${weight} ${min}px "${family}"`, width);
-  return { size: min, height: Math.ceil(lines.length * min * lineHeight) };
+  const { count } = lines(text, `${weight} ${floor}px "${family}"`, width, floor * tracking / 1000);
+  return { size: floor, height: Math.ceil(count * floor * lineHeight) };
 }
 
-const id = () => crypto.randomUUID();
-function readable(on: string) {
-  const [r, g, b] = [1, 3, 5].map(i => parseInt(on.slice(i, i + 2), 16));
-  return (0.299 * r! + 0.587 * g! + 0.114 * b!) > 150 ? "#141414" : "#FFFFFF";
-}
-
-function highlightRuns(text: string, highlight: string | undefined, fill: string): SocialTextRun[] | undefined {
-  if (!highlight) return undefined;
-  const chars = Array.from(text), target = Array.from(highlight.toLowerCase());
-  const lower = chars.map(c => c.toLowerCase());
-  for (let i = 0; i + target.length <= lower.length; i++) {
-    if (target.every((c, k) => lower[i + k] === c)) return [{ start: i, end: i + target.length, style: { fill } }];
-  }
+function highlightRuns(text: string, highlight: string | undefined, fill: string | undefined): SocialTextRun[] | undefined {
+  if (!highlight || !fill) return undefined;
+  const chars = Array.from(text.toLowerCase()), target = Array.from(highlight.toLowerCase());
+  for (let i = 0; i + target.length <= chars.length; i++) if (target.every((c, k) => chars[i + k] === c)) return [{ start: i, end: i + target.length, style: { fill } }];
   return undefined;
 }
 
-type Text = { text: string; x: number; y: number; width: number; height: number; family: string; weight: number; max: number; min: number; fill: string; lineHeight?: number; name: string; align?: "left" | "center" | "right"; highlight?: string; accent?: string; spacing?: number; upper?: boolean };
-function text(t: Text): SocialCanvasElement {
-  const value = t.upper ? t.text.toUpperCase() : t.text;
-  const lineHeight = t.lineHeight ?? 1.05;
-  const fitted = fit(value, t.family, t.weight, t.width, t.height, t.max, t.min, lineHeight);
-  const runs = highlightRuns(value, t.highlight, t.accent ?? t.fill);
-  return {
-    id: id(), type: "text", role: "custom", name: t.name, text: value, x: t.x, y: t.y, width: t.width, height: fitted.height,
-    fontSize: fitted.size, fontWeight: t.weight, fontFamily: t.family, fill: t.fill, lineHeight, textAlign: t.align ?? "left",
-    ...(t.spacing ? { charSpacing: t.spacing } : {}), ...(runs ? { textStyles: runs } : {}),
-  };
-}
-const measured = (e: SocialCanvasElement) => e.y + e.height;
+const id = () => crypto.randomUUID();
+const px = (value: number, total: number) => Math.round(value / 100 * total);
 
-function slot(slide: string, image: DirectorImage, x: number, y: number, width: number, height: number, fill: string, pending: PendingArt[], name: string): SocialCanvasElement {
-  const element: SocialCanvasElement = { id: id(), type: "rect", role: "image-slot", name: `${name} · generando…`, x, y, width, height, fill, opacity: image.kind === "cutout" ? 0.18 : 0.35, radius: image.kind === "cutout" ? 24 : 0 };
-  pending.push({ slideId: slide, elementId: element.id, kind: image.kind, prompt: image.prompt, width: Math.round(width), height: Math.round(height) });
-  return element;
+/* ---------- SVG de apoyo (degradados, grano, flechas) ---------- */
+
+function gradientSvg(a: string, b: string, angle: number) {
+  const rad = (angle - 90) * Math.PI / 180, x = Math.cos(rad) / 2, y = Math.sin(rad) / 2;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs><linearGradient id="g" x1="${0.5 - x}" y1="${0.5 - y}" x2="${0.5 + x}" y2="${0.5 + y}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#g)"/></svg>`;
+}
+const GRAIN = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.55 0"/></filter><rect width="${W}" height="${H}" filter="url(#n)"/></svg>`;
+
+function arrowSvg(dx: number, dy: number, color: string, stroke: number) {
+  const pad = stroke * 3, w = Math.abs(dx) + pad * 2, h = Math.abs(dy) + pad * 2;
+  const x1 = dx >= 0 ? pad : w - pad, y1 = dy >= 0 ? pad : h - pad, x2 = x1 + dx, y2 = y1 + dy;
+  const angle = Math.atan2(dy, dx), head = stroke * 3.2;
+  const p = (a: number) => `${x2 - head * Math.cos(angle - a)},${y2 - head * Math.sin(angle - a)}`;
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><g stroke="${color}" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" fill="none"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><polyline points="${p(0.45)} ${x2},${y2} ${p(-0.45)}"/></g></svg>`, w, h, pad };
 }
 
-/** Escena de una lámina a partir de la dirección. */
-export async function composeDirectorSlide(slide: DirectorSlide, index: number, total: number, d: DirectorDesign, slideId: string, pending: PendingArt[]): Promise<SocialCanvasScene> {
-  await Promise.all([d.headingFont, d.bodyFont].map(f => document.fonts?.load(`700 64px "${f}"`).catch(() => undefined)));
+/* ---------- Composición ---------- */
+
+export async function composeDirectedSlide(slide: DirectedSlide, index: number, total: number, piece: Pick<DirectedPiece, "colors" | "fonts">, slideId: string, pending: PendingArt[]): Promise<SocialCanvasScene> {
+  const { colors, fonts } = piece;
   const els: SocialCanvasElement[] = [];
-  const heading = d.headingFont, body = d.bodyFont;
-  const headWeight = heading === "Anton" || heading === "Instrument Serif" ? 400 : 700;
-  const kicker = (fill: string, y = M) => slide.kicker ? els.push(text({ text: slide.kicker, x: M, y, width: W - 2 * M, height: 44, family: body, weight: 700, max: 28, min: 20, fill, name: "Antetítulo", spacing: 120, upper: true })) : 0;
-  const folio = (fill: string) => els.push({ id: id(), type: "text", role: "folio", name: "Folio", text: `${String(index + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`, x: W - M - 200, y: H - M + 20, width: 200, height: 30, fontSize: 24, fontWeight: 600, fontFamily: body, fill, textAlign: "right", opacity: 0.6 });
-  const supports = (positions: Array<[number, number]>, size = 250) => slide.support.slice(0, positions.length).forEach((s, i) => els.push(slot(slideId, s, positions[i]![0], positions[i]![1], size, size, d.accent2, pending, `Recurso ${i + 1}`)));
-  let background = d.background;
+  const bg = slide.background;
+  const overPhoto = bg.type === "image";
+  let background = colors.background;
 
-  switch (slide.layout) {
-    case "full-bleed": {
-      const light = "#FFFFFF";
-      els.push(slot(slideId, slide.image!, 0, 0, W, H, d.accent, pending, "Imagen principal"));
-      els.push({ id: id(), type: "rect", role: "custom", name: "Velo para leer", x: 0, y: H * 0.42, width: W, height: H * 0.58, fill: "#000000", opacity: 0.5 });
-      kicker(d.accent2, H * 0.52);
-      const title = text({ text: slide.title, x: M, y: H * 0.57, width: W - 2 * M, height: H * 0.24, family: heading, weight: headWeight, max: 140, min: 64, fill: light, name: "Titular", highlight: slide.highlight, accent: d.accent2 });
-      els.push(title);
-      if (slide.body) els.push(text({ text: slide.body, x: M, y: measured(title) + 28, width: W - 2 * M, height: H - M - measured(title) - 60, family: body, weight: 500, max: 38, min: 26, fill: light, lineHeight: 1.3, name: "Texto" }));
-      folio(light);
-      break;
-    }
-    case "split-top": {
-      els.push(slot(slideId, slide.image!, 0, 0, W, H * 0.54, d.accent, pending, "Imagen"));
-      kicker(d.accent, H * 0.58);
-      const title = text({ text: slide.title, x: M, y: H * 0.58 + (slide.kicker ? 56 : 0), width: W - 2 * M, height: H * 0.2, family: heading, weight: headWeight, max: 104, min: 54, fill: d.ink, name: "Titular", highlight: slide.highlight, accent: d.accent });
-      els.push(title);
-      if (slide.body) els.push(text({ text: slide.body, x: M, y: measured(title) + 24, width: W - 2 * M, height: H - M - measured(title) - 50, family: body, weight: 400, max: 38, min: 26, fill: d.ink, lineHeight: 1.3, name: "Texto" }));
-      folio(d.ink);
-      break;
-    }
-    case "split-side": {
-      els.push(slot(slideId, slide.image!, W * 0.5, 0, W * 0.5, H, d.accent, pending, "Imagen"));
-      const col = W * 0.5 - M - 36;
-      kicker(d.accent, H * 0.22);
-      const title = text({ text: slide.title, x: M, y: H * 0.22 + 60, width: col, height: H * 0.36, family: heading, weight: headWeight, max: 96, min: 46, fill: d.ink, name: "Titular", highlight: slide.highlight, accent: d.accent });
-      els.push(title);
-      if (slide.body) els.push(text({ text: slide.body, x: M, y: measured(title) + 28, width: col, height: H - M - measured(title) - 60, family: body, weight: 400, max: 36, min: 24, fill: d.ink, lineHeight: 1.3, name: "Texto" }));
-      els.push({ id: id(), type: "rect", role: "custom", name: "Línea de acento", x: M, y: H * 0.22 - 30, width: 90, height: 10, fill: d.accent });
-      folio(d.ink);
-      break;
-    }
-    case "cutout-hero": {
-      kicker(d.accent);
-      const title = text({ text: slide.title, x: M, y: M + 60, width: W - 2 * M, height: H * 0.42, family: heading, weight: headWeight, max: 170, min: 72, fill: d.ink, name: "Titular", lineHeight: 0.98, highlight: slide.highlight, accent: d.accent });
-      els.push(title);
-      const top = Math.max(measured(title) - 60, H * 0.4);
-      els.push({ id: id(), type: "circle", role: "custom", name: "Forma de fondo", x: W * 0.3, y: top + 40, width: W * 0.62, height: W * 0.62, fill: d.accent2, opacity: 0.9 });
-      els.push(slot(slideId, slide.image!, W * 0.26, top, W * 0.7, H - top - 40, d.accent, pending, "Objeto recortado"));
-      if (slide.body) els.push(text({ text: slide.body, x: M, y: H - M - 220, width: W * 0.36, height: 200, family: body, weight: 500, max: 34, min: 24, fill: d.ink, lineHeight: 1.3, name: "Texto" }));
-      folio(d.ink);
-      break;
-    }
-    case "big-stat": {
-      kicker(d.accent);
-      const title = text({ text: slide.title, x: M, y: M + 60, width: W - 2 * M, height: 200, family: heading, weight: headWeight, max: 84, min: 48, fill: d.ink, name: "Titular", highlight: slide.highlight, accent: d.accent });
-      els.push(title);
-      const value = text({ text: slide.stat!.value, x: M, y: measured(title) + 40, width: W - 2 * M, height: H * 0.34, family: heading, weight: headWeight, max: 380, min: 120, fill: d.accent, lineHeight: 0.95, name: "Cifra" });
-      els.push(value);
-      if (slide.stat!.label) els.push(text({ text: slide.stat!.label, x: M, y: measured(value) + 24, width: slide.image ? W * 0.5 : W - 2 * M, height: 220, family: body, weight: 600, max: 52, min: 30, fill: d.ink, lineHeight: 1.2, name: "Etiqueta" }));
-      if (slide.image) els.push(slot(slideId, slide.image, W - M - 380, H - M - 420, 380, 380, d.accent2, pending, "Imagen de apoyo"));
-      else supports([[W - M - 260, H - M - 300]], 260);
-      folio(d.ink);
-      break;
-    }
-    case "list": {
-      kicker(d.accent);
-      if (slide.image) els.push(slot(slideId, slide.image, W - M - 250, M + 10, 250, 250, d.accent2, pending, "Imagen de apoyo"));
-      const title = text({ text: slide.title, x: M, y: M + 56, width: W - 2 * M - (slide.image || slide.support.length ? 280 : 0), height: 230, family: heading, weight: headWeight, max: 92, min: 50, fill: d.ink, name: "Titular", highlight: slide.highlight, accent: d.accent });
-      els.push(title);
-      const start = measured(title) + 60, room = H - M - 70 - start;
-      const step = Math.min(220, room / Math.max(1, slide.items.length));
-      slide.items.forEach((item, i) => {
-        const y = start + i * step;
-        els.push({ id: id(), type: "rect", role: "custom", name: `Número ${i + 1}`, x: M, y, width: 92, height: 92, fill: i % 2 ? d.accent2 : d.accent, radius: 22 });
-        els.push({ id: id(), type: "text", role: "custom", name: `Número ${i + 1} · texto`, text: String(i + 1).padStart(2, "0"), x: M, y: y + 22, width: 92, height: 50, fontSize: 42, fontWeight: 800, fontFamily: body, fill: readable(i % 2 ? d.accent2 : d.accent), textAlign: "center" });
-        const head = text({ text: item.title, x: M + 124, y: y + 4, width: W - 2 * M - 124, height: 60, family: body, weight: 700, max: 44, min: 30, fill: d.ink, name: `Paso ${i + 1}` });
-        els.push(head);
-        if (item.text) els.push(text({ text: item.text, x: M + 124, y: measured(head) + 8, width: W - 2 * M - 124, height: step - (measured(head) - y) - 30, family: body, weight: 400, max: 30, min: 22, fill: d.ink, lineHeight: 1.3, name: `Paso ${i + 1} · detalle` }));
-      });
-      if (!slide.image) supports([[W - M - 200, M + 40]], 200);
-      folio(d.ink);
-      break;
-    }
-    case "quote": {
-      background = d.accent;
-      const ink = readable(d.accent);
-      els.push({ id: id(), type: "text", role: "custom", name: "Comillas", text: "“", x: M - 10, y: M - 40, width: 300, height: 300, fontSize: 340, fontWeight: 400, fontFamily: "Instrument Serif", fill: d.accent2 });
-      const title = text({ text: slide.title, x: M, y: H * 0.28, width: W - 2 * M, height: H * 0.42, family: heading, weight: headWeight, max: 104, min: 50, fill: ink, lineHeight: 1.08, name: "Frase" });
-      els.push(title);
-      if (slide.body) els.push(text({ text: slide.body, x: M, y: measured(title) + 40, width: W - 2 * M, height: 120, family: body, weight: 600, max: 34, min: 24, fill: ink, name: "Atribución" }));
-      if (slide.image) els.push(slot(slideId, slide.image, W - M - 300, H - M - 340, 300, 300, d.accent2, pending, "Imagen de apoyo"));
-      folio(ink);
-      break;
-    }
-    case "cta": {
-      kicker(d.accent);
-      const title = text({ text: slide.title, x: M, y: M + 56, width: W - 2 * M, height: 260, family: heading, weight: headWeight, max: 110, min: 56, fill: d.ink, name: "Titular", highlight: slide.highlight, accent: d.accent });
-      els.push(title);
-      let y = measured(title) + 70;
-      for (const [i, item] of slide.items.entries()) {
-        els.push({ id: id(), type: "text", role: "custom", name: `Check ${i + 1}`, text: "✓", x: M, y, width: 60, height: 56, fontSize: 46, fontWeight: 800, fontFamily: body, fill: d.accent });
-        const point = text({ text: item.text ? `${item.title}: ${item.text}` : item.title, x: M + 76, y: y + 2, width: W - 2 * M - 76, height: 120, family: body, weight: 600, max: 40, min: 26, fill: d.ink, lineHeight: 1.25, name: `Punto ${i + 1}` });
-        els.push(point);
-        y = measured(point) + 40;
+  if (bg.type === "color") background = bg.color;
+  if (bg.type === "gradient") {
+    background = bg.color;
+    els.push({ id: id(), type: "svg", role: "custom", name: "Fondo degradado", x: 0, y: 0, width: W, height: H, svg: gradientSvg(bg.color, bg.color2, bg.angle) });
+  }
+  if (bg.type === "image") {
+    const slot: SocialCanvasElement = { id: id(), type: "rect", role: "image-slot", name: "Fondo · generando…", x: 0, y: 0, width: W, height: H, fill: colors.surface, opacity: 1 };
+    els.push(slot);
+    pending.push({ slideId, elementId: slot.id, kind: "background", prompt: bg.prompt, width: W, height: H, negativeSpace: bg.negativeSpace });
+  }
+  if (bg.type !== "image" && bg.grain) els.push({ id: id(), type: "svg", role: "custom", name: "Textura de grano", x: 0, y: 0, width: W, height: H, svg: GRAIN, opacity: 0.22 });
+
+  for (const layer of slide.layers) {
+    const x = px(layer.x, W), y = px(layer.y, H), w = Math.max(8, px(layer.w, W)), h = Math.max(4, px(layer.h, H));
+    const rotation = layer.rotate || undefined;
+    switch (layer.type) {
+      case "text": {
+        const family = fonts[layer.font] ?? fonts.text;
+        const weight = weightFor(family, layer.weight);
+        const text = layer.upper ? layer.text.toUpperCase() : layer.text;
+        const lineHeight = layer.size >= 90 ? 0.98 : layer.size >= 48 ? 1.08 : 1.3;
+        const width = Math.min(w, W - x - 24);
+        const fitted = fitText(text, family, weight, width, h, layer.size, layer.tracking, lineHeight);
+        if (layer.panel) {
+          const pad = Math.round(Math.max(18, fitted.size * 0.35));
+          els.push({ id: id(), type: "rect", role: "custom", name: "Panel de texto", x: x - pad, y: y - pad * 0.7, width: width + pad * 2, height: fitted.height + pad * 1.4, fill: layer.panel, radius: Math.round(pad * 0.6), rotation, opacity: 0.94 });
+        }
+        const runs = highlightRuns(text, layer.highlight, layer.highlightColor);
+        els.push({
+          id: id(), type: "text", role: "custom", name: textName(layer.role), text, x, y, width, height: fitted.height, rotation,
+          fontSize: fitted.size, fontWeight: weight, fontFamily: family, fill: layer.color, lineHeight, textAlign: layer.align,
+          ...(layer.tracking ? { charSpacing: layer.tracking } : {}), ...(runs ? { textStyles: runs } : {}),
+          // Sobre una foto, una sombra suave asegura la lectura si no hay panel.
+          ...(overPhoto && !layer.panel ? { shadow: { color: "rgba(0,0,0,.45)", blur: Math.round(fitted.size * 0.25), offsetX: 0, offsetY: 2 } } : {}),
+        });
+        break;
       }
-      if (slide.action) {
-        const label = slide.action;
-        ctx().font = `700 40px "${body}"`;
-        const width = Math.min(W - 2 * M, ctx().measureText(label).width + 110);
-        const top = Math.min(H - M - 130, Math.max(y + 30, H * 0.72));
-        els.push({ id: id(), type: "rect", role: "custom", name: "Botón", x: M, y: top, width, height: 104, fill: d.accent, radius: 52 });
-        els.push({ id: id(), type: "text", role: "custom", name: "Botón · texto", text: label, x: M, y: top + 30, width, height: 50, fontSize: 40, fontWeight: 700, fontFamily: body, fill: readable(d.accent), textAlign: "center" });
+      case "image": {
+        const slot: SocialCanvasElement = { id: id(), type: "rect", role: "image-slot", name: `${layer.kind === "cutout" ? "Objeto" : "Imagen"} · generando…`, x, y, width: w, height: h, fill: colors.accent2, opacity: layer.kind === "cutout" ? 0.16 : 0.3, radius: layer.kind === "cutout" ? Math.round(Math.min(w, h) / 2) : 0, rotation };
+        els.push(slot);
+        pending.push({ slideId, elementId: slot.id, kind: layer.kind, prompt: layer.prompt, width: w, height: h, rotation });
+        break;
       }
-      if (slide.image) els.push(slot(slideId, slide.image, W - M - 320, H - M - 380, 320, 320, d.accent2, pending, "Imagen de apoyo"));
-      else supports([[W - M - 240, H - M - 300]], 240);
-      folio(d.ink);
-      break;
+      case "shape": {
+        if (layer.shape === "arrow" || layer.shape === "line") {
+          const dx = px(layer.w, W), dy = px(layer.h, H);
+          if (layer.shape === "arrow") {
+            const a = arrowSvg(dx, dy, layer.color, layer.stroke);
+            els.push({ id: id(), type: "svg", role: "custom", name: "Flecha", x: Math.min(x, x + dx) - a.pad, y: Math.min(y, y + dy) - a.pad, width: a.w, height: a.h, svg: a.svg, opacity: layer.opacity });
+          } else els.push({ id: id(), type: "line", role: "custom", name: "Línea", x, y, width: dx, height: dy, stroke: layer.color, strokeWidth: layer.stroke, opacity: layer.opacity });
+        } else {
+          els.push({ id: id(), type: layer.shape === "circle" ? (Math.abs(w - h) < 4 ? "circle" : "ellipse") : "rect", role: "custom", name: layer.shape === "circle" ? "Círculo" : "Forma", x, y, width: w, height: layer.shape === "circle" && Math.abs(w - h) < 4 ? w : h, fill: layer.color, opacity: layer.opacity, radius: layer.radius, rotation });
+        }
+        break;
+      }
+      case "icon": {
+        const size = Math.min(w, h);
+        els.push({ id: id(), type: "svg", role: "custom", name: `Ícono ${layer.icon}`, x, y, width: size, height: size, rotation, svg: iconSvg(layer.icon, { stroke: layer.color, strokeWidth: 1.8 }, size) });
+        break;
+      }
     }
   }
-  if (["full-bleed", "split-top", "split-side", "cutout-hero"].includes(slide.layout)) supports(slide.layout === "split-side" ? [[W * 0.5 - 140, H - M - 300]] : slide.layout === "full-bleed" ? [[W - M - 240, M + 20]] : [[M, H * 0.42]], 240);
+  if (total > 1) {
+    const light = overPhoto || contrastWith(background) < 4.5;
+    els.push({ id: id(), type: "text", role: "folio", name: "Folio", text: `${String(index + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`, x: W - 260, y: H - 64, width: 200, height: 28, fontSize: 22, fontWeight: 600, fontFamily: fonts.text, fill: light ? "#FFFFFF" : colors.ink, textAlign: "right", opacity: 0.7, charSpacing: 80 });
+  }
   return { version: 1, width: W, height: H, background, elements: els };
+
+  function contrastWith(color: string) {
+    const lum = (c: string) => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!; };
+    const [a, b] = [lum(colors.ink), lum(color)].sort((m, n) => n - m);
+    return (a! + 0.05) / (b! + 0.05);
+  }
+}
+
+function textName(role: string) {
+  return ({ hook: "Gancho", title: "Titular", body: "Texto", label: "Etiqueta", number: "Cifra", quote: "Cita", caption: "Nota" } as Record<string, string>)[role] ?? "Texto";
 }

@@ -1,55 +1,98 @@
-// La IA como directora de arte: investiga la idea, escribe el texto y decide
-// la composición de cada lámina (qué layout, qué imágenes, qué recursos de
-// apoyo y con qué estilo visual). La web convierte esto en capas editables y
-// el editor genera cada imagen con el mejor modelo de imagen de la cuenta.
+// La IA en dos papeles: investigadora (brief con datos y referencias) y
+// directora de arte (concepto, paleta, tipografía y composición libre de cada
+// lámina, capa por capa). No hay recetas: la web solo traduce las capas a
+// píxeles, mide el texto y protege el contraste.
 
-export const LAYOUTS = ["full-bleed", "split-top", "split-side", "cutout-hero", "big-stat", "list", "quote", "cta"] as const;
-export type Layout = typeof LAYOUTS[number];
-export const FONTS = ["Inter Tight", "Anton", "Instrument Serif", "Space Grotesk Variable", "Merriweather", "Caveat"] as const;
-const IMAGE_KINDS = ["photo", "illustration", "cutout"] as const;
+/** Fuentes que la web sabe cargar (locales o de Google Fonts). */
+export const FONTS = [
+  "Inter Tight", "Inter", "Space Grotesk Variable", "Anton", "Instrument Serif", "Merriweather", "Caveat", "Share Tech Mono",
+  "Playfair Display", "Bebas Neue", "DM Serif Display", "Syne", "Archivo Black", "Fraunces", "Unbounded", "Sora",
+  "Bricolage Grotesque", "Space Mono", "Oswald", "Big Shoulders Display", "Manrope", "Libre Caslon Text",
+] as const;
+export const ICONS = ["phone", "laptop", "browser", "server", "database", "cloud", "api", "route", "code", "terminal", "ai", "agent", "brain", "tool", "file", "folder", "search", "calendar", "mail", "chat", "user", "users", "key", "lock", "shield", "settings", "workflow", "network", "layers", "package", "puzzle", "rocket", "zap", "clock", "chart", "trend", "target", "idea", "alert", "check", "cross", "bookmark", "globe", "cursor", "send", "repeat", "branch", "book"];
 const MAX_IMAGES = { carousel: 10, single: 3 };
 
-type Json = Record<string, unknown>;
+/** Direcciones de referencia: se sortean dos por pieza para empujar a la IA a no repetirse. */
+const INSPIRATION = [
+  "portada de revista editorial con fotografía protagonista y tipografía serif enorme",
+  "estilo suizo: retícula estricta, sans grotesca, mucho espacio en blanco y un solo color de acento",
+  "zine brutalista: bloques de color planos, tipografía condensada gigante, etiquetas tipo cinta",
+  "periodismo de datos: cifras enormes, gráficos simples con formas, notas al margen",
+  "minimalismo japonés: composición asimétrica, calma, un objeto aislado, mucho aire",
+  "cine noir: contraluz, sombras profundas, titulares finos de alto contraste",
+  "collage de papel recortado con objetos recortados superpuestos y texturas",
+  "Bauhaus: formas geométricas primarias que encuadran el texto",
+  "producto premium: objeto recortado en estudio, fondo degradado suave, specs como etiquetas",
+  "retro-futurismo: degradados, cromados sutiles, tipografía display redondeada",
+  "infografía técnica: íconos, flechas y nodos que explican cómo funciona algo",
+  "póster tipográfico: la palabra clave como imagen, superposiciones y rotaciones",
+  "fotografía documental cálida con textos en paneles semitransparentes",
+  "ilustración plana editorial con paleta reducida y personajes",
+];
+
 export type Palette = { primary: string; secondary: string; tertiary: string; background?: string };
 
-export function directorPrompt(format: "carousel" | "single", palette?: Palette, style?: string, instruction?: string): string {
-  const count = format === "single" ? "EXACTAMENTE 1 lámina (una sola imagen para redes que funcione sola: titular potente y una imagen protagonista)." : "5–7 láminas: la primera engancha (portada), las del medio enseñan una idea cada una, la última cierra con una llamada a la acción.";
-  return `Eres el director de arte y editor de Polyedro IMG. Conviertes una idea en una publicación para redes sociales en español neutro, para gente que empieza.
-Primero investiga la idea en la web (fuentes fiables y actuales). Luego DIRIGE la pieza: decides el sistema visual, la composición de cada lámina, qué imágenes se generan y qué recursos de apoyo llevan. Todo se convierte en capas editables.
-Devuelve SOLO un objeto json, sin markdown:
-{"title","hook","caption","cta","sources":[{"title","url"}],
- "design":{"background","ink","accent","accent2","headingFont","bodyFont","imageStyle"},
- "slides":[{"layout","kicker","title","highlight","body","items":[{"title","text"}],"stat":{"value","label"},"action","image":{"kind","prompt"},"support":[{"prompt"}]}]}
-
-TEXTO: caption 150–250 palabras que enseñan el tema (atribuciones ahí); hook una frase gancho; cta breve. En las láminas, micro-copy: title ≤ 42 caracteres y SIEMPRE presente; kicker ≤ 24 (p. ej. «02 · Cómo funciona»); body ≤ 120; highlight = palabra copiada EXACTA del title que se resalta con el acento. Nunca hables del proceso ni de las fuentes en las láminas.
-
-SISTEMA VISUAL (design): colores hex con contraste de lectura ≥ 4.5:1 entre ink y background; accent para resaltes y bloques, accent2 para detalles. headingFont y bodyFont entre: ${FONTS.join(", ")} (Anton = póster condensado; Instrument Serif = editorial elegante; Inter Tight = moderno limpio; Space Grotesk Variable = tecnológico; Merriweather = serio; Caveat = manuscrito, solo para acentos). imageStyle: 1–2 frases EN INGLÉS con el estilo visual común a TODAS las imágenes (técnica, luz, textura, paleta) para que la pieza se vea coherente.${palette ? `\nPALETA OBLIGATORIA: usa ${palette.primary}, ${palette.secondary} y ${palette.tertiary}${palette.background ? ` y fondo ${palette.background}` : ""} en design y en imageStyle.` : ""}${style ? `\nESTILO PEDIDO: ${style}.` : ""}
-
-COMPOSICIÓN (layout por lámina, varía; no repitas el mismo layout en dos láminas seguidas):
-- full-bleed: imagen a sangre (image.kind photo o illustration) con el titular encima. Ideal para portada.
-- split-top: imagen arriba (≈55 %), titular y body abajo.
-- split-side: imagen a la derecha, texto a la izquierda.
-- cutout-hero: titular enorme y un objeto recortado (image.kind cutout) que se superpone. Ideal para portada o un concepto.
-- big-stat: una cifra gigante (stat.value ≤ 6 caracteres, p. ej. «72 %», «3×») con stat.label ≤ 70; respaldada por una fuente.
-- list: title y items 2–4 ({title ≤ 28, text ≤ 60}); acciones o pasos.
-- quote: una frase memorable en title (≤ 90 en este layout) y body con la atribución.
-- cta: title, items 2–3 (resumen) y action ≤ 26 (p. ej. «Guarda este post»).
-IMÁGENES: TODAS las láminas llevan image, pensada para el contenido de ESA lámina (no repitas la misma imagen); kind photo (fotografía), illustration (ilustración) o cutout (un objeto aislado, sin fondo). prompt EN INGLÉS, concreto: sujeto, metáfora visual del tema, encuadre; sin texto ni letras en la imagen. support: 0–2 recursos de apoyo recortados (stickers/objetos pequeños, prompt en inglés) que refuerzan la lámina. Usa support solo donde sume (máximo 2 en toda la pieza).
-${count}${instruction ? `\nENFOQUE DE LA PERSONA: ${instruction}` : ""}`;
+export function researchPrompt(instruction?: string): string {
+  return `Eres investigadora para Polyedro IMG. Investiga en la web la idea que te dan (fuentes fiables y actuales) y escribe un BRIEF en español para un equipo de diseño que hará un carrusel de redes sociales.
+Incluye, en este orden y sin relleno:
+1. Ángulo: qué historia contar y por qué le importa a alguien que empieza.
+2. Hechos clave: 6–12 datos concretos y verificables (cifras, fechas, especificaciones, pasos, diferencias), cada uno con su fuente entre paréntesis.
+3. Si es una comparación: tabla mental de diferencias reales (precio, specs, para quién conviene cada opción).
+4. Si es "cómo funciona": el mecanismo explicado en pasos o piezas que se puedan dibujar como diagrama.
+5. Referencias visuales: objetos, lugares, texturas, colores y estéticas que la gente asocia a este tema (y por qué), para que el diseño hable el mismo idioma que el tema.
+6. Errores o mitos frecuentes, si aplica.
+${instruction ? `Enfoque pedido por la persona: ${instruction}\n` : ""}Escribe texto plano, sin JSON.`;
 }
 
-const needsImageKind = (layout: string) => ["full-bleed", "split-top", "split-side"].includes(layout) ? "photo" : "cutout";
+export function directorPrompt(format: "carousel" | "single", palette?: Palette, style?: string): string {
+  const picks = [...INSPIRATION].sort(() => Math.random() - 0.5).slice(0, 2);
+  const count = format === "single"
+    ? "UNA sola lámina que funcione sola: impacto inmediato, el mensaje completo y una imagen que atrape."
+    : "5–8 láminas. La 1 es el gancho (detiene el scroll). Las del medio entregan una idea cada una y mantienen la curiosidad. La última cierra con el resumen y una invitación a guardar o compartir.";
+  return `Eres directora de arte, directora de fotografía y diseñadora editorial de Polyedro IMG. Con el BRIEF de investigación, creas una publicación para redes que impacte, se entienda y den ganas de guardar. NO usas plantillas: cada pieza se diseña desde su contenido y cada lámina se compone desde cero, capa por capa.
 
-function words(raw: unknown, limit: number): string {
-  const text = String(raw ?? "").replace(/\[\d+\]|【[^】]*】|\(\[[^\]]*\]\([^)]*\)\)/g, "").trim().replace(/\s+/g, " ");
-  if (text.length <= limit) return text;
-  let cut = text.slice(0, Math.max(1, limit - 1));
-  const space = cut.lastIndexOf(" ");
-  if (space >= limit * 0.5) cut = cut.slice(0, space);
-  return cut.replace(/[\s,;:·—–(-]+$/, "") + "…";
+PROCESO (piénsalo antes de escribir):
+1. Concepto: una idea visual que una toda la pieza y nazca del tema (p. ej. cámaras → luz, lentes, encuadres; Flutter → capas, widgets, pintura en pantalla).
+2. Paleta propia del tema, 6 colores hex, armónica y con intención (nada de colores genéricos de "tecnología" si el tema no lo pide). Contraste de lectura ≥ 4.5:1 entre ink y background, y entre cada texto y lo que tiene detrás.
+3. Pareja tipográfica con carácter: display para titulares, text para lectura, accent opcional para detalles. Fuentes disponibles: ${FONTS.join(", ")}.
+4. Estilo de imagen único (en inglés) para que todas las imágenes parezcan de la misma sesión: técnica, lente/luz, textura, gradación de color con la paleta.
+5. Composición de cada lámina: jerarquía clara (un protagonista), dirección de lectura, aire, ritmo entre láminas (varía escalas, encuadres y la posición del texto; no repitas la misma composición dos veces seguidas).
+Inspiración sorteada para esta pieza (tómala solo si encaja con el tema; si no, propone otra): ${picks.join(" · ")}.${style ? `\nESTILO PEDIDO: ${style}.` : ""}${palette ? `\nPALETA OBLIGATORIA de la persona: ${palette.primary}, ${palette.secondary}, ${palette.tertiary}${palette.background ? `, fondo ${palette.background}` : ""}; complétala con neutros.` : ""}
+
+LIENZO: 1080×1350 px (4:5). Coordenadas de cada capa en PORCENTAJE del lienzo (x,y,w,h de 0 a 100; x,y = esquina superior izquierda). Margen seguro: textos entre x 7–93 e y 6–94. El folio y la marca los pone el sistema; no los dibujes.
+
+CAPAS (en orden de abajo hacia arriba; lo último queda encima):
+- text: {"type":"text","role":"hook|title|body|label|number|quote|caption","text","x","y","w","h","font":"display|text|accent","size","weight","color","align":"left|center|right","upper","tracking","rotate","highlight","highlightColor","panel"}
+  size en px sobre 1080 (gancho 110–200, títulos 64–130, cifras 160–360, cuerpo 30–42, etiquetas 22–30). La caja (w,h) debe dar espacio al texto a ese tamaño. highlight = palabra copiada EXACTA del text que va en highlightColor. panel = hex de un fondo detrás del texto (para leer sobre fotos) o null. tracking en milésimas de em (0–300, para etiquetas en mayúsculas).
+- image: {"type":"image","kind":"cutout|photo|illustration","prompt","x","y","w","h","rotate"}
+  cutout = objeto aislado sin fondo que se integra con el diseño (puede salir del borde o tapar parte de una forma). photo/illustration = rectángulo con encuadre propio. prompt EN INGLÉS, muy concreto (sujeto, materiales, ángulo, luz) y SIN texto, letras ni logos en la imagen.
+- shape: {"type":"shape","shape":"rect|circle|line|arrow","x","y","w","h","color","opacity","radius","stroke"}  (line/arrow: va de (x,y) a (x+w,y+h); stroke = grosor en px).
+- icon: {"type":"icon","icon","x","y","w","h","color"}  icon entre: ${ICONS.join(", ")}.
+
+FONDO de cada lámina: {"type":"image","prompt","negativeSpace":"top|bottom|left|right|center"} (imagen a sangre generada; describe la escena y DEJA VACÍA la zona negativeSpace, que es donde irá el texto) o {"type":"color","color"} o {"type":"gradient","color","color2","angle"} con "grain": true|false para textura.
+
+REGLAS DE CALIDAD:
+- Texto corto y potente: máx. 30 palabras por lámina (salvo la última). Nada de párrafos. Nunca hables de la investigación ni de fuentes en las láminas.
+- El texto vive en el espacio negativo del fondo o sobre un panel; nunca sobre la zona cargada de una foto.
+- Las imágenes cutout se ven completas: dales caja suficiente y no las pongas cortadas por el borde salvo que sea un recurso intencional.
+- Cada lámina tiene al menos una imagen o recurso visual (fondo de imagen, cutout, ícono o diagrama con formas). Máximo ${MAX_IMAGES[format]} imágenes generadas en toda la pieza (fondos de imagen + image).
+- Comparaciones: muestra las dos opciones lado a lado con la misma escala y etiquetas claras. Procesos: diagramas con formas, flechas e íconos.
+- Datos solo si están en el brief.
+
+${count}
+
+Devuelve SOLO este objeto json:
+{"title","hook","caption","cta","concept","palette":{"background","surface","ink","muted","accent","accent2"},"fonts":{"display","text","accent"},"imageStyle","slides":[{"intent","background":{...},"layers":[...]}]}
+caption: 150–250 palabras que enseñan el tema (atribuciones ahí). hook: una frase gancho. cta: llamada a la acción breve.`;
 }
+
+/* ---------- Validación ---------- */
+
+type Json = Record<string, unknown>;
 const obj = (v: unknown): Json => (v && typeof v === "object" && !Array.isArray(v) ? v as Json : {});
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const str = (v: unknown, max: number) => String(v ?? "").replace(/\[\d+\]|【[^】]*】|\(\[[^\]]*\]\([^)]*\)\)/g, "").trim().replace(/[ \t]+/g, " ").slice(0, max);
+const num = (v: unknown, min: number, max: number, fallback: number) => { const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback; };
 const hex = (v: unknown, fallback: string) => typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v.trim()) ? v.trim().toUpperCase() : fallback;
 const font = (v: unknown, fallback: string) => FONTS.find(f => f.toLowerCase() === String(v ?? "").toLowerCase().trim()) ?? fallback;
 
@@ -57,73 +100,82 @@ function luminance(color: string) {
   const [r, g, b] = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
   return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
 }
-const contrast = (a: string, b: string) => { const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m); return (x! + 0.05) / (y! + 0.05); };
+export const contrast = (a: string, b: string) => { const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m); return (x! + 0.05) / (y! + 0.05); };
 
-export function direction(raw: unknown, format: "carousel" | "single", citations: Array<{ title: string; url: string }>, palette?: Palette) {
+function box(l: Json) {
+  const x = num(l.x, -20, 100, 7), y = num(l.y, -20, 100, 7);
+  return { x, y, w: num(l.w, 1, 140, 40), h: num(l.h, 0.5, 140, 10) };
+}
+
+export function direction(raw: unknown, format: "carousel" | "single", sources: Array<{ title: string; url: string }>, palette?: Palette) {
   const r = obj(raw);
-  const d = obj(r.design);
-  const background = hex(palette?.background ?? d.background, "#F5F2EB");
-  let ink = hex(d.ink, "#171613");
-  if (contrast(ink, background) < 4.5) ink = luminance(background) > 0.4 ? "#141414" : "#FAFAF7";
-  const design = {
+  const p = obj(r.palette);
+  const background = hex(palette?.background ?? p.background, "#F4F1EA");
+  let ink = hex(p.ink, "#151515");
+  if (contrast(ink, background) < 4.5) ink = luminance(background) > 0.35 ? "#121212" : "#F8F7F2";
+  const colors = {
     background, ink,
-    accent: hex(palette?.primary ?? d.accent, "#E64B22"),
-    accent2: hex(palette?.secondary ?? d.accent2, "#F2C94C"),
-    headingFont: font(d.headingFont, "Inter Tight"),
-    bodyFont: font(d.bodyFont, "Inter Tight"),
-    imageStyle: words(d.imageStyle, 400) || "Editorial photography, natural light, rich color, shallow depth of field.",
+    surface: hex(p.surface, background), muted: hex(p.muted, ink),
+    accent: hex(palette?.primary ?? p.accent, "#D9432B"), accent2: hex(palette?.secondary ?? p.accent2, "#2E5BFF"),
   };
-  if (design.bodyFont === "Anton" || design.bodyFont === "Caveat") design.bodyFont = "Inter Tight";
+  const f = obj(r.fonts);
+  const fonts = { display: font(f.display, "Inter Tight"), text: font(f.text, "Inter"), accent: font(f.accent, font(f.display, "Inter Tight")) };
+  if (["Anton", "Bebas Neue", "Caveat", "Big Shoulders Display", "Archivo Black", "Unbounded"].includes(fonts.text)) fonts.text = "Inter";
 
-  let budget = MAX_IMAGES[format];
-  let supportLeft = 2;
-  const image = (v: unknown, forceKind?: string) => {
-    const i = obj(v);
-    const prompt = words(i.prompt, 500);
-    if (!prompt || budget <= 0) return undefined;
-    budget--;
-    const kind = forceKind ?? (IMAGE_KINDS.includes(i.kind as typeof IMAGE_KINDS[number]) ? String(i.kind) : "photo");
-    return { kind, prompt };
+  let images = MAX_IMAGES[format];
+  const slides = arr(r.slides).slice(0, format === "single" ? 1 : 8).map(rawSlide => {
+    const s = obj(rawSlide);
+    const b = obj(s.background);
+    let bg: Json;
+    if (b.type === "image" && str(b.prompt, 600) && images > 0) {
+      images--;
+      bg = { type: "image", prompt: str(b.prompt, 600), negativeSpace: ["top", "bottom", "left", "right", "center"].includes(String(b.negativeSpace)) ? b.negativeSpace : "top" };
+    } else if (b.type === "gradient") bg = { type: "gradient", color: hex(b.color, colors.background), color2: hex(b.color2, colors.surface), angle: num(b.angle, 0, 360, 160), grain: b.grain === true };
+    else bg = { type: "color", color: hex(b.color, colors.background), grain: b.grain === true };
+
+    const layers = arr(s.layers).slice(0, 24).map(obj).flatMap(l => {
+      const at = box(l);
+      const rotate = num(l.rotate, -30, 30, 0);
+      switch (l.type) {
+        case "text": {
+          const text = str(l.text, 400);
+          if (!text) return [];
+          const highlight = str(l.highlight, 60);
+          return [{
+            type: "text", role: str(l.role, 20) || "body", text, ...at, rotate,
+            font: ["display", "text", "accent"].includes(String(l.font)) ? l.font : "text",
+            size: num(l.size, 14, 420, 40), weight: num(l.weight, 100, 900, 600),
+            color: hex(l.color, colors.ink), align: ["left", "center", "right"].includes(String(l.align)) ? l.align : "left",
+            upper: l.upper === true, tracking: num(l.tracking, 0, 400, 0),
+            ...(highlight && text.toLowerCase().includes(highlight.toLowerCase()) ? { highlight, highlightColor: hex(l.highlightColor, colors.accent) } : {}),
+            ...(typeof l.panel === "string" && /^#[0-9a-fA-F]{6}$/.test(l.panel) ? { panel: l.panel.toUpperCase() } : {}),
+          }];
+        }
+        case "image": {
+          const prompt = str(l.prompt, 500);
+          if (!prompt || images <= 0) return [];
+          images--;
+          return [{ type: "image", kind: ["cutout", "photo", "illustration"].includes(String(l.kind)) ? l.kind : "cutout", prompt, ...at, rotate }];
+        }
+        case "shape": {
+          const shape = ["rect", "circle", "line", "arrow"].includes(String(l.shape)) ? String(l.shape) : "rect";
+          // Líneas y flechas van de (x,y) a (x+w,y+h): pueden apuntar hacia arriba o a la izquierda.
+          const signed = shape === "line" || shape === "arrow" ? { w: num(l.w, -100, 100, 20), h: num(l.h, -100, 100, 0) } : {};
+          return [{ type: "shape", shape, ...at, ...signed, rotate, color: hex(l.color, colors.accent), opacity: num(l.opacity, 0.05, 1, 1), radius: num(l.radius, 0, 600, 0), stroke: num(l.stroke, 1, 40, 6) }];
+        }
+        case "icon":
+          return [{ type: "icon", icon: ICONS.includes(String(l.icon)) ? l.icon : "idea", ...at, rotate, color: hex(l.color, colors.ink) }];
+        default:
+          return [];
+      }
+    });
+    if (!layers.some(l => l.type === "text")) return null;
+    return { intent: str(s.intent, 200), background: bg, layers };
+  }).filter((s): s is NonNullable<typeof s> => !!s);
+  if (!slides.length) throw new Error("La IA no devolvió láminas válidas. Reintenta.");
+  return {
+    title: str(r.title, 120) || "Pieza sin título", hook: str(r.hook, 200), caption: str(r.caption, 2200), cta: str(r.cta, 200),
+    concept: str(r.concept, 400), colors, fonts, imageStyle: str(r.imageStyle, 500) || "Editorial photography, natural light, rich color grading.",
+    slides, sources,
   };
-  const generic: Record<string, string> = { list: "Cómo hacerlo", "big-stat": "El dato", cta: "En resumen", quote: "Para recordar" };
-  let slides = arr(r.slides).slice(0, format === "single" ? 1 : 7).map((raw, index) => {
-    const s = obj(raw);
-    let layout = (LAYOUTS.includes(s.layout as Layout) ? s.layout : index === 0 ? "full-bleed" : "split-top") as Layout;
-    const kicker = words(s.kicker, 24);
-    const title = words(s.title ?? s.heading, layout === "quote" ? 90 : 48) || kicker.replace(/^\s*\d+\s*[·/.-]\s*/, "") || generic[layout] || words(r.title, 48);
-    const highlight = words(s.highlight, 24);
-    const items = arr(s.items).map(obj).map(i => ({ title: words(i.title, 32), text: words(i.text, 70) })).filter(i => i.title).slice(0, 4);
-    const stat = obj(s.stat);
-    // «3-5 veces» → cifra «3-5» y etiqueta «veces …»: la cifra nunca se corta.
-    let rawValue = String(stat.value ?? "").trim(), label = String(stat.label ?? "").trim();
-    if (rawValue.length > 7) {
-      const number = /^[\d.,]+(?:\s?[-–]\s?[\d.,]+)?\s?(?:%|×|x|k|M|\+)?/.exec(rawValue)?.[0]?.trim();
-      if (number) { label = `${rawValue.slice(number.length).trim()} ${label}`.trim(); rawValue = number; }
-    }
-    const value = rawValue.length <= 7 ? rawValue : "";
-    if (layout === "big-stat" && !value) layout = "split-top";
-    if ((layout === "list" || layout === "cta") && !items.length && !s.action) layout = "split-top";
-    const needsImage = ["full-bleed", "split-top", "split-side", "cutout-hero"].includes(layout);
-    // Cada lámina lleva su imagen: si la IA no la escribió, se pide una sobre su propio contenido.
-    if (!obj(s.image).prompt) s.image = { kind: needsImageKind(layout), prompt: `Visual metaphor illustrating: ${title}. ${words(s.body, 120)}`.trim() };
-    let img = image(s.image, layout === "cutout-hero" ? "cutout" : layout === "full-bleed" || layout.startsWith("split") ? (obj(s.image).kind === "cutout" ? "photo" : undefined) : undefined);
-    if (!img && needsImage) layout = items.length ? "list" : "quote";
-    if (img && !needsImage && layout !== "big-stat" && layout !== "quote") img = { ...img, kind: "cutout" };
-    const support = arr(s.support).slice(0, supportLeft).map(v => image(v, "cutout")).filter((v): v is { kind: string; prompt: string } => !!v).slice(0, 2);
-    supportLeft -= support.length;
-    return {
-      layout, kicker, title,
-      ...(highlight && title.toLowerCase().includes(highlight.toLowerCase()) ? { highlight } : {}),
-      body: words(s.body, layout === "quote" ? 80 : 130),
-      items, ...(value ? { stat: { value, label: words(label, 80) } } : {}),
-      action: words(s.action, 28) || (layout === "cta" ? "Guarda este post" : ""),
-      ...(img ? { image: img } : {}), support,
-    };
-  });
-  if (!slides.length) throw new Error("La IA no devolvió láminas. Reintenta.");
-  if (!slides[0]!.image) slides[0] = { ...slides[0]!, layout: "full-bleed", image: { kind: "photo", prompt: `Evocative visual metaphor for: ${words(r.title, 120)}` } };
-  const listed = arr(r.sources).map(obj).filter(s => /^https:\/\//.test(String(s.url ?? ""))).map(s => ({ title: words(s.title, 160) || String(s.url), url: String(s.url) }));
-  const seen = new Set<string>();
-  const sources = [...citations, ...listed].filter(s => !seen.has(s.url) && seen.add(s.url)).slice(0, 8);
-  return { title: words(r.title, 120) || slides[0]!.title, hook: words(r.hook, 200), caption: words(r.caption, 2200), cta: words(r.cta, 200), sources, design, slides };
 }

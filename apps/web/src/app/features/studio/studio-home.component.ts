@@ -11,7 +11,11 @@ import { CAROUSEL_STYLES, StudioService, type IdeaFormat } from "./studio.servic
 type Usage = { images: number; ideas: number; limits: { images: number; ideas: number } };
 
 /** Mensajes mientras GPT investiga y escribe: el proceso real tarda 30–90 s. */
-const STAGES = ["Buscando fuentes en la web…", "Leyendo y eligiendo el ángulo…", "Escribiendo las láminas…", "Eligiendo el estilo y la portada…", "Casi listo…"];
+const STAGES = {
+  research: ["Investigando en la web…", "Reuniendo datos y referencias visuales…", "Eligiendo el ángulo…"],
+  direct: ["Definiendo el concepto visual…", "Eligiendo paleta y tipografías…", "Componiendo cada lámina…", "Dirigiendo las imágenes…"],
+  compose: ["Armando las capas…"],
+};
 const EXAMPLES = ["Qué es MCP y por qué importa para los agentes de IA", "5 errores comunes al pedir un préstamo", "Cómo funciona la fotosíntesis, explicado simple", "Pomodoro vs. time blocking: cuál te conviene"];
 
 @Component({
@@ -27,7 +31,7 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
   readonly loading = signal(true);
   readonly error = signal("");
   readonly busy = signal(false);
-  readonly stage = signal(STAGES[0]!);
+  readonly stage = signal(STAGES.research[0]!);
   readonly usage = signal<Usage | null>(null);
   readonly styles = CAROUSEL_STYLES;
   readonly examples = EXAMPLES;
@@ -68,14 +72,14 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
     if (this.busy() || idea.length < 4) return;
     this.busy.set(true);
     this.error.set("");
-    let step = 0;
-    this.stage.set(STAGES[0]!);
-    this.ticker = setInterval(() => this.stage.set(STAGES[Math.min(++step, STAGES.length - 1)]!), 12_000);
+    let phase: keyof typeof STAGES = "research", step = 0;
+    this.stage.set(STAGES.research[0]!);
+    this.ticker = setInterval(() => { const list = STAGES[phase]; this.stage.set(list[Math.min(++step, list.length - 1)]!); }, 9_000);
     this.controller = new AbortController();
     try {
       const output = await this.studio.createFromIdea(this.brandId, {
         idea, format: this.format, ...(this.style ? { style: this.style } : {}), ...(this.ownColors ? { palette: this.palette } : {}),
-      }, this.controller.signal);
+      }, this.controller.signal, next => { phase = next; step = 0; this.stage.set(STAGES[next][0]!); });
       await this.router.navigate(["/brands", this.brandId, "outputs", output.id]);
     } catch (e) {
       if (!(e instanceof DOMException && e.name === "AbortError")) this.error.set(e instanceof Error ? e.message : "No se pudo crear la pieza.");

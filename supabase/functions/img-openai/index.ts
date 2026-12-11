@@ -3,7 +3,7 @@
 // arma el prompt editorial y devuelve la imagen como data URL. La clave de
 // OpenAI vive solo aquí, como secreto: `supabase secrets set OPENAI_API_KEY=...`.
 import { createClient } from "npm:@supabase/supabase-js@2.110.0";
-import { direction, directorPrompt, type Palette } from "./director.ts";
+import { direction, directorPrompt, researchPrompt, type Palette } from "./director.ts";
 import { BudgetError, reserve, today } from "./budget.ts";
 import { sharedSession } from "./shared-user.ts";
 
@@ -131,13 +131,13 @@ function carouselArtPrompt(body: Record<string, unknown>) {
 /** Imagen libre del estudio: la idea de la persona + un estilo + su paleta. */
 function creativePrompt(body: Record<string, unknown>) {
   const prompt = text(body.prompt, "prompt", 1500);
-  const style = text(body.style, "style", 400, false);
+  const style = text(body.style, "style", 1200, false);
   const palette = colors(body.palette);
   const transparent = body.transparent === true;
   const instruction = `Striking, high-quality image for a social media post. ${prompt}.`
     + (style ? ` Style: ${style}` : "")
     + (palette.length ? ` Color direction: build the image around ${palette.join(", ")}.` : "")
-    + (transparent ? " Isolated subject on a transparent background." : " Full-bleed composition with a strong focal point and some calm area where a headline could sit.")
+    + (transparent ? " One isolated subject on a fully transparent background, the ENTIRE subject visible with generous empty margin on every side, nothing cropped by the frame, no ground shadow, no backdrop." : " Full-bleed composition with a strong focal point; keep the important subject inside the central 80% so nothing essential is cropped.")
     + NO_TEXT;
   return { instruction, size: sizeFor(Number(body.aspectRatio ?? 0.8)), transparent };
 }
@@ -230,54 +230,83 @@ function palette(value: unknown): Palette | undefined {
 }
 
 /** Idea → carrusel (o imagen única): GPT investiga en la web y escribe el documento v2 de Polyedro. */
-async function idea(body: Record<string, unknown>) {
-  const text = (value: unknown, max: number) => typeof value === "string" ? value.trim().slice(0, max) : "";
-  const material = text(body.idea, 4000);
-  if (!material) throw new HttpError(400, "invalid_request", "Escribe la idea.");
-  const format = body.format === "single" ? "single" : "carousel";
-  const chosen = palette(body.palette);
-  const instructions = directorPrompt(format, chosen, text(body.style, 200) || undefined, text(body.instruction, 600) || undefined);
-  const call = async (tool: string, json: boolean) => fetch("https://api.openai.com/v1/responses", {
+/** Modelo de texto: fijado por variable o el más capaz de la cuenta (gpt-N más alto, sin mini/nano). */
+let textModel = TEXT_MODEL;
+let textChecked = !!Deno.env.get("OPENAI_TEXT_MODEL");
+async function bestTextModel() {
+  if (textChecked) return textModel;
+  textChecked = true;
+  const response = await fetch("https://api.openai.com/v1/models", { headers: { "Authorization": `Bearer ${OPENAI_API_KEY}` } }).catch(() => null);
+  const ids = ((await response?.json().catch(() => null) as { data?: Array<{ id: string }> } | null)?.data ?? []).map(m => m.id);
+  const version = (id: string) => parseFloat(/^gpt-(\d+(?:\.\d+)?)$/.exec(id)?.[1] ?? "0");
+  const best = ids.filter(id => version(id) >= 4.1).sort((a, b) => version(b) - version(a))[0];
+  console.log(JSON.stringify({ event: "img_openai_text_model", chosen: best ?? textModel, available: ids.filter(id => /^(gpt-\d|o\d)/.test(id)).slice(0, 40) }));
+  if (best) textModel = best;
+  return textModel;
+}
+
+type ResponsesOutput = { output?: Array<{ type: string; content?: Array<{ type: string; text?: string; annotations?: Array<{ type: string; url?: string; title?: string }> }> }>; error?: { message?: string } };
+
+/** Llamada a la Responses API con el mejor modelo; razonamiento solo en modelos que lo admiten. */
+async function respond(payload: Record<string, unknown>, effort: "low" | "medium" | "high") {
+  const model = await bestTextModel();
+  const reasoning = parseFloat(/^gpt-(\d+(?:\.\d+)?)/.exec(model)?.[1] ?? "0") >= 5 ? { reasoning: { effort } } : {};
+  const response = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
     headers: { "Authorization": `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: TEXT_MODEL, instructions, input: material, tools: [{ type: tool }], ...(json ? { text: { format: { type: "json_object" } } } : {}) }),
+    body: JSON.stringify({ model, ...reasoning, ...payload }),
   });
-  let response = await call("web_search", true);
-  if (response.status === 400) response = await call("web_search_preview", true);
-  if (response.status === 400) response = await call("web_search_preview", false);
-  const data = await response.json().catch(() => null) as { output?: Array<{ type: string; content?: Array<{ type: string; text?: string; annotations?: Array<{ type: string; url?: string; title?: string }> }> }>; error?: { message?: string } } | null;
+  const data = await response.json().catch(() => null) as ResponsesOutput | null;
   if (!response.ok) {
     if (response.status === 429) throw new HttpError(429, "rate_limited", "OpenAI está limitando las peticiones o se agotó el crédito. Reintenta en un momento.");
     throw new HttpError(502, "provider_error", data?.error?.message ?? `OpenAI respondió ${response.status}.`);
   }
   const parts = (data?.output ?? []).filter(item => item.type === "message").flatMap(item => item.content ?? []).filter(part => part.type === "output_text");
-  const raw = parts.map(part => part.text ?? "").join("");
-  const citations = parts.flatMap(part => part.annotations ?? []).filter(a => a.type === "url_citation" && a.url?.startsWith("https://")).map(a => ({ title: a.title || a.url!, url: a.url! }));
+  return { model, text: parts.map(part => part.text ?? "").join(""), citations: parts.flatMap(part => part.annotations ?? []).filter(a => a.type === "url_citation" && a.url?.startsWith("https://")).map(a => ({ title: a.title || a.url!, url: a.url! })) };
+}
+
+const field = (value: unknown, max: number) => typeof value === "string" ? value.trim().slice(0, max) : "";
+
+/** Paso 1: investigar la idea en la web y devolver un brief con fuentes. */
+async function research(body: Record<string, unknown>) {
+  const material = field(body.idea, 4000);
+  if (!material) throw new HttpError(400, "invalid_request", "Escribe la idea.");
+  const instructions = researchPrompt(field(body.instruction, 600) || undefined);
+  let result;
+  try { result = await respond({ instructions, input: material, tools: [{ type: "web_search" }] }, "low"); }
+  catch (error) {
+    if (!(error instanceof HttpError) || error.status !== 502) throw error;
+    result = await respond({ instructions, input: material, tools: [{ type: "web_search_preview" }] }, "low");
+  }
+  const seen = new Set<string>();
+  const sources = result.citations.filter(s => !seen.has(s.url) && seen.add(s.url)).slice(0, 10);
+  return { brief: result.text.slice(0, 14000), sources, model: result.model };
+}
+
+/** Paso 2: dirigir la pieza con el brief: concepto, paleta, tipografía y capas de cada lámina. */
+async function direct(body: Record<string, unknown>) {
+  const material = field(body.idea, 4000), brief = field(body.brief, 14000);
+  if (!material) throw new HttpError(400, "invalid_request", "Escribe la idea.");
+  const format = body.format === "single" ? "single" : "carousel";
+  const chosen = palette(body.palette);
+  const sources = (Array.isArray(body.sources) ? body.sources : []).map(s => s as Record<string, unknown>).filter(s => typeof s.url === "string" && s.url.startsWith("https://")).slice(0, 10).map(s => ({ title: field(s.title, 160) || String(s.url), url: String(s.url) }));
+  const instructions = directorPrompt(format, chosen, field(body.style, 200) || undefined);
+  const input = `Devuelve el objeto json de la pieza.\nIDEA DE LA PERSONA: ${material}\n\nBRIEF DE INVESTIGACIÓN:\n${brief || "(sin investigación: usa solo conocimiento general seguro, sin cifras)"}`;
   const readJson = (text: string): unknown => {
     const clean = text.replace(/```(?:json)?/g, "");
     try { return JSON.parse(clean.slice(clean.indexOf("{"), clean.lastIndexOf("}") + 1)); } catch { return null; }
   };
-  let parsed = readJson(raw);
-  if (!parsed || typeof parsed !== "object") {
-    // Con búsqueda web el modelo a veces no respeta el JSON: una segunda pasada
-    // sin herramientas y en modo JSON estricto lo reescribe con lo investigado.
-    console.warn(JSON.stringify({ event: "img_openai_idea_repair", parts: parts.length, tail: raw.slice(-400) }));
-    const repair = await fetch("https://api.openai.com/v1/responses", {
-      method: "POST",
-      headers: { "Authorization": `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: TEXT_MODEL, instructions: instructions + "\nYa investigaste el tema: usa SOLO el material que te paso y devuelve únicamente el objeto JSON pedido.", input: `Devuelve el objeto json del carrusel.\nIDEA: ${material}\n\nMATERIAL INVESTIGADO:\n${raw.slice(0, 12000)}`, text: { format: { type: "json_object" } } }),
-    });
-    const fixed = await repair.json().catch(() => null) as typeof data;
-    const fixedText = (fixed?.output ?? []).filter(item => item.type === "message").flatMap(item => item.content ?? []).filter(part => part.type === "output_text").map(part => part.text ?? "").join("\n");
-    if (!repair.ok) console.warn(JSON.stringify({ event: "img_openai_idea_repair_failed", status: repair.status, error: (fixed as { error?: { message?: string } } | null)?.error?.message }));
-    parsed = repair.ok ? readJson(fixedText) : null;
-    if (!parsed || typeof parsed !== "object") throw new HttpError(502, "invalid_provider_output", "La IA no devolvió un carrusel legible. Reintenta.");
+  let result = await respond({ instructions, input, text: { format: { type: "json_object" } } }, "medium");
+  let parsed = readJson(result.text);
+  if (!parsed) {
+    result = await respond({ instructions, input, text: { format: { type: "json_object" } } }, "low");
+    parsed = readJson(result.text);
   }
-  try {
-    return { ...direction(parsed, format, citations, chosen), format, model: TEXT_MODEL };
-  } catch (error) {
-    console.warn(JSON.stringify({ event: "img_openai_idea_invalid", head: JSON.stringify(parsed).slice(0, 1500) }));
-    throw new HttpError(502, "invalid_provider_output", error instanceof Error ? error.message : "Pieza incompleta.");
+  if (!parsed) throw new HttpError(502, "invalid_provider_output", "La IA no devolvió un diseño legible. Reintenta.");
+  try { return { ...direction(parsed, format, sources, chosen), format, model: result.model }; }
+  catch (error) {
+    console.warn(JSON.stringify({ event: "img_openai_direct_invalid", head: JSON.stringify(parsed).slice(0, 1500) }));
+    throw new HttpError(502, "invalid_provider_output", error instanceof Error ? error.message : "Diseño incompleto.");
   }
 }
 
@@ -306,10 +335,10 @@ Deno.serve(async request => {
     if (body.operation === "usage") return new Response(JSON.stringify(await today(admin)), { headers });
     if (!OPENAI_API_KEY) throw new HttpError(503, "not_configured", "Falta OPENAI_API_KEY en los secretos de la función.");
     const started = Date.now();
-    if (body.operation === "idea") {
+    if (body.operation === "research" || body.operation === "direct") {
       await reserve(admin, request, "ideas");
-      const result = await idea(body);
-      console.log(JSON.stringify({ event: "img_openai_idea", user, model: TEXT_MODEL, format: result.format, slides: result.slides.length, ms: Date.now() - started }));
+      const result = body.operation === "research" ? await research(body) : await direct(body);
+      console.log(JSON.stringify({ event: `img_openai_${body.operation}`, user, model: result.model, ms: Date.now() - started }));
       return new Response(JSON.stringify(result), { headers });
     }
     if (!["image", "carousel-art", "creative", "edit"].includes(String(body.operation))) throw new HttpError(400, "invalid_request", "Operación no válida.");
