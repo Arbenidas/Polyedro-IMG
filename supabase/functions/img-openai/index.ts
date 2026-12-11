@@ -10,7 +10,7 @@ import { sharedSession } from "./shared-user.ts";
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
 /** Fijado por variable, o el mejor modelo de imagen de la cuenta (se detecta al arrancar). */
 const PINNED_MODEL = Deno.env.get("OPENAI_IMAGE_MODEL");
-const MODEL = PINNED_MODEL ?? "gpt-image-2";
+const MODEL = PINNED_MODEL ?? "gpt-image-2.6-sunburst";
 const TEXT_MODEL = Deno.env.get("OPENAI_TEXT_MODEL") ?? "gpt-4.1";
 const DEFAULT_QUALITY = (Deno.env.get("OPENAI_IMAGE_QUALITY") ?? "high") as Quality;
 const ALLOWED_ORIGINS = (Deno.env.get("POLYEDRO_IMG_ORIGINS") ?? "https://polyedro-img.netlify.app,http://localhost:3002,http://127.0.0.1:3002").split(",").map(o => o.trim()).filter(Boolean);
@@ -156,8 +156,11 @@ async function pickImageModel(): Promise<string | null> {
   modelChecked = true;
   const response = await fetch("https://api.openai.com/v1/models", { headers: { "Authorization": `Bearer ${OPENAI_API_KEY}` } });
   const ids = ((await response.json().catch(() => null) as { data?: Array<{ id: string }> } | null)?.data ?? []).map(m => m.id);
-  const rank = (id: string) => (id.includes("mini") ? 0 : 10) + (parseFloat(id.replace(/^gpt-image-/, "")) || 1);
-  const gpt = ids.filter(id => /^gpt-image-[\d.]+(-mini)?$/.test(id)).sort((a, b) => rank(b) - rank(a));
+  // Versión más alta; dentro de una versión, la variante de detalle (sunburst)
+  // antes que la rápida (flare) y la estándar; nunca mini ni instantáneas fechadas.
+  const variant = (id: string) => /sunburst/.test(id) ? 0.3 : /flare/.test(id) ? 0.2 : /mini/.test(id) ? 0 : 0.1;
+  const rank = (id: string) => (parseFloat(id.replace(/^gpt-image-/, "")) || 1) * 10 + variant(id);
+  const gpt = ids.filter(id => /^gpt-image-\d+(\.\d+)?(-(sunburst|flare|mini))?$/.test(id)).sort((a, b) => rank(b) - rank(a));
   const next = gpt[0] ?? (ids.includes("dall-e-3") ? "dall-e-3" : null);
   console.log(JSON.stringify({ event: "img_openai_model_fallback", from: imageModel, to: next, available: ids.filter(id => /image|dall-e/.test(id)) }));
   if (next && next !== imageModel) { imageModel = next; return next; }

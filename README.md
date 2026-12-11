@@ -59,7 +59,7 @@ Navegador (Angular, Netlify)                 Supabase de Polyedro
   antes de devolverla (`supabase/functions/img-openai/carousel.ts`).
 - **El diseño** lo dibuja el motor de carruseles de Polyedro en uno de 4
   estilos: *Stickers*, *Bento oscuro*, *Neo brutal* y *Suizo*.
-- **Las imágenes** las genera `gpt-image-2` desde la misma función, con fondo
+- **Las imágenes** las genera `gpt-image-2.6-sunburst` desde la misma función, con fondo
   transparente cuando son objetos que van delante del titular.
 - **La clave de OpenAI nunca llega al navegador**: solo la Edge Function la
   conoce.
@@ -100,7 +100,7 @@ calidad máxima ~US$0.17–0.25.
 | `session` | Entrega la sesión de la cuenta compartida. | No |
 | `usage` | Cuánto se ha gastado hoy. | No |
 | `idea` | Idea → carrusel v2 (`format`: `carousel` o `single`; `style` y `palette` opcionales). | 1 idea |
-| `carousel-art`, `image`, `creative`, `edit` | Generan o editan imágenes con `gpt-image-2`. | 1 imagen |
+| `carousel-art`, `image`, `creative`, `edit` | Generan o editan imágenes con `gpt-image-2.6-sunburst`. | 1 imagen |
 
 ## Ejecutar en local
 
