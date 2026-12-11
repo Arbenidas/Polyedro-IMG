@@ -7,7 +7,7 @@ export const LAYOUTS = ["full-bleed", "split-top", "split-side", "cutout-hero", 
 export type Layout = typeof LAYOUTS[number];
 export const FONTS = ["Inter Tight", "Anton", "Instrument Serif", "Space Grotesk Variable", "Merriweather", "Caveat"] as const;
 const IMAGE_KINDS = ["photo", "illustration", "cutout"] as const;
-const MAX_IMAGES = { carousel: 6, single: 2 };
+const MAX_IMAGES = { carousel: 10, single: 3 };
 
 type Json = Record<string, unknown>;
 export type Palette = { primary: string; secondary: string; tertiary: string; background?: string };
@@ -34,9 +34,11 @@ COMPOSICIÓN (layout por lámina, varía; no repitas el mismo layout en dos lám
 - list: title y items 2–4 ({title ≤ 28, text ≤ 60}); acciones o pasos.
 - quote: una frase memorable en title (≤ 90 en este layout) y body con la atribución.
 - cta: title, items 2–3 (resumen) y action ≤ 26 (p. ej. «Guarda este post»).
-IMÁGENES: image es opcional por lámina; kind photo (fotografía), illustration (ilustración) o cutout (un objeto aislado, sin fondo). prompt EN INGLÉS, concreto: sujeto, metáfora visual del tema, encuadre; sin texto ni letras en la imagen. support: 0–2 recursos de apoyo recortados (stickers/objetos pequeños, prompt en inglés) que refuerzan la lámina. En total como máximo ${MAX_IMAGES[format]} imágenes (contando support). La portada SIEMPRE lleva imagen.
+IMÁGENES: TODAS las láminas llevan image, pensada para el contenido de ESA lámina (no repitas la misma imagen); kind photo (fotografía), illustration (ilustración) o cutout (un objeto aislado, sin fondo). prompt EN INGLÉS, concreto: sujeto, metáfora visual del tema, encuadre; sin texto ni letras en la imagen. support: 0–2 recursos de apoyo recortados (stickers/objetos pequeños, prompt en inglés) que refuerzan la lámina. Usa support solo donde sume (máximo 2 en toda la pieza).
 ${count}${instruction ? `\nENFOQUE DE LA PERSONA: ${instruction}` : ""}`;
 }
+
+const needsImageKind = (layout: string) => ["full-bleed", "split-top", "split-side"].includes(layout) ? "photo" : "cutout";
 
 function words(raw: unknown, limit: number): string {
   const text = String(raw ?? "").replace(/\[\d+\]|【[^】]*】|\(\[[^\]]*\]\([^)]*\)\)/g, "").trim().replace(/\s+/g, " ");
@@ -74,6 +76,7 @@ export function direction(raw: unknown, format: "carousel" | "single", citations
   if (design.bodyFont === "Anton" || design.bodyFont === "Caveat") design.bodyFont = "Inter Tight";
 
   let budget = MAX_IMAGES[format];
+  let supportLeft = 2;
   const image = (v: unknown, forceKind?: string) => {
     const i = obj(v);
     const prompt = words(i.prompt, 500);
@@ -101,10 +104,13 @@ export function direction(raw: unknown, format: "carousel" | "single", citations
     if (layout === "big-stat" && !value) layout = "split-top";
     if ((layout === "list" || layout === "cta") && !items.length && !s.action) layout = "split-top";
     const needsImage = ["full-bleed", "split-top", "split-side", "cutout-hero"].includes(layout);
+    // Cada lámina lleva su imagen: si la IA no la escribió, se pide una sobre su propio contenido.
+    if (!obj(s.image).prompt) s.image = { kind: needsImageKind(layout), prompt: `Visual metaphor illustrating: ${title}. ${words(s.body, 120)}`.trim() };
     let img = image(s.image, layout === "cutout-hero" ? "cutout" : layout === "full-bleed" || layout.startsWith("split") ? (obj(s.image).kind === "cutout" ? "photo" : undefined) : undefined);
     if (!img && needsImage) layout = items.length ? "list" : "quote";
     if (img && !needsImage && layout !== "big-stat" && layout !== "quote") img = { ...img, kind: "cutout" };
-    const support = arr(s.support).map(v => image(v, "cutout")).filter((v): v is { kind: string; prompt: string } => !!v).slice(0, 2);
+    const support = arr(s.support).slice(0, supportLeft).map(v => image(v, "cutout")).filter((v): v is { kind: string; prompt: string } => !!v).slice(0, 2);
+    supportLeft -= support.length;
     return {
       layout, kicker, title,
       ...(highlight && title.toLowerCase().includes(highlight.toLowerCase()) ? { highlight } : {}),

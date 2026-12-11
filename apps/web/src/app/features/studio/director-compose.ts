@@ -156,7 +156,8 @@ export async function composeDirectorSlide(slide: DirectorSlide, index: number, 
     }
     case "list": {
       kicker(d.accent);
-      const title = text({ text: slide.title, x: M, y: M + 56, width: W - 2 * M - (slide.support.length ? 180 : 0), height: 230, family: heading, weight: headWeight, max: 92, min: 50, fill: d.ink, name: "Titular", highlight: slide.highlight, accent: d.accent });
+      if (slide.image) els.push(slot(slideId, slide.image, W - M - 250, M + 10, 250, 250, d.accent2, pending, "Imagen de apoyo"));
+      const title = text({ text: slide.title, x: M, y: M + 56, width: W - 2 * M - (slide.image || slide.support.length ? 280 : 0), height: 230, family: heading, weight: headWeight, max: 92, min: 50, fill: d.ink, name: "Titular", highlight: slide.highlight, accent: d.accent });
       els.push(title);
       const start = measured(title) + 60, room = H - M - 70 - start;
       const step = Math.min(220, room / Math.max(1, slide.items.length));
@@ -168,7 +169,7 @@ export async function composeDirectorSlide(slide: DirectorSlide, index: number, 
         els.push(head);
         if (item.text) els.push(text({ text: item.text, x: M + 124, y: measured(head) + 8, width: W - 2 * M - 124, height: step - (measured(head) - y) - 30, family: body, weight: 400, max: 30, min: 22, fill: d.ink, lineHeight: 1.3, name: `Paso ${i + 1} · detalle` }));
       });
-      supports([[W - M - 200, M + 40]], 200);
+      if (!slide.image) supports([[W - M - 200, M + 40]], 200);
       folio(d.ink);
       break;
     }
@@ -202,7 +203,8 @@ export async function composeDirectorSlide(slide: DirectorSlide, index: number, 
         els.push({ id: id(), type: "rect", role: "custom", name: "Botón", x: M, y: top, width, height: 104, fill: d.accent, radius: 52 });
         els.push({ id: id(), type: "text", role: "custom", name: "Botón · texto", text: label, x: M, y: top + 30, width, height: 50, fontSize: 40, fontWeight: 700, fontFamily: body, fill: readable(d.accent), textAlign: "center" });
       }
-      supports([[W - M - 240, H - M - 300]], 240);
+      if (slide.image) els.push(slot(slideId, slide.image, W - M - 320, H - M - 380, 320, 320, d.accent2, pending, "Imagen de apoyo"));
+      else supports([[W - M - 240, H - M - 300]], 240);
       folio(d.ink);
       break;
     }
