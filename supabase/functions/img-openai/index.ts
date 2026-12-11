@@ -208,7 +208,7 @@ async function idea(body: Record<string, unknown>) {
     throw new HttpError(502, "provider_error", data?.error?.message ?? `OpenAI respondió ${response.status}.`);
   }
   const parts = (data?.output ?? []).filter(item => item.type === "message").flatMap(item => item.content ?? []).filter(part => part.type === "output_text");
-  const raw = parts.map(part => part.text ?? "").join("\n");
+  const raw = parts.map(part => part.text ?? "").join("");
   const citations = parts.flatMap(part => part.annotations ?? []).filter(a => a.type === "url_citation" && a.url?.startsWith("https://")).map(a => ({ title: a.title || a.url!, url: a.url! }));
   const readJson = (text: string): unknown => {
     const clean = text.replace(/```(?:json)?/g, "");
@@ -218,14 +218,15 @@ async function idea(body: Record<string, unknown>) {
   if (!parsed || typeof parsed !== "object") {
     // Con búsqueda web el modelo a veces no respeta el JSON: una segunda pasada
     // sin herramientas y en modo JSON estricto lo reescribe con lo investigado.
-    console.warn(JSON.stringify({ event: "img_openai_idea_repair", head: raw.slice(0, 300) }));
+    console.warn(JSON.stringify({ event: "img_openai_idea_repair", parts: parts.length, tail: raw.slice(-400) }));
     const repair = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: { "Authorization": `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: TEXT_MODEL, instructions: instructions + "\nYa investigaste el tema: usa SOLO el material que te paso y devuelve únicamente el objeto JSON pedido.", input: `IDEA: ${material}\n\nMATERIAL INVESTIGADO:\n${raw.slice(0, 12000)}`, text: { format: { type: "json_object" } } }),
+      body: JSON.stringify({ model: TEXT_MODEL, instructions: instructions + "\nYa investigaste el tema: usa SOLO el material que te paso y devuelve únicamente el objeto JSON pedido.", input: `Devuelve el objeto json del carrusel.\nIDEA: ${material}\n\nMATERIAL INVESTIGADO:\n${raw.slice(0, 12000)}`, text: { format: { type: "json_object" } } }),
     });
     const fixed = await repair.json().catch(() => null) as typeof data;
     const fixedText = (fixed?.output ?? []).filter(item => item.type === "message").flatMap(item => item.content ?? []).filter(part => part.type === "output_text").map(part => part.text ?? "").join("\n");
+    if (!repair.ok) console.warn(JSON.stringify({ event: "img_openai_idea_repair_failed", status: repair.status, error: (fixed as { error?: { message?: string } } | null)?.error?.message }));
     parsed = repair.ok ? readJson(fixedText) : null;
     if (!parsed || typeof parsed !== "object") throw new HttpError(502, "invalid_provider_output", "La IA no devolvió un carrusel legible. Reintenta.");
   }
