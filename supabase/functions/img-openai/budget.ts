@@ -4,8 +4,8 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.110.0";
 
 const BUCKET = "polyedro-img-usage";
-const DAILY_IMAGES = Number(Deno.env.get("POLYEDRO_IMG_DAILY_IMAGES") ?? "40");
-const VISITOR_IMAGES = Number(Deno.env.get("POLYEDRO_IMG_VISITOR_IMAGES") ?? "15");
+const DAILY_IMAGES = Number(Deno.env.get("POLYEDRO_IMG_DAILY_IMAGES") ?? "60");
+const VISITOR_IMAGES = Number(Deno.env.get("POLYEDRO_IMG_VISITOR_IMAGES") ?? "25");
 const DAILY_IDEAS = Number(Deno.env.get("POLYEDRO_IMG_DAILY_IDEAS") ?? "40");
 const VISITOR_IDEAS = Number(Deno.env.get("POLYEDRO_IMG_VISITOR_IDEAS") ?? "15");
 

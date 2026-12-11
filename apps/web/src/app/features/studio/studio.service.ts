@@ -6,6 +6,7 @@ import { WorkspaceService } from "../workspace/workspace.service";
 import { RemoteAssetService } from "../editor/remote-asset.service";
 import { LocalVisualsService } from "../workspace/local-visuals.service";
 import { OpenAiImagesService, type ImageQuality } from "./openai-images.service";
+import { composeDirectorSlide, type DirectorDesign, type DirectorPiece, type PendingArt } from "./director-compose";
 
 export type CanvasFormat = { id: "portrait" | "square" | "story"; label: string; detail: string; width: number; height: number };
 export const CANVAS_FORMATS: CanvasFormat[] = [
@@ -25,7 +26,8 @@ export const CREATIVE_STYLES: Array<{ id: string; label: string; prompt: string;
 
 export type IdeaFormat = "carousel" | "single";
 export type IdeaRequest = { idea: string; format: IdeaFormat; style?: CarouselStyleId; palette?: CarouselPalette; instruction?: string };
-type IdeaPiece = { title: string; hook: string; caption: string; cta: string; carousel: CarouselDoc; sources: Array<{ title: string; url: string }>; model: string };
+/** Contenido de una pieza dirigida por la IA: imágenes por generar y su estilo común. */
+export type DirectedContent = EditorialOutputContent & { directorArt?: PendingArt[]; directorDesign?: DirectorDesign };
 
 export const CAROUSEL_STYLES: Array<{ id: CarouselStyleId; label: string; detail: string; swatch: string }> = [
   { id: "grid-stickers", label: "Stickers", detail: "Cercano y didáctico", swatch: "linear-gradient(135deg,#f6f1e4 50%,#ffcf3f 50%)" },
@@ -57,7 +59,7 @@ export class StudioService {
    * lámina). El editor compone las láminas y genera la portada al abrirla.
    */
   async createFromIdea(brandId: string, request: IdeaRequest, signal?: AbortSignal): Promise<EditorialOutput> {
-    const piece = await this.openai.invoke<IdeaPiece>({ operation: "idea", ...request }, signal, 240_000);
+    const piece = await this.openai.invoke<DirectorPiece>({ operation: "idea", ...request }, signal, 240_000);
     const now = new Date().toISOString();
     const dossier: Dossier = {
       title: piece.title, summary: piece.hook || piece.caption.slice(0, 280), whyItMatters: piece.caption, angle: request.instruction ?? "",
@@ -65,10 +67,17 @@ export class StudioService {
       warning: piece.sources.length ? "Investigado con búsqueda web de OpenAI; revisa las fuentes antes de publicar." : "Sin fuentes: revisa los datos antes de publicar.",
       facts: [], sources: piece.sources.map(source => ({ url: source.url, title: source.title, snippet: "" })), originalText: request.idea, researchQuery: request.idea,
     };
-    const content: EditorialOutputContent = {
+    // La IA dirigió cada lámina: aquí se convierte en capas; las imágenes quedan pendientes para el editor.
+    const pending: PendingArt[] = [];
+    const slides = [];
+    for (const [index, slide] of piece.slides.entries()) {
+      const id = crypto.randomUUID();
+      const scene = await composeDirectorSlide(slide, index, piece.slides.length, piece.design, id, pending);
+      slides.push({ id, heading: slide.title, body: slide.body, kicker: slide.kicker, type: (index === 0 ? "cover" : index === piece.slides.length - 1 ? "closing" : "explain") as "cover" | "explain" | "closing", scene });
+    }
+    const content: DirectedContent = {
       format: request.format, hook: piece.hook, caption: piece.caption, cta: piece.cta,
-      design: { ...DEFAULT_DESIGN, direction: piece.carousel.style }, carousel: piece.carousel, slides: [],
-      ...(request.palette ? { palette: request.palette } : {}),
+      design: { ...DEFAULT_DESIGN, typography: "sans" }, slides, directorArt: pending, directorDesign: piece.design,
     };
     return this.insert(brandId, piece.title, dossier, content);
   }

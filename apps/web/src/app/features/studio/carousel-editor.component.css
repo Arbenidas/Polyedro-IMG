@@ -1,4 +1,5 @@
-.studio-editor{min-height:100dvh}
+.studio-editor{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.studio-editor > poly-social-workbench{flex:1;min-height:0}
 .studio-status{display:grid;gap:1rem;justify-items:start;max-width:560px;margin:4rem auto;padding:0 1.5rem}
 dialog.publish-dialog{margin:0 0 0 auto;padding:0;width:min(540px,100vw);max-width:none;height:100dvh;max-height:100dvh;border:0;border-left:1px solid var(--line);border-radius:16px 0 0 16px;background:var(--paper,#f6f3ec);color:var(--ink,#171815);box-shadow:-24px 0 60px rgb(15 18 14 / .24)}
 dialog.publish-dialog[open]{display:flex;flex-direction:column}

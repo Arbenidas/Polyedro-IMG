@@ -13,7 +13,9 @@ import { LocalVisualsService } from "../workspace/local-visuals.service";
 import { createSocialScene, renderSocialScene } from "../workspace/social-canvas";
 import { mergeEdits, syncSlideFromScene } from "../workspace/carousel-system";
 import { composeSocialSlide, slidesFromDoc, withSlideText } from "../carousel/carousel-bridge";
-import { generateCarouselArt } from "../carousel/carousel-art";
+import { chromaKey, generateCarouselArt } from "../carousel/carousel-art";
+import type { DirectedContent } from "./studio.service";
+import type { PendingArt } from "./director-compose";
 import { cloneSceneWithNewIds, recolorScene, refreshSceneFolio, remapSceneFonts, syncSceneText } from "../workspace/social-scene.mutations";
 import { OutputHistory } from "../workspace/output-editor.history";
 import { runtimeConfig } from "../../core/runtime-config";
@@ -145,6 +147,59 @@ export class CarouselEditorComponent implements OnInit, OnDestroy {
       else slide.scene = composeSocialSlide(slide, index, slides.length, this.design().direction, this.design().brand);
     }
     void this.ensureCoverArt(o);
+    void this.ensureDirectorArt(o);
+  }
+
+  /**
+   * Imágenes que pidió la IA directora: se generan en paralelo con el mejor
+   * modelo de la cuenta y cada una reemplaza su hueco como capa de imagen.
+   */
+  private async ensureDirectorArt(o: EditorialOutput) {
+    const content = o.content as DirectedContent;
+    const queue = (content.directorArt ?? []).filter(item => !item.failed);
+    const design = content.directorDesign;
+    if (!queue.length || !design || this.coverArtBusy()) return;
+    this.coverArtBusy.set(true);
+    let done = 0;
+    const total = queue.length;
+    this.notice.set(`La IA está generando ${total} ${total === 1 ? "imagen" : "imágenes"} para tus láminas (≈1 min)…`);
+    const run = async (item: PendingArt) => {
+      try {
+        const cutout = item.kind === "cutout";
+        const kind = item.kind === "illustration" ? "Editorial illustration." : cutout ? "Single isolated object, studio lighting, crisp edges." : "Photograph.";
+        const result = await this.openai.generate({ operation: "creative", prompt: `${kind} ${item.prompt}`, style: design.imageStyle, palette: [design.accent, design.accent2, design.background], aspectRatio: item.width / item.height, transparent: cutout, quality: "high" });
+        const blob = cutout ? await chromaKey(result.image) : await (await fetch(result.image)).blob();
+        const path = this.workspace.local
+          ? "local:" + await this.localVisuals.store(blob, `ia-${item.elementId}.png`)
+          : (await this.assets.upload({ brandId: this.brandId, file: blob, name: `ia-${item.elementId}.png`, kind: "social-slide-art", tags: ["polyedro-img", "director", item.kind] })).storage_path as string;
+        if (this.output() !== o) return;
+        const slide = content.slides?.find(s => s.id === item.slideId);
+        const scene = slide?.scene;
+        const slot = scene?.elements.find(e => e.id === item.elementId);
+        if (scene && slot) {
+          const name = slot.name?.replace(/ · generando…$/, "") ?? "Imagen IA";
+          const image: SocialCanvasElement = {
+            id: slot.id, type: "image", role: "illustration", name, x: slot.x, y: slot.y, width: slot.width, height: slot.height,
+            imageFit: cutout ? "contain" : "cover", ...(path.startsWith("local:") ? { localAssetId: path.slice(6) } : { assetPath: path }),
+          };
+          slide!.scene = { ...scene, elements: scene.elements.map(e => e.id === slot.id ? image : e) };
+        }
+        content.directorArt = (content.directorArt ?? []).filter(p => p.elementId !== item.elementId);
+      } catch (error) {
+        item.failed = error instanceof Error ? error.message : "No se pudo generar.";
+      } finally {
+        done++;
+        this.notice.set(done < total ? `Imágenes de la IA: ${done} de ${total} listas…` : "");
+        this.changed(false);
+      }
+    };
+    // Tres a la vez: rápido sin chocar con los límites de OpenAI.
+    const workers = Array.from({ length: Math.min(3, queue.length) }, async () => { for (let item = queue.shift(); item; item = queue.shift()) await run(item); });
+    await Promise.all(workers);
+    this.coverArtBusy.set(false);
+    const failed = (content.directorArt ?? []).filter(p => p.failed);
+    this.notice.set(failed.length ? `${failed.length} imagen(es) no se pudieron generar (${failed[0]!.failed}). Puedes crearlas desde el panel Imagen IA.` : "Listo: cada imagen es una capa que puedes mover, cambiar o regenerar.");
+    if (this.output() === o) await this.save();
   }
 
   /** Imagen de portada: la ficha de arte que escribió la IA se dibuja con el proveedor configurado (OpenAI por defecto). */

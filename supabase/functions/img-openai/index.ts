@@ -3,7 +3,7 @@
 // arma el prompt editorial y devuelve la imagen como data URL. La clave de
 // OpenAI vive solo aquí, como secreto: `supabase secrets set OPENAI_API_KEY=...`.
 import { createClient } from "npm:@supabase/supabase-js@2.110.0";
-import { piece, STYLES, systemPrompt, type Palette } from "./carousel.ts";
+import { direction, directorPrompt, type Palette } from "./director.ts";
 import { BudgetError, reserve, today } from "./budget.ts";
 import { sharedSession } from "./shared-user.ts";
 
@@ -235,7 +235,8 @@ async function idea(body: Record<string, unknown>) {
   const material = text(body.idea, 4000);
   if (!material) throw new HttpError(400, "invalid_request", "Escribe la idea.");
   const format = body.format === "single" ? "single" : "carousel";
-  const instructions = systemPrompt(format, palette(body.palette), text(body.instruction, 600) || undefined);
+  const chosen = palette(body.palette);
+  const instructions = directorPrompt(format, chosen, text(body.style, 200) || undefined, text(body.instruction, 600) || undefined);
   const call = async (tool: string, json: boolean) => fetch("https://api.openai.com/v1/responses", {
     method: "POST",
     headers: { "Authorization": `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
@@ -273,15 +274,10 @@ async function idea(body: Record<string, unknown>) {
     if (!parsed || typeof parsed !== "object") throw new HttpError(502, "invalid_provider_output", "La IA no devolvió un carrusel legible. Reintenta.");
   }
   try {
-    const result = piece(parsed, format, citations);
-    if (STYLES.includes(body.style as typeof STYLES[number])) result.carousel.style = body.style;
-    return { ...result, format, model: TEXT_MODEL };
-  }
-  catch (error) {
-    const shape = (value: unknown, depth = 0): unknown => depth > 4 || !value || typeof value !== "object" ? typeof value
-      : Array.isArray(value) ? [value.length, shape(value[0], depth + 1)] : Object.fromEntries(Object.entries(value).map(([k, v]) => [k, shape(v, depth + 1)]));
-    console.warn(JSON.stringify({ event: "img_openai_idea_invalid", shape: shape(parsed), slides: JSON.stringify((parsed as { carousel?: { slides?: unknown } })?.carousel?.slides ?? null).slice(0, 2500) }));
-    throw new HttpError(502, "invalid_provider_output", error instanceof Error ? error.message : "Carrusel incompleto.");
+    return { ...direction(parsed, format, citations, chosen), format, model: TEXT_MODEL };
+  } catch (error) {
+    console.warn(JSON.stringify({ event: "img_openai_idea_invalid", head: JSON.stringify(parsed).slice(0, 1500) }));
+    throw new HttpError(502, "invalid_provider_output", error instanceof Error ? error.message : "Pieza incompleta.");
   }
 }
 
@@ -313,7 +309,7 @@ Deno.serve(async request => {
     if (body.operation === "idea") {
       await reserve(admin, request, "ideas");
       const result = await idea(body);
-      console.log(JSON.stringify({ event: "img_openai_idea", user, model: TEXT_MODEL, format: result.format, slides: (result.carousel.slides as unknown[]).length, ms: Date.now() - started }));
+      console.log(JSON.stringify({ event: "img_openai_idea", user, model: TEXT_MODEL, format: result.format, slides: result.slides.length, ms: Date.now() - started }));
       return new Response(JSON.stringify(result), { headers });
     }
     if (!["image", "carousel-art", "creative", "edit"].includes(String(body.operation))) throw new HttpError(400, "invalid_request", "Operación no válida.");
