@@ -36,7 +36,7 @@ El contenido cuenta EL TEMA a quien lo lee, nunca el proceso de escribirlo. capt
 style: grid-stickers (papel cuadriculado y stickers, cercano y didáctico) | bento-dark (oscuro con neón, tecnología e IA) | neo-brutal (bloques de color y bordes gruesos, enérgico) | swiss-orange (blanco, tipografía masiva y un acento naranja, sobrio). Elige el que mejor sirve al tema.
 art: la imagen de portada, descrita EN INGLÉS para un generador de imágenes. kind: photo (escena fotográfica evocadora, metáfora visual del tema) | object (un solo objeto icónico y metafórico, fotografiado en estudio, que se recorta y pasa por delante del titular) | none. scene: 1–2 frases con la escena (photo) o el fondo de estudio y su color claro (object). object: solo con kind object, 1 frase con el objeto, material y color. Sin texto en la imagen.
 ${slides}
-Cada lámina {recipe,kicker,title,highlight,...campos de su receta}. kicker ≤${L.KICKER} caracteres (p. ej. «02 / Cómo funciona»). title ≤${L.HERO_TITLE} en la portada y ≤${L.TITLE} en el resto. highlight: palabra o expresión corta (≤${L.HIGHLIGHT}) copiada EXACTA del title.
+Cada lámina {recipe,kicker,title,highlight,...campos de su receta}; title es OBLIGATORIO en TODAS las láminas (es el titular grande). kicker ≤${L.KICKER} caracteres (p. ej. «02 / Cómo funciona»). title ≤${L.HERO_TITLE} en la portada y ≤${L.TITLE} en el resto. highlight: palabra o expresión corta (≤${L.HIGHLIGHT}) copiada EXACTA del title.
 Recetas:
 - hero: sticker ≤${L.STICKER} (aclaración o giro), subtitle ≤${L.SUBTITLE}, versus opcional [lado,lado] si el tema es una comparación.
 - versus: left y right, cada lado {title ≤${L.SIDE_TITLE}, pictogram, badge ≤${L.BADGE}, caption ≤${L.SIDE_CAPTION}}. pictogram: {shape:"link",from,to} o {shape:"fan",from,to:[2–3 íconos]}.
@@ -102,8 +102,11 @@ function recipeOf(r: Json, first: boolean): string {
 
 function slide(raw: unknown, index = 1): Json | null {
   const r = obj(raw);
-  r.title ??= r.heading ?? r.headline;
   const recipe = recipeOf(r, index === 0);
+  // GPT a veces deja el título solo en el kicker: se rescata de otro campo.
+  const fromKicker = String(r.kicker ?? "").replace(/^\s*\d+\s*[\/·.-]\s*/, "");
+  const generic: Record<string, string> = { hero: "", versus: "Dos caminos", chain: "Cómo funciona", hub: "Las piezas", steps: "Cómo empezar", stat: "El dato", myth: "Mito y realidad", cta: "En resumen" };
+  r.title = [r.title, r.heading, r.headline, fromKicker, r.sticker, r.subtitle, generic[recipe]].map(v => String(v ?? "").trim()).find(Boolean) ?? "";
   if (!RECIPES.has(recipe)) return null;
   const title = words(r.title, recipe === "hero" ? L.HERO_TITLE + 8 : L.TITLE + 8);
   if (!title) return null;
