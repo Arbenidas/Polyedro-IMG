@@ -7,6 +7,8 @@ import { runtimeConfig } from "./runtime-config";
  * base de Polyedro y ve lo que generan los demás. La Edge Function emite la
  * sesión de esa cuenta; aquí solo se pide una vez y se guarda en el navegador.
  */
+const SHARED_EMAIL = "estudio@polyedro-img.invalid";
+
 @Injectable({ providedIn: "root" })
 export class SharedSessionService {
   private pending?: Promise<void>;
@@ -24,7 +26,9 @@ export class SharedSessionService {
     const { data } = await auth.getSession();
     if (data.session) {
       const { data: user, error } = await auth.getUser();
-      if (!error && user.user) return;
+      // Solo vale la cuenta compartida: una sesión personal antigua (de cuando
+      // había login) dejaría a esa persona en su propia marca, sin la galería común.
+      if (!error && user.user?.email === SHARED_EMAIL) return;
       await auth.signOut({ scope: "local" }).catch(() => undefined);
     }
     const response = await fetch(`${runtimeConfig.supabaseUrl}/functions/v1/img-openai`, {
