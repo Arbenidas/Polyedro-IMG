@@ -8,7 +8,9 @@ import { BudgetError, reserve, today } from "./budget.ts";
 import { sharedSession } from "./shared-user.ts";
 
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
-const MODEL = Deno.env.get("OPENAI_IMAGE_MODEL") ?? "gpt-image-2";
+/** Fijado por variable, o el mejor modelo de imagen de la cuenta (se detecta al arrancar). */
+const PINNED_MODEL = Deno.env.get("OPENAI_IMAGE_MODEL");
+const MODEL = PINNED_MODEL ?? "gpt-image-2";
 const TEXT_MODEL = Deno.env.get("OPENAI_TEXT_MODEL") ?? "gpt-4.1";
 const DEFAULT_QUALITY = (Deno.env.get("OPENAI_IMAGE_QUALITY") ?? "high") as Quality;
 const ALLOWED_ORIGINS = (Deno.env.get("POLYEDRO_IMG_ORIGINS") ?? "https://polyedro-img.netlify.app,http://localhost:3002,http://127.0.0.1:3002").split(",").map(o => o.trim()).filter(Boolean);
@@ -73,8 +75,11 @@ function sizeFor(aspectRatio: number): Size {
   return "1024x1024";
 }
 
+/** Siempre la mejor calidad: la petición puede subirla, nunca bajarla del valor por defecto. */
 function quality(value: unknown): Quality {
-  return value === "low" || value === "medium" || value === "high" ? value : DEFAULT_QUALITY;
+  const order: Quality[] = ["low", "medium", "high"];
+  const asked = order.indexOf(value as Quality);
+  return order[Math.max(asked, order.indexOf(DEFAULT_QUALITY))]!;
 }
 
 /** Imagen para una capa del editor (mismo criterio que WorkbenchVisualsService del API). */
@@ -141,6 +146,11 @@ function creativePrompt(body: Record<string, unknown>) {
 let imageModel = MODEL;
 let modelChecked = false;
 
+/** Al primer uso: si no hay modelo fijado, pasa al más nuevo que ofrezca la cuenta. */
+async function ensureBestModel() {
+  if (!PINNED_MODEL && !modelChecked) await pickImageModel().catch(() => null);
+}
+
 async function pickImageModel(): Promise<string | null> {
   if (modelChecked) return null;
   modelChecked = true;
@@ -157,6 +167,7 @@ async function pickImageModel(): Promise<string | null> {
 const missingModel = (status: number, message: string) => status === 404 || /does not exist|model_not_found|not have access|must be verified/i.test(message);
 
 async function generate(instruction: string, size: Size, transparent: boolean, q: Quality): Promise<string> {
+  await ensureBestModel();
   const dalle = imageModel === "dall-e-3";
   const response = await fetch("https://api.openai.com/v1/images/generations", {
     method: "POST",
@@ -181,6 +192,7 @@ async function edit(body: Record<string, unknown>, q: Quality) {
   const instruction = text(body.prompt, "prompt", 1500) + NO_TEXT;
   const bytes = Uint8Array.from(atob(match[2]!), c => c.charCodeAt(0));
   const form = new FormData();
+  await ensureBestModel();
   form.append("model", imageModel);
   form.append("prompt", instruction);
   form.append("quality", q);
