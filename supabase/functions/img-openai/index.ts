@@ -190,7 +190,7 @@ async function generate(instruction: string, size: Size, transparent: boolean, q
 /** Lámina completa renderizada por IA (con tipografía en español y encadenamiento de referencia visual). */
 async function fullSlideGenerate(body: Record<string, unknown>, q: Quality): Promise<string> {
   const prompt = text(body.prompt, "prompt", 3200);
-  const styleBible = text(body.style, "style", 1800, false);
+  const styleBible = text(body.style, "style", 3000, false);
   const paletteList = colors(body.palette);
   const typographyGuard = " CRITICAL CRAFT & SAFE-ZONE RULES: Design must look genuinely human-crafted by a top editorial/Swiss print studio (tactile paper/clean matte surfaces, strict 8pt grid alignment, 60-30-10 color balance, crisp high-contrast value separation). NEVER use generic dark-neon AI clichés, glowing cyan/purple glassmorphism, futuristic robots, or glowing brains. SAFE ZONE: Generated at 2:3 (1024x1536) and center-cropped to 4:5 (1080x1350) with 3:4 Instagram profile preview — keep ALL text, headlines, cards, icons, and CTA buttons strictly inside the vertical middle 72% (14% clean background margin top & bottom) and inside the horizontal middle 84% (8% clean margin left & right). Render every quoted Spanish text string verbatim with 100% accurate Spanish spelling, accents (á, é, í, ó, ú, ñ, ¿, ¡), crisp kerning, and zero garbled letters or watermarks.";
   const colorLine = paletteList.length ? ` Core color palette: ${paletteList.join(", ")}.` : "";
