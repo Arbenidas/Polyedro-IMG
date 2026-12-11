@@ -49,7 +49,7 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
   readonly examples = EXAMPLES;
   idea = "";
   format: IdeaFormat = "carousel";
-  approach: CreationApproach = "editorial";
+  approach: CreationApproach = "full-ai";
   style: CarouselStyleId | "" = "";
   ownColors = false;
   palette = { primary: "#171613", secondary: "#e85527", tertiary: "#f2c94c" };

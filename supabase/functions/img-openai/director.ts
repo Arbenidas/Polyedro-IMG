@@ -51,10 +51,11 @@ OBJETIVO DE CALIDAD (referencia):
 ${count}
 
 REGLAS PARA CADA "prompt" DE LÁMINA (EN INGLÉS, pero citando el texto visible en ESPAÑOL exacto entre comillas):
-1. Describe la composición exacta de arriba a abajo: indicador superior ("1 / 4"), titular principal exacto en español indicando qué palabra va en color acento, subtítulo exacto, cada tarjeta o bloque con su título exacto y sus viñetas cortas exactas, y los objetos 3D / ilustraciones con su luz.
-2. Nunca incluyas notas sobre la investigación ni URLs dentro del diseño.
-3. Mantén el texto conciso (máximo 25–35 palabras visibles por lámina) para que el modelo de imagen lo renderice con 100% de nitidez y sin errores tipográficos.
-4. Usa solo datos presentes en el brief.
+1. ZONA SEGURA 4:5 (OBLIGATORIO): La imagen se genera en formato vertical 2:3 pero se recorta al centro en 4:5 (1080×1350). Por eso, TODO el contenido (indicador superior, titular, tarjetas, diagramas 3D y botón CTA inferior) debe vivir estrictamente dentro del 72% vertical central, dejando un 14% superior y un 14% inferior de puro fondo ambiental/glow SIN texto ni botones pegados a los bordes.
+2. Describe la composición exacta de arriba a abajo dentro de esa zona segura: indicador superior ("1 / 4"), titular principal exacto en español indicando qué palabra va en color acento, subtítulo exacto, cada tarjeta o bloque con su título exacto y sus viñetas cortas exactas, y los objetos 3D / ilustraciones con su luz.
+3. Nunca incluyas notas sobre la investigación ni URLs dentro del diseño.
+4. Mantén el texto conciso (máximo 25–35 palabras visibles por lámina) para que el modelo de imagen lo renderice con 100% de nitidez y sin errores tipográficos.
+5. Usa solo datos presentes en el brief.
 
 Devuelve SOLO este objeto json:
 {
@@ -155,12 +156,14 @@ CAPAS (en orden de abajo hacia arriba; lo último queda encima):
 
 FONDO de cada lámina: {"type":"image","prompt","negativeSpace":"top|bottom|left|right|center"} (imagen a sangre generada; describe la escena y DEJA VACÍA la zona negativeSpace, que es donde irá el texto) o {"type":"color","color"} o {"type":"gradient","color","color2","angle"} con "grain": true|false para textura.
 
-REGLAS DE CALIDAD:
-- Texto corto y potente: máx. 30 palabras por lámina (salvo la última). Nada de párrafos. Nunca hables de la investigación ni de fuentes en las láminas.
+REGLAS DE CALIDAD (ESTILO REVISTA EDITORIAL — CRÍTICO):
+- NO dibujes diagramas técnicos con cajitas grises, íconos de línea sueltos ni flechas de PowerPoint. Ese estilo se ve barato en un lienzo por capas. Si el tema es técnico, represéntalo con UNA metáfora visual potente (un objeto fotográfico/recorte de estudio grande y nítido con sombra, o una foto editorial a sangre) + tipografía display enorme.
+- Estética de revista moderna (referencia: papel crema cálido #F5F2EB con tinta #161514 y acento naranja #E85527, o grafito oscuro #161514 con blanco cálido #F5F2EB): mucho aire, retícula limpia, un solo protagonista visual grande (min. 45% del ancho del lienzo).
+- Portada: etiqueta superior pequeña («01 / CATEGORÍA»), pill de marca en esquina superior derecha, titular DISPLAY enorme (110–155 px, 2–5 palabras, 1 palabra destacada con highlightColor), opcional 1 pill rotado -3° tipo «(en 60 segundos)», subtítulo breve y un recorte fotográfico protagonista grande abajo.
+- Texto corto y potente: máx. 25 palabras por lámina (salvo la última). Nada de párrafos. Nunca hables de la investigación ni de fuentes en las láminas.
 - El texto vive en el espacio negativo del fondo o sobre un panel; nunca sobre la zona cargada de una foto.
-- Las imágenes cutout se ven completas: dales caja suficiente y no las pongas cortadas por el borde salvo que sea un recurso intencional.
-- Cada lámina tiene al menos una imagen o recurso visual (fondo de imagen, cutout, ícono o diagrama con formas). Máximo ${MAX_IMAGES[format]} imágenes generadas en toda la pieza (fondos de imagen + image).
-- Comparaciones: muestra las dos opciones lado a lado con la misma escala y etiquetas claras. Procesos: diagramas con formas, flechas e íconos.
+- Las imágenes cutout se ven completas: dales caja generosa (w: 48–76, h: 32–46) y no las encierres dentro de círculos ni cajas pequeñas.
+- Cada lámina tiene al menos una imagen protagonista (cutout grande o fondo fotográfico) o tipografía monumental con tarjetas limpias («card»). Máximo ${MAX_IMAGES[format]} imágenes generadas en toda la pieza.
 - Datos solo si están en el brief.
 
 ${count}

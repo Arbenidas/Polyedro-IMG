@@ -29,13 +29,13 @@
         </div>
 
         <div class="approach-toggle" role="radiogroup" aria-label="Motor visual">
-          <button type="button" role="radio" [attr.aria-checked]="approach==='editorial'" [class.selected]="approach==='editorial'" (click)="approach='editorial'">
-            <poly-icon name="layers" [size]="15" />
-            <span><strong>Editorial por capas</strong><small>100% editable</small></span>
-          </button>
           <button type="button" role="radio" [attr.aria-checked]="approach==='full-ai'" [class.selected]="approach==='full-ai'" (click)="approach='full-ai'">
             <poly-icon name="sparkles" [size]="15" />
             <span><strong>Arte IA completo</strong><small>3D, glass y luz IA</small></span>
+          </button>
+          <button type="button" role="radio" [attr.aria-checked]="approach==='editorial'" [class.selected]="approach==='editorial'" (click)="approach='editorial'">
+            <poly-icon name="layers" [size]="15" />
+            <span><strong>Editorial por capas</strong><small>Revista 100% editable</small></span>
           </button>
         </div>
       </div>

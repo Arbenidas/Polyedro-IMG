@@ -192,7 +192,7 @@ async function fullSlideGenerate(body: Record<string, unknown>, q: Quality): Pro
   const prompt = text(body.prompt, "prompt", 3200);
   const styleBible = text(body.style, "style", 1800, false);
   const paletteList = colors(body.palette);
-  const typographyGuard = " CRITICAL TYPOGRAPHY RULES: Render every quoted Spanish text string verbatim with 100% accurate Spanish spelling, accents (á, é, í, ó, ú, ñ, ¿, ¡), crisp modern geometric sans-serif typography, clean kerning, and zero garbled letters or extra random words. Vertical 4:5 (1080x1350) social media carousel slide, polished studio UI craft, no watermarks.";
+  const typographyGuard = " CRITICAL LAYOUT & SAFE-ZONE RULES: This image is generated at 2:3 (1024x1536) and will be center-cropped to 4:5 (1080x1350) for Instagram/LinkedIn. Keep ALL text, headlines, cards, icons, diagrams, and bottom CTA buttons strictly inside the vertical middle 72% of the canvas — leave the top 14% and bottom 14% as clean ambient background gradient/glow with ZERO text, ZERO buttons, and ZERO cropped elements. Render every quoted Spanish text string verbatim with 100% accurate Spanish spelling, accents (á, é, í, ó, ú, ñ, ¿, ¡), crisp modern geometric sans-serif typography, clean kerning, and zero garbled letters or watermarks.";
   const colorLine = paletteList.length ? ` Core color palette: ${paletteList.join(", ")}.` : "";
   const fullInstruction = `${styleBible ? `VISUAL DESIGN SYSTEM: ${styleBible}\n\n` : ""}SLIDE CONTENT & LAYOUT: ${prompt}${colorLine}${typographyGuard}`;
 
