@@ -12,6 +12,7 @@ KEEP=(
   app/features/auth/workspace-redirect.component.ts app/features/workspace/workbench-visuals.service.ts
   app/features/carousel/carousel-art.ts app/features/workspace/draft-launcher.logic.ts
   app/features/workspace/social-workbench.component.html app/features/auth/login.component.ts
+  app/core/auth.guard.ts app/core/brand-route.guard.ts app/core/auth-session-boundary.service.ts
 )
 cd "$ROOT/apps/web/src"
 updated=0
