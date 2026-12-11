@@ -23,8 +23,9 @@ se puede abrir allí.
 2. **Escribe la idea** y elige **Carrusel** (5–7 láminas) o **Imagen** (una
    sola pieza). Si quieres, abre *Estilo y colores* para elegir uno de los 4
    estilos o tus propios colores; si no, la IA decide.
-3. **Pulsa Generar.** Tarda entre 30 y 90 segundos.
-4. **Edita.** Se abre el editor por capas con la portada generándose. Cambia
+3. **Pulsa Generar.** La IA investiga (~30 s) y dirige el arte (~1–2 min).
+4. **Edita.** Se abre el editor por capas mientras se generan las imágenes de
+   cada lámina. Cambia
    textos, imágenes, el orden de las láminas o añade láminas nuevas.
 5. **Descarga** las láminas a doble resolución, o copia el texto para la
    publicación (gancho, descripción y llamada a la acción).
@@ -39,12 +40,14 @@ Navegador (Angular, Netlify)                 Supabase de Polyedro
 │ 1. Abre el sitio          │────────────▶ │ Edge Function img-openai     │
 │    (sin login)            │ ◀─────────── │  · emite la sesión de la     │
 │                           │              │    cuenta compartida         │
-│ 2. Idea + formato         │──"idea"────▶ │  · GPT + búsqueda web →      │
-│                           │ ◀─ carrusel ─│    carrusel v2 validado      │
-│ 3. Guarda la pieza        │────────────▶ │ Tablas editorial_topics /    │
-│                           │              │ editorial_outputs            │
-│ 4. Editor: compone las    │──"image"───▶ │  · gpt-image-2 → portada     │
-│    láminas, pide portada  │ ◀── PNG ─────│  · tope diario de gasto      │
+│ 2. Idea + formato         │─"research"─▶ │  · GPT + búsqueda web →      │
+│                           │ ◀── brief ───│    brief con datos y fuentes │
+│                           │──"direct"──▶ │  · GPT director de arte →    │
+│                           │ ◀─ diseño ───│    concepto, paleta, capas   │
+│    (ambos en segundo plano: la web consulta con "job")                │
+│ 3. Compone capas y guarda │────────────▶ │ Tablas editorial_outputs     │
+│ 4. Editor: genera cada    │─"creative"─▶ │  · gpt-image → fondos,       │
+│    imagen de las láminas  │ ◀── PNG ─────│    objetos, fotos            │
 │ 5. Guarda la imagen       │────────────▶ │ Storage (assets)             │
 └───────────────────────────┘              └──────────────────────────────┘
                                                       │
@@ -52,15 +55,25 @@ Navegador (Angular, Netlify)                 Supabase de Polyedro
                                               solo vive en la función)
 ```
 
-- **El texto** lo escribe GPT (`gpt-4.1` por defecto) con búsqueda web, en el
-  mismo formato que polyedro-editorial: cada lámina usa una *receta* (portada,
-  pasos, comparación, dato, mito/realidad, cierre…) con límites de caracteres
-  para que se lea en cinco segundos. La función valida y recorta la respuesta
-  antes de devolverla (`supabase/functions/img-openai/carousel.ts`).
-- **El diseño** lo dibuja el motor de carruseles de Polyedro en uno de 4
-  estilos: *Stickers*, *Bento oscuro*, *Neo brutal* y *Suizo*.
-- **Las imágenes** las genera `gpt-image-2.6-sunburst` desde la misma función, con fondo
-  transparente cuando son objetos que van delante del titular.
+- **No hay recetas.** Cada pieza pasa por dos pasos de IA:
+  1. **Investigación** (`research`): búsqueda web, datos con fuente, ángulo,
+     comparaciones y referencias visuales del tema.
+  2. **Dirección de arte** (`direct`): con ese brief, la IA decide el concepto,
+     una paleta propia del tema, la pareja tipográfica (22 familias), el
+     estilo de imagen y, lámina por lámina, cada capa en % del lienzo:
+     textos (tamaño, peso, color, rotación, resaltes, paneles), imágenes
+     (fondos, objetos recortados, fotos, ilustraciones), formas, flechas e
+     íconos. Cada vez se sortean direcciones de estilo para no repetir.
+  La función valida la respuesta (`director.ts`): contraste, fuentes válidas,
+  límite de imágenes y capas.
+- **Modelos:** la función detecta en la cuenta el modelo de texto más nuevo
+  (la variante de más razonamiento para dirigir y la eficiente para investigar)
+  y el mejor de imágenes (`gpt-image-2.6-sunburst` hoy). Se pueden fijar con
+  `OPENAI_TEXT_MODEL` y `OPENAI_IMAGE_MODEL`.
+- **La web compone** las capas editables (`director-compose.ts`): mide el texto
+  para que quepa en su caja, carga las fuentes de Google bajo demanda, pone
+  sombra al texto sobre fotos y deja huecos para las imágenes, que el editor
+  genera de 3 en 3 y coloca en su sitio.
 - **La clave de OpenAI nunca llega al navegador**: solo la Edge Function la
   conoce.
 
@@ -75,20 +88,21 @@ Como el sitio es público, la función limita el gasto de OpenAI por día
 
 | Límite | Por defecto | Variable de la función |
 |---|---|---|
-| Ideas al día (todo el estudio) | 40 | `POLYEDRO_IMG_DAILY_IDEAS` |
-| Ideas al día por visitante | 15 | `POLYEDRO_IMG_VISITOR_IDEAS` |
-| Imágenes al día (todo el estudio) | 40 | `POLYEDRO_IMG_DAILY_IMAGES` |
-| Imágenes al día por visitante | 15 | `POLYEDRO_IMG_VISITOR_IMAGES` |
+| Ideas al día (todo el estudio) | 80 | `POLYEDRO_IMG_DAILY_IDEAS` |
+| Ideas al día por visitante | 30 | `POLYEDRO_IMG_VISITOR_IDEAS` |
+| Imágenes al día (todo el estudio) | 100 | `POLYEDRO_IMG_DAILY_IMAGES` |
+| Imágenes al día por visitante | 40 | `POLYEDRO_IMG_VISITOR_IMAGES` |
 
-Costo aproximado: una idea (texto + búsqueda) ~US$0.02–0.05; una portada en
-calidad máxima ~US$0.17–0.25.
+Una pieza gasta 2 ideas (investigar y dirigir). Costo aproximado: el texto,
+~US$0.05–0.20 por pieza; cada imagen en calidad máxima, ~US$0.17–0.25. Un
+carrusel con 5–8 imágenes ronda US$1–2.
 
 ## Estructura del repo
 
 | Ruta | Qué hay |
 |---|---|
 | `apps/web` | La web en Angular 20. Lo propio de este proyecto está en `src/app/features/studio` (portada, editor, servicios de OpenAI) y en `src/app/core/shared-session.service.ts`. El resto viene de polyedro-editorial. |
-| `supabase/functions/img-openai` | La Edge Function: `index.ts` (operaciones), `carousel.ts` (prompt y validación del carrusel), `budget.ts` (tope diario), `shared-user.ts` (cuenta compartida). |
+| `supabase/functions/img-openai` | La Edge Function: `index.ts` (operaciones), `director.ts` (prompts de investigación y dirección, y validación del diseño), `budget.ts` (tope diario), `shared-user.ts` (cuenta compartida). |
 | `packages/contracts` | Tipos compartidos, copiados de polyedro-editorial. |
 | `scripts/` | `generate-runtime-config.mjs` (configuración pública de la web) y `sync-from-editorial.sh` (traer cambios de polyedro-editorial). |
 | `.github/workflows/deploy.yml` | Despliegue automático. |
@@ -99,7 +113,9 @@ calidad máxima ~US$0.17–0.25.
 |---|---|---|
 | `session` | Entrega la sesión de la cuenta compartida. | No |
 | `usage` | Cuánto se ha gastado hoy. | No |
-| `idea` | Idea → carrusel v2 (`format`: `carousel` o `single`; `style` y `palette` opcionales). | 1 idea |
+| `research` | Lanza la investigación web de la idea; devuelve `job`. | 1 idea |
+| `direct` | Lanza la dirección de arte con el brief (`format`, `style`, `palette` opcionales); devuelve `job`. | 1 idea |
+| `job` | Consulta un trabajo (`job`, `step`); al terminar devuelve el brief o el diseño validado. | No |
 | `carousel-art`, `image`, `creative`, `edit` | Generan o editan imágenes con `gpt-image-2.6-sunburst`. | 1 imagen |
 
 ## Ejecutar en local
