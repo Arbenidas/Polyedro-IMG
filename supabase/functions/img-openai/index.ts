@@ -8,7 +8,7 @@ import { BudgetError, reserve, today } from "./budget.ts";
 import { sharedSession } from "./shared-user.ts";
 
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
-const MODEL = Deno.env.get("OPENAI_IMAGE_MODEL") ?? "gpt-image-1";
+const MODEL = Deno.env.get("OPENAI_IMAGE_MODEL") ?? "gpt-image-2";
 const TEXT_MODEL = Deno.env.get("OPENAI_TEXT_MODEL") ?? "gpt-4.1";
 const DEFAULT_QUALITY = (Deno.env.get("OPENAI_IMAGE_QUALITY") ?? "high") as Quality;
 const ALLOWED_ORIGINS = (Deno.env.get("POLYEDRO_IMG_ORIGINS") ?? "https://polyedro-img.netlify.app,http://localhost:3002,http://127.0.0.1:3002").split(",").map(o => o.trim()).filter(Boolean);
