@@ -137,12 +137,39 @@ function creativePrompt(body: Record<string, unknown>) {
   return { instruction, size: sizeFor(Number(body.aspectRatio ?? 0.8)), transparent };
 }
 
-async function generate(instruction: string, size: Size, transparent: boolean, q: Quality) {
+/** Modelo de imagen en uso: el configurado o, si la cuenta no lo tiene, el mejor que ofrezca. */
+let imageModel = MODEL;
+let modelChecked = false;
+
+async function pickImageModel(): Promise<string | null> {
+  if (modelChecked) return null;
+  modelChecked = true;
+  const response = await fetch("https://api.openai.com/v1/models", { headers: { "Authorization": `Bearer ${OPENAI_API_KEY}` } });
+  const ids = ((await response.json().catch(() => null) as { data?: Array<{ id: string }> } | null)?.data ?? []).map(m => m.id);
+  const rank = (id: string) => (id.includes("mini") ? 0 : 10) + (parseFloat(id.replace(/^gpt-image-/, "")) || 1);
+  const gpt = ids.filter(id => /^gpt-image-[\d.]+(-mini)?$/.test(id)).sort((a, b) => rank(b) - rank(a));
+  const next = gpt[0] ?? (ids.includes("dall-e-3") ? "dall-e-3" : null);
+  console.log(JSON.stringify({ event: "img_openai_model_fallback", from: imageModel, to: next, available: ids.filter(id => /image|dall-e/.test(id)) }));
+  if (next && next !== imageModel) { imageModel = next; return next; }
+  return null;
+}
+
+const missingModel = (status: number, message: string) => status === 404 || /does not exist|model_not_found|not have access|must be verified/i.test(message);
+
+async function generate(instruction: string, size: Size, transparent: boolean, q: Quality): Promise<string> {
+  const dalle = imageModel === "dall-e-3";
   const response = await fetch("https://api.openai.com/v1/images/generations", {
     method: "POST",
     headers: { "Authorization": `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: MODEL, prompt: instruction, size, quality: q, n: 1, output_format: "png", ...(transparent ? { background: "transparent" } : {}) }),
+    body: JSON.stringify(dalle
+      ? { model: imageModel, prompt: instruction.slice(0, 3900), size: size === "1024x1536" ? "1024x1792" : size === "1536x1024" ? "1792x1024" : size, quality: q === "high" ? "hd" : "standard", n: 1, response_format: "b64_json" }
+      : { model: imageModel, prompt: instruction, size, quality: q, n: 1, output_format: "png", ...(transparent ? { background: "transparent" } : {}) }),
   });
+  if (!response.ok) {
+    const copy = response.clone();
+    const message = ((await copy.json().catch(() => null)) as { error?: { message?: string } } | null)?.error?.message ?? "";
+    if (missingModel(response.status, message) && await pickImageModel()) return generate(instruction, size, transparent, q);
+  }
   return await readImage(response);
 }
 
@@ -154,7 +181,7 @@ async function edit(body: Record<string, unknown>, q: Quality) {
   const instruction = text(body.prompt, "prompt", 1500) + NO_TEXT;
   const bytes = Uint8Array.from(atob(match[2]!), c => c.charCodeAt(0));
   const form = new FormData();
-  form.append("model", MODEL);
+  form.append("model", imageModel);
   form.append("prompt", instruction);
   form.append("quality", q);
   form.append("image", new Blob([bytes], { type: match[1] }), "source.png");
@@ -289,8 +316,8 @@ Deno.serve(async request => {
       image = await generate(spec.instruction, spec.size, spec.transparent, q);
       transparent = spec.transparent;
     }
-    console.log(JSON.stringify({ event: "img_openai", user, operation: body.operation, model: MODEL, quality: q, ms: Date.now() - started }));
-    return new Response(JSON.stringify({ image, model: MODEL, provider: "openai", transparent }), { headers });
+    console.log(JSON.stringify({ event: "img_openai", user, operation: body.operation, model: imageModel, quality: q, ms: Date.now() - started }));
+    return new Response(JSON.stringify({ image, model: imageModel, provider: "openai", transparent: transparent && imageModel !== "dall-e-3" }), { headers });
   } catch (error) {
     const status = error instanceof HttpError ? error.status : error instanceof BudgetError ? 429 : 500;
     const code = error instanceof HttpError ? error.code : error instanceof BudgetError ? "daily_limit" : "internal_error";
