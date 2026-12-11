@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Polyedro · Showroom v2 — piezas generadas con GPT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Bebas+Neue&family=Oswald:wght@500;600;700&family=Italiana&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Caveat:wght@700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,800;1,9..144,400;1,9..144,600&family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=block" rel="stylesheet" />
+  <style>
+    :root { --bg:#121110; --panel:#1a1917; --surface:#24221f; --border:#2e2c28; --ink:#f3f1ec; --soft:#cfcac1; --muted:#8f8a80; --accent:#e85527; --ok:#7ed37c; --bad:#f06558; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font-family:'Manrope',system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+    header { position:sticky; top:0; z-index:40; background:rgba(22,21,19,.94); backdrop-filter:blur(10px); border-bottom:1px solid var(--border); padding:16px 28px 14px; }
+    .row { max-width:1500px; margin:0 auto; display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+    h1 { margin:0; font:800 20px/1.1 'Inter Tight',sans-serif; letter-spacing:-.02em; }
+    header p { margin:3px 0 0; font-size:12.5px; color:var(--muted); }
+    .pills { display:flex; flex-wrap:wrap; gap:6px; }
+    .pill { padding:7px 13px; border-radius:999px; border:1px solid var(--border); background:var(--surface); color:var(--soft); font:600 12px/1 'Manrope',sans-serif; cursor:pointer; display:inline-flex; gap:8px; align-items:center; }
+    .pill.on { border-color:var(--accent); background:rgba(232,85,39,.16); color:var(--ink); }
+    .dots { display:inline-flex; } .dots i { width:10px; height:10px; border-radius:50%; margin-left:-3px; border:1.5px solid #0006; }
+    .row2 { margin-top:12px; }
+    main { max-width:1500px; margin:0 auto; padding:22px 28px 80px; }
+    .brief { display:grid; grid-template-columns: 1.3fr 1fr; gap:18px; margin-bottom:22px; }
+    .card-b { background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:18px 20px; }
+    .card-b h2 { margin:0 0 6px; font:800 18px/1.2 'Inter Tight',sans-serif; }
+    .card-b h3 { margin:0 0 10px; font:700 11px/1 'Space Mono',monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+    .card-b p { margin:0; font-size:13px; color:var(--soft); line-height:1.5; }
+    .swatches { display:flex; gap:8px; margin:12px 0 10px; flex-wrap:wrap; }
+    .sw { display:grid; gap:4px; font:600 10.5px/1 'Space Mono',monospace; color:var(--muted); }
+    .sw b { width:64px; height:40px; border-radius:8px; border:1px solid #fff2; }
+    table { width:100%; border-collapse:collapse; font-size:12.5px; }
+    td, th { padding:6px 4px; border-bottom:1px solid var(--border); text-align:left; }
+    th { color:var(--muted); font-weight:600; font-size:11px; }
+    .ok { color:var(--ok); font-weight:700; } .bad { color:var(--bad); font-weight:700; }
+    .src a { color:var(--soft); font-size:12px; display:block; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:20px; }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:14px; overflow:hidden; transition:transform .14s, border-color .14s; }
+    .card:hover { transform:translateY(-2px); border-color:#45413b; }
+    .stage { position:relative; aspect-ratio:4/5; overflow:hidden; cursor:zoom-in; }
+    .scaler { position:absolute; left:0; top:0; width:1080px; height:1350px; transform-origin:top left; pointer-events:none; }
+    .meta { padding:10px 13px 12px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .meta strong { font-size:13px; } .tag { font:700 10px/1 'Space Mono',monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+    .lb { position:fixed; inset:0; z-index:100; background:rgba(8,8,7,.88); backdrop-filter:blur(8px); display:none; place-items:center; padding:24px; }
+    .lb.open { display:grid; }
+    .lb-frame { position:relative; width:min(560px,86vw,calc((100vh - 110px)*.8)); aspect-ratio:4/5; border-radius:12px; overflow:hidden; box-shadow:0 30px 70px rgba(0,0,0,.7); }
+    .lb-cap { margin-top:12px; display:flex; gap:12px; align-items:center; justify-content:center; font-size:13px; color:var(--soft); }
+    /* modos de captura */
+    body.solo { background:#000; } body.solo header, body.solo main { display:none; }
+    #solo { display:none; } body.solo #solo { display:block; }
+    body.sheet header { display:none; } body.sheet main { padding:0; max-width:none; } body.sheet .brief { display:none; }
+    body.sheet .grid { grid-template-columns:repeat(5,270px); gap:0; } body.sheet .card { border-radius:0; border:0; } body.sheet .meta { display:none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="row">
+      <div>
+        <h1>Polyedro · Showroom v2 · pieles</h1>
+        <p>20 recetas rediseñadas × temas al azar. Copy, paleta e imágenes generados con la API de GPT del proyecto (función <code>img-openai</code>).</p>
+      </div>
+      <div class="pills" id="cats"></div>
+    </div>
+    <div class="row row2"><div class="pills" id="topics"></div><div class="pills" id="skins"></div></div>
+  </header>
+  <main>
+    <section class="brief" id="brief"></section>
+    <div class="grid" id="grid"></div>
+  </main>
+  <div id="solo"></div>
+  <div class="lb" id="lb"><div><div class="lb-frame" id="lbf"></div><div class="lb-cap"><span id="lbt"></span><button class="pill" id="lbx">Cerrar (Esc)</button></div></div></div>
+
+  <script src="recipes-v2.js"></script>
+  <script src="data.js"></script>
+  <script>
+    const { RECIPES, SKINS, renderSlide, fitAll, audit, theme } = PolyedroV2;
+    const q = new URLSearchParams(location.search);
+    const CATS = [['all', 'Todas'], ['portada', 'Portada'], ['contenido', 'Contenido'], ['datos', 'Datos'], ['visual', 'Visual'], ['cierre', 'Cierre']];
+    let topic = q.get('topic') || PIEZAS[0].slug, cat = 'all', skin = q.get('skin') || 'soft';
+    const piece = () => PIEZAS.find(p => p.slug === topic) || PIEZAS[0];
+    const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+    function scaleAll() { document.querySelectorAll('.stage, .lb-frame').forEach(s => { const sc = s.querySelector('.scaler'); if (sc) sc.style.transform = `scale(${s.clientWidth / 1080})`; }); }
+    // Ajusta cuando cargan las fuentes y otra vez si llega alguna tarde (el ajuste solo encoge: repetirlo es seguro).
+    const afterFonts = fn => { document.fonts.ready.then(() => requestAnimationFrame(fn)); setTimeout(fn, 900); setTimeout(fn, 2200); };
+    document.fonts.addEventListener('loadingdone', () => requestAnimationFrame(() => { fitAll(document.body); scaleAll(); }));
+
+    function pills() {
+      document.getElementById('cats').innerHTML = CATS.map(([id, l]) => `<button class="pill ${id === cat ? 'on' : ''}" data-c="${id}">${l}</button>`).join('');
+      document.getElementById('topics').innerHTML = PIEZAS.map(p => {
+        const pal = p.content.paleta;
+        return `<button class="pill ${p.slug === topic ? 'on' : ''}" data-t="${p.slug}"><span class="dots">${[pal.background, pal.ink, pal.accent, pal.accent2].map(c => `<i style="background:${c}"></i>`).join('')}</span>${esc(p.content.kicker)}</button>`;
+      }).join('');
+      document.getElementById('skins').innerHTML = '<span class="tag" style="align-self:center;margin-right:4px">Piel</span>' + SKINS.map(s => `<button class="pill ${s.id === skin ? 'on' : ''}" data-s="${s.id}">${s.label}</button>`).join('');
+    }
+
+    function brief() {
+      const p = piece(), c = p.content, t = theme(c, skin, 1), a = audit(c, skin);
+      const sw = [['fondo', t.bg], ['tinta', t.ink], ['secund.', t.muted], ['acento', c.paleta.accent], ['acento 2', c.paleta.accent2], ['panel', t.panel]];
+      document.getElementById('brief').innerHTML = `
+        <div class="card-b">
+          <h3>Tema al azar · ${esc(c._model || 'gpt')}</h3>
+          <h2>${esc(c.tema)}</h2>
+          <p>${esc(c.paleta.porque)}</p>
+          <div class="swatches">${sw.map(([l, v]) => `<div class="sw"><b style="background:${v}"></b>${l}<br>${v.toUpperCase()}</div>`).join('')}</div>
+          <p><strong>Tipografía:</strong> ${esc(c.fuentes)} · <strong>Imagen:</strong> ${esc(c.imagen.estilo)}</p>
+        </div>
+        <div class="card-b">
+          <h3>Auditoría de contraste (WCAG)</h3>
+          <table><tr><th>Par</th><th>GPT</th><th>Tras corrección</th><th>Mín.</th></tr>
+          ${a.map(r => `<tr><td>${r.label}</td><td class="${r.before == null ? '' : r.before >= r.min ? 'ok' : 'bad'}">${r.before ?? '—'}</td><td class="${r.now >= r.min ? 'ok' : 'bad'}">${r.now}:1</td><td>${r.min}:1</td></tr>`).join('')}
+          </table>
+          <div class="src" style="margin-top:12px"><h3>Fuentes que usó GPT</h3>${(c._sources || []).slice(0, 4).map(s => `<a href="${s.url}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join('') || '<p>—</p>'}</div>
+        </div>`;
+    }
+
+    function grid() {
+      const p = piece();
+      const list = RECIPES.filter(r => cat === 'all' || r.cat === cat);
+      document.getElementById('grid').innerHTML = list.map(r => `
+        <article class="card"><div class="stage" data-r="${r.id}"><div class="scaler">${renderSlide(r.id, p.content, p.images, +r.code, skin)}</div></div>
+        <div class="meta"><strong>${r.code} · ${r.label}</strong><span class="tag">${r.cat}</span></div></article>`).join('');
+      afterFonts(() => { fitAll(document.getElementById('grid')); scaleAll(); });
+      scaleAll();
+    }
+
+    function render() { pills(); brief(); grid(); }
+
+    document.addEventListener('click', e => {
+      const c = e.target.closest('[data-c]'), t = e.target.closest('[data-t]'), s = e.target.closest('.stage'), sk = e.target.closest('[data-s]');
+      if (sk) { skin = sk.dataset.s; history.replaceState(null, '', `?topic=${topic}&skin=${skin}`); render(); }
+      if (c) { cat = c.dataset.c; render(); }
+      if (t) { topic = t.dataset.t; history.replaceState(null, '', `?topic=${topic}&skin=${skin}`); render(); }
+      if (s) {
+        const r = RECIPES.find(x => x.id === s.dataset.r), p = piece();
+        document.getElementById('lbf').innerHTML = `<div class="scaler">${renderSlide(r.id, p.content, p.images, +r.code, skin)}</div>`;
+        document.getElementById('lbt').textContent = `${r.code} · ${r.label} — ${p.content.kicker}`;
+        document.getElementById('lb').classList.add('open');
+        afterFonts(() => { fitAll(document.getElementById('lbf')); scaleAll(); }); scaleAll();
+      }
+      if (e.target.id === 'lbx' || e.target.id === 'lb') document.getElementById('lb').classList.remove('open');
+    });
+    addEventListener('keydown', e => { if (e.key === 'Escape') document.getElementById('lb').classList.remove('open'); });
+    addEventListener('resize', scaleAll);
+
+    // ?solo=<slug>:<recipe> → una lámina a 1080×1350 (para capturas)  ·  ?sheet=<slug> → hoja de contactos 5×4
+    if (q.get('solo')) {
+      document.body.classList.add('solo');
+      const [slug, id] = q.get('solo').split(':'); const p = PIEZAS.find(x => x.slug.startsWith(slug));
+      const r = RECIPES.find(x => x.id === id);
+      document.getElementById('solo').innerHTML = renderSlide(id, p.content, p.images, +r.code, skin);
+      afterFonts(() => fitAll(document.getElementById('solo')));
+    } else {
+      if (q.get('sheet')) { document.body.classList.add('sheet'); topic = PIEZAS.find(x => x.slug.startsWith(q.get('sheet'))).slug; }
+      render();
+    }
+  </script>
+</body>
+</html>

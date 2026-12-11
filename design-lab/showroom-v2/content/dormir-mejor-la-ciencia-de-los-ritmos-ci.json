@@ -1,0 +1,240 @@
+{
+  "tema": "Dormir mejor: la ciencia de los ritmos circadianos",
+  "kicker": "CIENCIA DEL SUEÑO",
+  "paleta": {
+    "background": "#101B32",
+    "ink": "#FFF8E8",
+    "muted": "#BCC9DF",
+    "accent": "#FFB85C",
+    "accent2": "#8EDAD2",
+    "panel": "#1D2E49",
+    "porque": "El azul del dormitorio nocturno, el marfil de las sábanas y el ámbar del amanecer representan la transición entre descanso y vigilia."
+  },
+  "fuentes": "grotesk (suiza)",
+  "portada": {
+    "titulo": "Dormir mejor empieza cuando te despiertas",
+    "palabra_clave": "despiertas",
+    "subtitulo": "Cómo ajustar tu reloj biológico con luz, horarios y hábitos cotidianos."
+  },
+  "poster": {
+    "lineas": [
+      "Más luz",
+      "por la",
+      "mañana"
+    ],
+    "tira": "Menos brillo por la noche"
+  },
+  "pasos": {
+    "titulo": "Así funciona tu reloj interno",
+    "items": [
+      {
+        "t": "Tus ojos detectan la luz",
+        "d": "La retina envía información sobre la iluminación ambiental al cerebro."
+      },
+      {
+        "t": "El cerebro ajusta el reloj",
+        "d": "El reloj central sincroniza funciones corporales con el ciclo de luz y oscuridad."
+      },
+      {
+        "t": "El cuerpo prepara el descanso",
+        "d": "Al oscurecer, aumenta la melatonina, una hormona que favorece el sueño."
+      }
+    ]
+  },
+  "comparativa": {
+    "titulo": "La luz importa según la hora",
+    "a": "Por la mañana",
+    "b": "Por la noche",
+    "a_items": [
+      "Abre las cortinas al levantarte.",
+      "Busca luz natural al aire libre.",
+      "Aprovecha el día para moverte."
+    ],
+    "b_items": [
+      "Reduce la intensidad de las luces.",
+      "Aparta las pantallas antes de acostarte.",
+      "Mantén el dormitorio oscuro al dormir."
+    ]
+  },
+  "checklist": {
+    "titulo": "Prepara tu dormitorio para descansar",
+    "items": [
+      {
+        "t": "Oscuridad",
+        "d": "Cierra las cortinas y cubre los indicadores luminosos que te molesten."
+      },
+      {
+        "t": "Silencio",
+        "d": "Silencia las notificaciones y reduce los ruidos que interrumpen tu sueño."
+      },
+      {
+        "t": "Temperatura",
+        "d": "Ventila la habitación y busca un ambiente fresco y cómodo."
+      },
+      {
+        "t": "Desconexión",
+        "d": "Deja el teléfono fuera de tu alcance y prepara una lectura tranquila."
+      }
+    ]
+  },
+  "timeline": {
+    "titulo": "Un día a favor de tu reloj",
+    "items": [
+      {
+        "tag": "MAÑANA",
+        "t": "Empieza con luz natural",
+        "d": "Levántate a una hora regular y sal al exterior cuando sea posible."
+      },
+      {
+        "tag": "TARDE",
+        "t": "Vigila la cafeína",
+        "d": "Evita el café tardío si después te cuesta conciliar el sueño."
+      },
+      {
+        "tag": "NOCHE",
+        "t": "Reduce los estímulos",
+        "d": "Atenúa las luces y reserva tiempo para una actividad relajante."
+      }
+    ]
+  },
+  "bento": {
+    "titulo": "Cuatro señales que orientan tu reloj",
+    "items": [
+      {
+        "t": "Luz",
+        "d": "Informa al cerebro sobre el momento del día."
+      },
+      {
+        "t": "Oscuridad",
+        "d": "Favorece el aumento nocturno de melatonina."
+      },
+      {
+        "t": "Comidas",
+        "d": "Sus horarios ayudan a sincronizar los relojes de distintos órganos."
+      },
+      {
+        "t": "Actividad física",
+        "d": "El momento en que te mueves también aporta señales temporales."
+      }
+    ]
+  },
+  "mito": {
+    "mito": "Si estoy agotado, debería dormirme inmediatamente.",
+    "realidad": "El cansancio aumenta la necesidad de dormir, pero tu reloj circadiano todavía puede favorecer la vigilia."
+  },
+  "dato": {
+    "valor": "≈24 h",
+    "etiqueta": "Duración de un ciclo circadiano",
+    "titulo": "Tu cuerpo también mide el tiempo",
+    "cuerpo": "Los relojes internos coordinan el sueño, la temperatura corporal y otras funciones siguiendo un ritmo cercano a un día.",
+    "fuente": "NHLBI · Cómo funciona el sueño"
+  },
+  "kpis": {
+    "titulo": "¿Cuánto necesitas dormir?",
+    "items": [
+      {
+        "v": "≥7 h",
+        "l": "18–60 años"
+      },
+      {
+        "v": "7–9 h",
+        "l": "61–64 años"
+      },
+      {
+        "v": "7–8 h",
+        "l": "65 años o más"
+      }
+    ],
+    "lectura": "Son recomendaciones diarias. También importa que el sueño sea reparador y tenga pocas interrupciones.",
+    "fuente": "CDC · About Sleep, 2024"
+  },
+  "barras": {
+    "titulo": "El mínimo recomendado cambia con la edad",
+    "items": [
+      {
+        "l": "6–12 años",
+        "v": 9
+      },
+      {
+        "l": "13–17 años",
+        "v": 8
+      },
+      {
+        "l": "18–60 años",
+        "v": 7
+      }
+    ],
+    "unidad": "horas mínimas de sueño diario",
+    "fuente": "CDC · About Sleep, 2024"
+  },
+  "formula": {
+    "titulo": "¿Qué determina cuándo tienes sueño?",
+    "a": "Presión de sueño",
+    "b": "Ritmo circadiano",
+    "resultado": "Tu tendencia a dormir"
+  },
+  "notas": {
+    "titulo": "Si te cuesta dormirte…",
+    "items": [
+      "Evita mirar el reloj constantemente.",
+      "Si sigues despierto, levántate y haz algo tranquilo.",
+      "Vuelve a la cama cuando tengas sueño."
+    ]
+  },
+  "foto": {
+    "titulo": "La mañana también prepara tu noche",
+    "cuerpo": "Aprovecha el primer paseo del día para exponerte a la luz natural y activar tu cuerpo."
+  },
+  "cita": {
+    "texto": "El sueño saludable abarca tres aspectos principales.",
+    "autor": "Marishka Brown · Especialista en sueño de los NIH"
+  },
+  "collage": {
+    "tira": "Tu ritual nocturno",
+    "nota": "Luz tenue, libro y teléfono en silencio.",
+    "pie": "Repite una rutina sencilla que te ayude a pasar de la actividad al descanso."
+  },
+  "cierre": {
+    "titulo": "Empieza mañana al abrir las cortinas",
+    "cuerpo": "Elige un horario de despertar sostenible. Si los problemas de sueño persisten, consulta a un profesional.",
+    "boton": "Guarda esta guía"
+  },
+  "resumen": {
+    "titulo": "Tres hábitos para dormir mejor",
+    "items": [
+      "Busca luz natural por la mañana y reduce el brillo por la noche.",
+      "Mantén horarios de sueño similares incluso durante los fines de semana.",
+      "Reserva suficiente tiempo para dormir y prepara un dormitorio oscuro, fresco y tranquilo."
+    ],
+    "pregunta": "¿Qué hábito puedes cambiar desde mañana?"
+  },
+  "imagen": {
+    "estilo": "Editorial analog photography, directional dawn light, fine film grain, tactile linen, deep midnight navy shadows, warm ivory highlights, amber sunlight and subtle seafoam reflections, understated Swiss editorial composition.",
+    "hero": "Vertical overhead editorial photograph of an unmade ivory linen bed beside a partially opened Venetian blind. A narrow amber sunbeam crosses the folds and an analog bedside clock, creating a natural circular composition. Deep navy negative space above for typography.",
+    "objeto": "A single vintage navy-blue mechanical bedside alarm clock with an ivory dial, amber hands and brushed metal twin bells, isolated on transparent background."
+  },
+  "_topic": "Dormir mejor: la ciencia de los ritmos circadianos",
+  "_model": "gpt-6.3-astra",
+  "_sources": [
+    {
+      "title": "Cómo funciona el sueño - Su ciclo de sueño/vigilia | NHLBI, NIH",
+      "url": "https://www.nhlbi.nih.gov/es/salud/sueno/ciclo-sueno-vigilia?utm_source=openai"
+    },
+    {
+      "title": "Sleep Deprivation and Deficiency - What Makes You Sleep? | NHLBI, NIH",
+      "url": "https://www.nhlbi.nih.gov/health/sleep-deprivation/body-clock?utm_source=openai"
+    },
+    {
+      "title": "About Sleep | Sleep | CDC",
+      "url": "https://www.cdc.gov/sleep/about/?CDC_AAref_Val=https%3A%2F%2Fwww.cdc.gov%2Fsleep%2Fabout_sleep%2Fhow_much_sleep.html%C2%A0&utm_source=openai"
+    },
+    {
+      "title": "Good Sleep for Good Health | NIH News in Health",
+      "url": "https://newsinhealth.nih.gov/2021/04/good-sleep-good-health?utm_source=openai"
+    },
+    {
+      "title": "Trastornos del ritmo circadiano - ¿Qué son los trastornos del ritmo circadiano? | NHLBI, NIH",
+      "url": "https://www.nhlbi.nih.gov/es/salud/trastornos-del-ritmo-circadiano?utm_source=openai"
+    }
+  ]
+}

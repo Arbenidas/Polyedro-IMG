@@ -10,7 +10,7 @@ export type OpenAiImageRequest =
   | { operation: "image"; description: string; prompt: LocalVisualPrompt; mode: "object" | "illustration"; aspectRatio?: number; quality?: ImageQuality }
   | { operation: "carousel-art"; role: "plate" | "object" | "slot"; kind: string; prompt: string; treatment?: string; palette?: string; width?: number; height?: number; quality?: ImageQuality }
   | { operation: "creative"; prompt: string; style?: string; palette?: string[]; aspectRatio?: number; transparent?: boolean; quality?: ImageQuality }
-  | { operation: "full-slide"; prompt: string; style?: string; palette?: string[]; referenceImage?: string; quality?: ImageQuality }
+  | { operation: "full-slide"; prompt: string; style?: string; palette?: string[]; referenceImage?: string; referenceKind?: "cover" | "style"; slideIndex?: number; slideCount?: number; quality?: ImageQuality }
   | { operation: "edit"; image: string; prompt: string; transparent?: boolean; quality?: ImageQuality };
 
 const TIMEOUT_MS = 180_000;

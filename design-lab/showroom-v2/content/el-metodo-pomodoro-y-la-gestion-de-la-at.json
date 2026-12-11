@@ -1,0 +1,240 @@
+{
+  "tema": "El método Pomodoro y la gestión de la atención",
+  "kicker": "GESTIÓN DE LA ATENCIÓN",
+  "paleta": {
+    "background": "#FAF6ED",
+    "ink": "#20231F",
+    "muted": "#50584F",
+    "accent": "#B83227",
+    "accent2": "#356044",
+    "panel": "#E9E5D9",
+    "porque": "El rojo y el verde del temporizador de tomate contrastan con el papel crema y el grafito de un cuaderno de trabajo."
+  },
+  "fuentes": "grotesk (suiza)",
+  "portada": {
+    "titulo": "Cómo proteger tu atención con el método Pomodoro",
+    "palabra_clave": "atención",
+    "subtitulo": "Una tarea definida, un temporizador y un plan para volver cuando te distraigas."
+  },
+  "poster": {
+    "lineas": [
+      "Una tarea.",
+      "Un bloque.",
+      "Una pausa."
+    ],
+    "tira": "Empieza por algo concreto"
+  },
+  "pasos": {
+    "titulo": "Tu primer Pomodoro",
+    "items": [
+      {
+        "t": "Define la tarea",
+        "d": "Escribe qué vas a hacer y cómo reconocerás el avance."
+      },
+      {
+        "t": "Programa 25 minutos",
+        "d": "Trabaja en esa tarea hasta que suene el temporizador."
+      },
+      {
+        "t": "Descansa 5 minutos",
+        "d": "Aparta el trabajo, levántate y decide después cómo continuar."
+      }
+    ]
+  },
+  "comparativa": {
+    "titulo": "¿Quién decide cuándo parar?",
+    "a": "Pausa programada",
+    "b": "Pausa libre",
+    "a_items": [
+      "Defines el descanso antes de empezar.",
+      "El temporizador indica cuándo parar.",
+      "Pruébala si sueles olvidar los descansos."
+    ],
+    "b_items": [
+      "Decides cuándo necesitas descansar.",
+      "Observas tu cansancio y concentración.",
+      "Pruébala si necesitas mayor flexibilidad."
+    ]
+  },
+  "checklist": {
+    "titulo": "Antes de pulsar inicio",
+    "items": [
+      {
+        "t": "Resultado definido",
+        "d": "Cambia «trabajar en el informe» por «redactar la introducción»."
+      },
+      {
+        "t": "Material preparado",
+        "d": "Abre únicamente los archivos que necesitas para empezar."
+      },
+      {
+        "t": "Avisos silenciados",
+        "d": "Desactiva las notificaciones que pueden esperar."
+      },
+      {
+        "t": "Papel a mano",
+        "d": "Reserva un espacio para anotar pendientes sin cambiar de tarea."
+      }
+    ]
+  },
+  "timeline": {
+    "titulo": "Así transcurre un bloque",
+    "items": [
+      {
+        "tag": "00:00",
+        "t": "Empieza",
+        "d": "Lee tu objetivo y ejecuta la primera acción."
+      },
+      {
+        "tag": "25:00",
+        "t": "Haz una pausa",
+        "d": "Marca el bloque completado y deja una pista para retomar."
+      },
+      {
+        "tag": "30:00",
+        "t": "Vuelve a decidir",
+        "d": "Continúa la tarea o elige el siguiente objetivo."
+      }
+    ]
+  },
+  "bento": {
+    "titulo": "¿Qué hacer cuando te distraes?",
+    "items": [
+      {
+        "t": "Recuerdas un pendiente",
+        "d": "Anótalo sin resolverlo ahora."
+      },
+      {
+        "t": "Llega un mensaje",
+        "d": "Si puede esperar, revísalo al terminar."
+      },
+      {
+        "t": "Aparece una idea",
+        "d": "Escribe una frase y vuelve al trabajo."
+      },
+      {
+        "t": "Surge una urgencia",
+        "d": "Atiéndela y reorganiza el bloque cuando regreses."
+      }
+    ]
+  },
+  "mito": {
+    "mito": "El cerebro solo puede concentrarse durante 25 minutos.",
+    "realidad": "Los 25 minutos son una pauta del método, no un límite biológico universal de la atención."
+  },
+  "dato": {
+    "valor": "87",
+    "etiqueta": "estudiantes universitarios participaron en el estudio",
+    "titulo": "¿Qué cambia al programar las pausas?",
+    "cuerpo": "En una jornada de estudio, quienes siguieron pausas programadas declararon menos fatiga y distracción que quienes decidieron cuándo descansar.",
+    "fuente": "Biwer et al. (2023) · doi:10.1111/bjep.12593"
+  },
+  "kpis": {
+    "titulo": "Los tiempos del formato clásico",
+    "items": [
+      {
+        "v": "25 min",
+        "l": "Trabajo concentrado"
+      },
+      {
+        "v": "5 min",
+        "l": "Descanso breve"
+      },
+      {
+        "v": "30 min",
+        "l": "Ciclo completo"
+      }
+    ],
+    "lectura": "Son tiempos de referencia para organizar una sesión, no objetivos de rendimiento ni garantías de concentración.",
+    "fuente": "Behavioral Sciences (2026), 16(7), 1158 · Total calculado"
+  },
+  "barras": {
+    "titulo": "Cómo se repartieron los participantes",
+    "items": [
+      {
+        "l": "Pausas libres",
+        "v": 35
+      },
+      {
+        "l": "24 min + 6 de pausa",
+        "v": 25
+      },
+      {
+        "l": "12 min + 3 de pausa",
+        "v": 27
+      }
+    ],
+    "unidad": "estudiantes",
+    "fuente": "Biwer et al. (2023) · Muestra por grupo, no rendimiento. No hubo diferencias en tareas completadas."
+  },
+  "formula": {
+    "titulo": "Convierte un pendiente en una acción",
+    "a": "Un verbo concreto",
+    "b": "Un resultado observable",
+    "resultado": "Redactar la introducción del informe"
+  },
+  "notas": {
+    "titulo": "Interrupciones: qué anotar y qué responder",
+    "items": [
+      "Pendiente interno: confirmar la cita del dentista.",
+      "Idea inesperada: revisar el título del informe.",
+      "Interrupción externa: «¿Podemos hablar cuando termine este bloque?»"
+    ]
+  },
+  "foto": {
+    "titulo": "La pausa también tiene una tarea",
+    "cuerpo": "Deja el escritorio, estira las piernas o toma agua. Prueba a descansar sin abrir otra pantalla."
+  },
+  "cita": {
+    "texto": "Empecé a desarrollarlo en los años ochenta porque quería entender mi relación con el tiempo.",
+    "autor": "Francesco Cirillo · creador del método Pomodoro, traducción del original"
+  },
+  "collage": {
+    "tira": "Tu registro de trabajo",
+    "nota": "¿Qué me interrumpió y cómo volví?",
+    "pie": "Al terminar, revisa tus anotaciones y elige qué cambiar en la próxima sesión."
+  },
+  "cierre": {
+    "titulo": "Prueba un bloque con tu próxima tarea",
+    "cuerpo": "Escribe el resultado que buscas, prepara el temporizador y deja un espacio para tus distracciones.",
+    "boton": "Guardar la guía"
+  },
+  "resumen": {
+    "titulo": "Antes de repetir el ciclo",
+    "items": [
+      "Comprueba qué avanzaste, aunque la tarea siga pendiente.",
+      "Revisa qué distracciones puedes prevenir la próxima vez.",
+      "Ajusta la duración del trabajo y las pausas si lo necesitas."
+    ],
+    "pregunta": "¿Qué tarea concreta merece ahora tu atención?"
+  },
+  "imagen": {
+    "estilo": "Editorial still-life photography, Swiss instructional design, soft directional morning light, tactile uncoated paper, subtle film grain, warm ivory background, graphite shadows, deep tomato red and muted botanical green accents.",
+    "hero": "Vertical overhead photograph of a mechanical tomato-shaped kitchen timer resting on the curled corner of a cream notebook, a graphite pencil pointing toward a small handwritten checkmark, afternoon window shadows crossing the desk diagonally, generous empty upper space for typography, realistic worn materials.",
+    "objeto": "A single vintage mechanical tomato-shaped kitchen timer with a deep red enamel body, dark green leaf-shaped winding knob, precise ivory minute markings and a black indicator arrow, three-quarter view, isolated on transparent background."
+  },
+  "_topic": "El método Pomodoro y la gestión de la atención",
+  "_model": "gpt-6.3-astra",
+  "_sources": [
+    {
+      "title": "The Pomodoro® Technique Was Never Just a Timer - Francesco Cirillo",
+      "url": "https://www.francescocirillo.com/blog/pomodoro-technique-was-never-just-a-timer/?utm_source=openai"
+    },
+    {
+      "title": "Methods - Francesco Cirillo",
+      "url": "https://www.francescocirillo.com/methods/?utm_source=openai"
+    },
+    {
+      "title": "When to Take a Break: Comparing Effects of Systematic Short (Pomodoro) and Self-Regulated Breaks on Subjective Experience and Actual Learning",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13405840/?utm_source=openai"
+    },
+    {
+      "title": "Understanding effort regulation: Comparing 'Pomodoro' breaks and self-regulated breaks - PubMed",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/36859717/"
+    },
+    {
+      "title": "When to Take a Break: Comparing Effects of Systematic Short (Pomodoro) and Self-Regulated Breaks on Subjective Experience and Actual Learning.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/42510279/?utm_source=openai"
+    }
+  ]
+}

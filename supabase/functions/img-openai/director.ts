@@ -56,6 +56,8 @@ const DESIGN_HARMONY_RULES = `PRINCIPIOS DE ARMONÍA Y DISEÑO PROFESIONAL (OBLI
 - UNA SOLA IDEA POR LÁMINA (Ley de Miller): máximo 3–4 bloques o viñetas por lámina (4–8 palabras cada una). Si necesitas "y" para explicar la lámina, simplifica. Cero muros de texto.
 - JERARQUÍA Y EFECTO VON RESTORFF: un único protagonista dominante por lámina (titular gigante, cifra monumental u objeto fotográfico real); el resto sobrio y alineado a la izquierda en bandera (salvo portadas/citas cortas).
 - REGLA DE NO REDUNDANCIA Y CERO TANGENTES: el objeto visual complementa el titular (metáfora física real: cronómetro, enchufe, globo terráqueo, herramientas, arquitectura, escritorio), nunca lo repite literalmente. Ningún objeto roza los bordes por accidente: o aire generoso o recorte intencional.
+- COMPARATIVAS HONESTAS: usa ✗/✓ solo si una opción es realmente un error; si ambas opciones son válidas, marca las tarjetas con «A» y «B» (o un icono del concepto) y da el acento a una sola.
+- LUZ DE PÁGINA UNIFORME: el fondo de la lámina va igual de iluminado de borde a borde (sin viñetas, humo, esquinas oscuras ni bordes quemados); el «mood» fotográfico (sombras, luz lateral) se aplica solo al objeto fotografiado.
 - RETÍCULA 8PT Y ZONAS SEGURAS 2026: margen lateral generoso (≥ 72 px / 7% a cada lado) para sobrevivir al recorte 3:4 del perfil de Instagram sin cortar texto.`;
 
 export function fullAiDirectorPrompt(format: "carousel" | "single", palette?: Palette, style?: string): string {

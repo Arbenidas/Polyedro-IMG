@@ -4,8 +4,26 @@
     {
       "name": "polyedro-img-web",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--filter", "@polyedro-img/web", "dev"],
+      "runtimeArgs": [
+        "--filter",
+        "@polyedro-img/web",
+        "dev"
+      ],
       "port": 3002
+    },
+    {
+      "name": "showroom-static",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4710",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "apps/web/public"
+      ],
+      "port": 4710
     }
   ]
 }

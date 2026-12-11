@@ -1,0 +1,248 @@
+{
+  "tema": "Moda circular: alargar la vida de tu ropa",
+  "kicker": "MODA CIRCULAR",
+  "paleta": {
+    "background": "#F7F2E8",
+    "ink": "#172E3B",
+    "muted": "#505E5D",
+    "accent": "#AD422B",
+    "accent2": "#426B52",
+    "panel": "#E5E1D5",
+    "porque": "El algodón crudo inspira el fondo, el denim índigo aporta profundidad y los hilos terracota y verde evocan remiendos visibles."
+  },
+  "fuentes": "grotesk (suiza)",
+  "portada": {
+    "titulo": "Cómo hacer que tu ropa dure más",
+    "palabra_clave": "dure",
+    "subtitulo": "Una guía para lavar, cuidar, reparar y volver a usar lo que tienes."
+  },
+  "poster": {
+    "lineas": [
+      "Usa.",
+      "Repara.",
+      "Repite."
+    ],
+    "tira": "Empieza por tu armario"
+  },
+  "pasos": {
+    "titulo": "Antes de comprar otra prenda",
+    "items": [
+      {
+        "t": "Revisa lo que tienes",
+        "d": "Busca prendas olvidadas que todavía te gusten y te queden bien."
+      },
+      {
+        "t": "Identifica qué les falta",
+        "d": "Quizá solo necesitan un botón, un ajuste o una limpieza."
+      },
+      {
+        "t": "Prueba otra combinación",
+        "d": "Combina esa prenda con algo que ya uses habitualmente."
+      }
+    ]
+  },
+  "comparativa": {
+    "titulo": "Dos caminos para la misma camisa",
+    "a": "Modelo lineal",
+    "b": "Modelo circular",
+    "a_items": [
+      "Comprar una camisa nueva",
+      "Dejar de usarla al romperse",
+      "Desecharla y comprar otra"
+    ],
+    "b_items": [
+      "Cuidar la que tienes",
+      "Reparar la costura abierta",
+      "Compartirla cuando ya no la uses"
+    ]
+  },
+  "checklist": {
+    "titulo": "Antes de poner la lavadora",
+    "items": [
+      {
+        "t": "¿Necesita un lavado completo?",
+        "d": "Si está limpia y solo necesita refrescarse, prueba a ventilarla."
+      },
+      {
+        "t": "¿Qué indica la etiqueta?",
+        "d": "Comprueba la temperatura máxima y el tipo de lavado permitido."
+      },
+      {
+        "t": "¿Hay algo en los bolsillos?",
+        "d": "Vacíalos y cierra las cremalleras para evitar enganches."
+      },
+      {
+        "t": "¿Tiene estampados o bordados?",
+        "d": "Dale la vuelta para reducir el roce durante el lavado."
+      }
+    ]
+  },
+  "timeline": {
+    "titulo": "Del lavado al armario",
+    "items": [
+      {
+        "tag": "LAVADO",
+        "t": "Elige el programa adecuado",
+        "d": "Respeta la etiqueta y ajusta el detergente a la carga."
+      },
+      {
+        "tag": "SECADO",
+        "t": "Conserva la forma",
+        "d": "Si la etiqueta indica secado horizontal, extiende la prenda sin colgarla."
+      },
+      {
+        "tag": "GUARDADO",
+        "t": "Espera a que se seque",
+        "d": "Guarda la ropa completamente seca y dobla las prendas de punto pesado."
+      }
+    ]
+  },
+  "bento": {
+    "titulo": "Pequeños arreglos que puedes intentar",
+    "items": [
+      {
+        "t": "Botón suelto",
+        "d": "Refuerza las puntadas antes de perderlo."
+      },
+      {
+        "t": "Costura abierta",
+        "d": "Une los bordes siguiendo la línea de la costura original."
+      },
+      {
+        "t": "Agujero pequeño",
+        "d": "Prueba un zurcido con hilo de grosor similar al tejido."
+      },
+      {
+        "t": "Rodilla desgastada",
+        "d": "Cose un parche que cubra también el tejido sano alrededor."
+      }
+    ]
+  },
+  "mito": {
+    "mito": "Donar mi ropa garantiza que alguien volverá a usarla.",
+    "realidad": "La ropa donada puede reutilizarse, reciclarse o terminar como residuo. Entrega prendas limpias y consulta qué acepta cada organización."
+  },
+  "dato": {
+    "valor": "16 kg",
+    "etiqueta": "de residuos textiles por persona",
+    "titulo": "Lo que dejamos de usar también pesa",
+    "cuerpo": "En 2022, la Unión Europea generó esa cantidad media de residuos textiles por habitante. Incluye más que prendas de vestir.",
+    "fuente": "AEMA · Circularity of the EU textiles value chain in numbers, 2025"
+  },
+  "kpis": {
+    "titulo": "Cómo leer la etiqueta de lavado",
+    "items": [
+      {
+        "v": "30 °C",
+        "l": "Temperatura máxima indicada"
+      },
+      {
+        "v": "1 raya",
+        "l": "Lavado suave"
+      },
+      {
+        "v": "2 rayas",
+        "l": "Lavado muy suave"
+      }
+    ],
+    "lectura": "El número aparece dentro de la cubeta. Las rayas inferiores indican cuánto debe reducirse la acción mecánica.",
+    "fuente": "GINETEX · Textile Care Symbols"
+  },
+  "barras": {
+    "titulo": "¿Qué textiles consumimos en la UE?",
+    "items": [
+      {
+        "l": "Ropa",
+        "v": 8
+      },
+      {
+        "l": "Textiles del hogar",
+        "v": 7
+      },
+      {
+        "l": "Calzado",
+        "v": 4
+      }
+    ],
+    "unidad": "kg por persona · UE, 2022 · cifras redondeadas",
+    "fuente": "AEMA · Circularity of the EU textiles value chain in numbers, 2025"
+  },
+  "formula": {
+    "titulo": "Calcula cuánto cuesta cada uso",
+    "a": "Precio y arreglos",
+    "b": "Número de usos",
+    "resultado": "Costo por uso"
+  },
+  "notas": {
+    "titulo": "Si ya no quieres esa prenda",
+    "items": [
+      "Intercámbiala con alguien que vaya a utilizarla.",
+      "Véndela describiendo su estado y sus posibles defectos.",
+      "Si está deteriorada, consulta las opciones locales de recogida textil."
+    ]
+  },
+  "foto": {
+    "titulo": "Un remiendo también puede verse",
+    "cuerpo": "Elige un hilo de otro color y convierte la reparación en un detalle de la prenda."
+  },
+  "cita": {
+    "texto": "La ropa más sostenible es la que ya tienes en el armario.",
+    "autor": "Aitor Saraiba · artista y creador textil · El Duende"
+  },
+  "collage": {
+    "tira": "Una camisa, otros usos",
+    "nota": "Prueba otra forma de llevarla antes de descartarla.",
+    "pie": "Abierta sobre una camiseta, anudada a la cintura o debajo de un jersey."
+  },
+  "cierre": {
+    "titulo": "¿Qué prenda vas a recuperar hoy?",
+    "cuerpo": "Saca del armario algo que dejaste de usar e identifica qué necesita para volver a ponértelo.",
+    "boton": "Guarda esta guía"
+  },
+  "resumen": {
+    "titulo": "Tu guía de moda circular",
+    "items": [
+      "Lava cuando sea necesario y sigue las instrucciones de la etiqueta.",
+      "Repara los pequeños daños antes de que se hagan mayores.",
+      "Si ya no la usas, busca quién pueda aprovecharla."
+    ],
+    "pregunta": "¿Qué arreglo lleva tiempo esperando en tu armario?"
+  },
+  "imagen": {
+    "estilo": "Editorial analog photography, soft lateral daylight, tactile cotton fibers, subtle film grain, warm unbleached canvas backgrounds, deep indigo shadows, terracotta stitching and muted forest green accents, restrained Swiss typography, authentic textile workshop atmosphere.",
+    "hero": "Vertical 4:5 overhead editorial photograph of a worn indigo denim jacket laid diagonally across an unbleached cotton worktable. A hand guides terracotta thread through an unfinished rectangular repair on the elbow. Visible fabric grain, loose thread forming a gentle loop, generous clean negative space in the upper third for typography, natural window light, no text or logos.",
+    "objeto": "A single vintage wooden sewing spool tightly wrapped in terracotta cotton thread, with a short curling loose end, realistic tactile fibers, isolated transparent background, no text, no additional objects."
+  },
+  "_topic": "Moda circular: alargar la vida de tu ropa",
+  "_model": "gpt-6.3-astra",
+  "_sources": [
+    {
+      "title": "Circularity of the EU textiles value chain in numbers | Publications | European Environment Agency (EEA)",
+      "url": "https://www.eea.europa.eu/en/analysis/publications/circularity-of-the-eu-textiles-value-chain-in-numbers?activeTab=6397c0842e5f-4545-a873-f99323d40846&trk=article-ssr-frontend-pulse_little-text-block&utm_source=openai"
+    },
+    {
+      "title": "Consumption of clothing, footwear, other textiles in the EU reaches new record high | Press releases | European Environment Agency (EEA)",
+      "url": "https://www.eea.europa.eu/en/newsroom/news/consumption-of-clothing-footwear-other-textiles-in-the-eu-reaches-new-record-high?utm_source=openai"
+    },
+    {
+      "title": "Circularity of the EU textiles value chain in numbers | Publications | European Environment Agency (EEA)",
+      "url": "https://www.eea.europa.eu/en/analysis/publications/circularity-of-the-eu-textiles-value-chain-in-numbers?trk=public_post_comment-text&utm_source=openai"
+    },
+    {
+      "title": "TABLE OF TEXTILE CARE SYMBOLS",
+      "url": "https://www.ginetex.net/userfiles/files/Textile_care_symbols_en.pdf?utm_source=openai#page=15"
+    },
+    {
+      "title": "GINETEX > Care symbols",
+      "url": "https://www.ginetex.net/GB/labelling/care-symbols.asp?utm_source=openai"
+    },
+    {
+      "title": "GINETEX > Care symbols",
+      "url": "https://www.ginetex.net/gb/labelling/care-symbols.asp?utm_source=openai"
+    },
+    {
+      "title": "Costura creativa con Aitor Saraiba - Revista El Duende",
+      "url": "https://revistaelduende.com/plan/talleres-de-costura-creativa/?utm_source=openai"
+    }
+  ]
+}

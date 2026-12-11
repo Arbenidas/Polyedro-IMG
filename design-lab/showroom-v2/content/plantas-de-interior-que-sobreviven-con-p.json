@@ -1,0 +1,236 @@
+{
+  "tema": "Plantas de interior que sobreviven con poca luz",
+  "kicker": "BOTÁNICA DE INTERIOR",
+  "paleta": {
+    "background": "#F5F2E8",
+    "ink": "#18382C",
+    "muted": "#4D6255",
+    "accent": "#A34529",
+    "accent2": "#A9BD85",
+    "panel": "#E2E8D8",
+    "porque": "El crema de una pared iluminada, los verdes del follaje en sombra y la terracota de las macetas recrean un interior con luz indirecta."
+  },
+  "fuentes": "editorial (serif display)",
+  "portada": {
+    "titulo": "Cuatro plantas que sobreviven con poca luz",
+    "palabra_clave": "sobreviven",
+    "subtitulo": "Elige según tu espacio y aprende a regarlas sin ahogar sus raíces."
+  },
+  "poster": {
+    "lineas": [
+      "Poca luz",
+      "no es",
+      "oscuridad"
+    ],
+    "tira": "Todas necesitan hacer fotosíntesis"
+  },
+  "pasos": {
+    "titulo": "¿Cuánta luz recibe tu rincón?",
+    "items": [
+      {
+        "t": "Apaga las lámparas",
+        "d": "Observa el espacio durante el día, únicamente con la luz natural disponible."
+      },
+      {
+        "t": "Prueba a leer",
+        "d": "Si puedes leer cómodamente un periódico, tienes una primera referencia de iluminación."
+      },
+      {
+        "t": "Revisa los obstáculos",
+        "d": "Busca cortinas gruesas, edificios o árboles que bloqueen la entrada de luz."
+      }
+    ]
+  },
+  "comparativa": {
+    "titulo": "¿Sombra o demasiada oscuridad?",
+    "a": "Luz indirecta",
+    "b": "Luz insuficiente",
+    "a_items": [
+      "Entra claridad natural",
+      "Puedes leer sin encender lámparas",
+      "El follaje mantiene su aspecto"
+    ],
+    "b_items": [
+      "Apenas entra claridad",
+      "Necesitas encender lámparas para leer",
+      "Los tallos pueden estirarse"
+    ]
+  },
+  "checklist": {
+    "titulo": "Antes de elegir una planta",
+    "items": [
+      {
+        "t": "Busca la ventana",
+        "d": "Identifica por dónde entra la luz que llegará a las hojas."
+      },
+      {
+        "t": "Observa durante el día",
+        "d": "Comprueba si la claridad permanece o desaparece rápidamente."
+      },
+      {
+        "t": "Comprueba el drenaje",
+        "d": "Elige una maceta con orificios para que salga el agua sobrante."
+      },
+      {
+        "t": "Piensa en el crecimiento",
+        "d": "Reserva espacio para hojas verticales, tallos colgantes o follaje extendido."
+      }
+    ]
+  },
+  "timeline": {
+    "titulo": "Qué cambia cuando hay menos luz",
+    "items": [
+      {
+        "tag": "LUZ",
+        "t": "Recibe menos energía",
+        "d": "La planta dispone de menos luz para realizar la fotosíntesis."
+      },
+      {
+        "tag": "CRECIMIENTO",
+        "t": "Crece más despacio",
+        "d": "Puede producir hojas nuevas con menor frecuencia."
+      },
+      {
+        "tag": "RIEGO",
+        "t": "Consume menos agua",
+        "d": "El sustrato tarda más en secarse. Comprueba su humedad antes de regar."
+      }
+    ]
+  },
+  "bento": {
+    "titulo": "Cuatro plantas para interiores poco luminosos",
+    "items": [
+      {
+        "t": "Sansevieria",
+        "d": "Hojas verticales para espacios estrechos. Deja secar el sustrato entre riegos."
+      },
+      {
+        "t": "Zamioculca",
+        "d": "Hojas brillantes y carnosas. Evita mantener la tierra constantemente húmeda."
+      },
+      {
+        "t": "Poto",
+        "d": "Tallos colgantes para estantes. Las variedades verdes conservan mejor su aspecto en sombra."
+      },
+      {
+        "t": "Aspidistra",
+        "d": "Hojas anchas y arqueadas. Reserva espacio lateral para que pueda extenderse."
+      }
+    ]
+  },
+  "mito": {
+    "mito": "Una planta de sombra puede vivir en un baño completamente oscuro.",
+    "realidad": "Sin luz natural necesitará iluminación artificial adecuada. La humedad del baño no sustituye la energía que recibe de la luz."
+  },
+  "dato": {
+    "valor": "12–14 h",
+    "etiqueta": "de luz total al día",
+    "titulo": "Si necesitas una lámpara de cultivo",
+    "cuerpo": "Para plantas de follaje, suma las horas de luz natural y artificial. Utiliza un temporizador para completar el periodo recomendado.",
+    "fuente": "University of Minnesota Extension · 2026"
+  },
+  "kpis": {
+    "titulo": "Tres señales de que falta luz",
+    "items": [
+      {
+        "v": "Tallos",
+        "l": "Largos y delgados"
+      },
+      {
+        "v": "Hojas",
+        "l": "Cada vez más pálidas"
+      },
+      {
+        "v": "Brotes",
+        "l": "Más separados entre sí"
+      }
+    ],
+    "lectura": "Si aparecen varias señales, prueba un lugar con más luz indirecta y observa cómo crecen las hojas nuevas.",
+    "fuente": "University of Minnesota Extension · 2026"
+  },
+  "barras": {
+    "titulo": "Dónde empieza cada nivel de luz",
+    "items": [
+      {
+        "l": "Luz baja",
+        "v": 50
+      },
+      {
+        "l": "Luz media",
+        "v": 250
+      },
+      {
+        "l": "Luz alta",
+        "v": 1000
+      }
+    ],
+    "unidad": "foot-candles (fc) · umbrales orientativos de iluminancia",
+    "fuente": "University of Minnesota Extension · Lighting for indoor plants and starting seeds, 2026"
+  },
+  "formula": {
+    "titulo": "La combinación que debes evitar",
+    "a": "Poca luz",
+    "b": "Riego excesivo",
+    "resultado": "Mayor riesgo de raíces podridas"
+  },
+  "notas": {
+    "titulo": "Riega según la tierra, no el calendario",
+    "items": [
+      "Comprueba la humedad antes de añadir agua.",
+      "Si sigue húmeda, espera antes de volver a regar.",
+      "Vacía el agua acumulada en el plato."
+    ]
+  },
+  "foto": {
+    "titulo": "El poto te avisa con sus hojas",
+    "cuerpo": "Si pierde sus manchas claras y produce hojas verdes, puede necesitar más luz indirecta."
+  },
+  "cita": {
+    "texto": "Con menos luz, las plantas crecen más lentamente y utilizan menos agua.",
+    "autor": "Julie Weisenhorn y Natalie Hoidal · Educadoras de horticultura, Universidad de Minnesota · Traducción del original"
+  },
+  "collage": {
+    "tira": "Una hoja, una pista",
+    "nota": "Compara las hojas nuevas con las anteriores.",
+    "pie": "Observa los cambios de color, tamaño y separación antes de modificar tus cuidados."
+  },
+  "cierre": {
+    "titulo": "Empieza por el rincón, no por la planta",
+    "cuerpo": "Observa la luz disponible, elige una especie compatible y ajusta el riego según la humedad del sustrato.",
+    "boton": "Guardar esta guía"
+  },
+  "resumen": {
+    "titulo": "Tu guía rápida para interiores con sombra",
+    "items": [
+      "Elige sansevieria, zamioculca, poto o aspidistra si recibes poca luz natural.",
+      "Comprueba la humedad del sustrato antes de volver a regar.",
+      "Si falta claridad, acerca la planta a una ventana o utiliza iluminación de cultivo."
+    ],
+    "pregunta": "¿Qué rincón de tu casa quieres llenar de verde?"
+  },
+  "imagen": {
+    "estilo": "Editorial botanical photography, soft indirect window light, matte terracotta, tactile limewashed walls, subtle analog grain, deep forest greens, muted sage shadows and warm ivory highlights, natural restrained color grading.",
+    "hero": "Vertical 4:5 editorial photograph of a mature cast iron plant in a weathered terracotta pot beside a narrow apartment hallway doorway. Reflected daylight travels across the floor from an unseen adjoining room, revealing the veins of its arching leaves. A folded newspaper rests on a low wooden stool. Generous warm ivory negative space above, realistic domestic scale, no direct sunlight, no text.",
+    "objeto": "A single glossy deep-green Zamioculcas zamiifolia compound leaf with its thick curved stalk and alternating oval leaflets, botanically accurate, softly illuminated, clean isolated silhouette on transparent background."
+  },
+  "_topic": "Plantas de interior que sobreviven con poca luz",
+  "_model": "gpt-6.3-astra",
+  "_sources": [
+    {
+      "title": "Lighting for indoor plants and starting seeds | UMN Extension",
+      "url": "https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/lighting-for-indoor-plants"
+    },
+    {
+      "title": "Lighting for indoor plants and starting seeds | UMN Extension",
+      "url": "https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/lighting-for-indoor-plants?utm_source=openai"
+    },
+    {
+      "title": "Low Light Houseplants",
+      "url": "https://extension.psu.edu/low-light-houseplants?utm_source=openai"
+    },
+    {
+      "title": "Pothos as a Houseplant",
+      "url": "https://extension.psu.edu/pothos-as-a-houseplant?utm_source=openai"
+    }
+  ]
+}

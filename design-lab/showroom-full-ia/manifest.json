@@ -1,0 +1,266 @@
+{
+  "cafe-de-especialidad-en-casa-como-prepar": {
+    "skin": "editorial",
+    "style": "EDITORIAL MAGAZINE: warm off-white textured paper #F7F1E6 with fine print grain; headlines in a high-contrast editorial serif (like Fraunces SemiBold) in ink #291C17, the KEY WORD set in italic serif in accent #A54425; body in a clean humanist sans in #6B5549; small monospaced uppercase kicker with a tiny accent square; a large soft circle in #D5A05C sitting behind the photographic cutout object; realistic studio object photography with soft contact shadow. Series footer: \"@polyedro\" left and folio right in small monospaced caps.\n\nDESIGN RULES (non-negotiable): one dominant entry point per slide (the biggest, highest-contrast element); headline at least 3x the body size; max 3 text levels and 2 type families; 12-column grid with generous side margins; at least 35% calm negative space; 60-30-10 color (60% background, 30% ink/structure, 10% ONE accent used only on the key word, number or CTA); WCAG contrast >= 4.5:1 for all text; the background is never flat — it carries a subtle structure (paper grain, dot grid, halftone fade, soft organic shapes entering from a corner); a fixed series header and footer on every slide, BOTH placed inside the safe zone (the header's top edge at ~17% of the image height, the footer's baseline at ~83%; nothing at all in the outer 15% top and bottom bands except background texture), never touching the canvas edge; at most 3 decorative accents and never on top of text; the visual complements the headline as a fresh physical metaphor, never a literal repeat. CANVAS: the image is 2:3 but will be TRIMMED to 4:5 — the top 9% and bottom 9% bands are cut away and lost, so they must contain ONLY background texture: no logo, header, label, icon, footer, folio or object may enter them; start the header at 12% and end the footer at 88% of the height. Even, clean lighting: no dark smudges, smoke, burnt edges or vignettes. Zero generic AI aesthetics: no dark neon, no glassmorphism, no glowing brains, no robots, no holograms. It must look designed by a top human editorial studio, printed and tactile.\nTopic palette (derive every color from it): background #F7F1E6, ink #291C17, muted #6B5549, accent #A54425, accent 2 #D5A05C, surface #EDE1CF. Image mood: Editorial still-life photography, soft directional morning light, tactile paper fibers, matte ceramic, subtle analog grain, ivory highlights, roasted brown shadows, copper accents and translucent amber reflections.",
+    "tema": "Café de especialidad en casa: cómo preparar un buen filtrado",
+    "kicker": "CAFÉ DE ESPECIALIDAD",
+    "slides": [
+      {
+        "id": "cover",
+        "label": "Portada",
+        "prompt": "COVER slide (hook). Top: kicker \"CAFÉ DE ESPECIALIDAD\". Huge headline \"Cómo preparar un buen café filtrado en casa\" with the key word \"filtrado\" treated as the second voice. Short subtitle \"Una receta paso a paso para controlar la molienda, el agua y el sabor.\". Hero visual: A single ivory porcelain pour-over coffee dripper with pronounced spiral interior ribs, circular base and small curved handle, three-quarter overhead view, isolated on a transparent background., large, lower right, partially overlapping the background shape, with soft realistic shadow. Lots of air around the headline.",
+        "img": "img/cafe-de-especialidad-en-casa-como-prepar-cover.jpg"
+      },
+      {
+        "id": "steps",
+        "label": "3 pasos",
+        "prompt": "STEPS slide. Kicker \"Paso a paso\". Headline \"¿Cómo funciona un filtrado?\". Three numbered rows separated by thin rules, each with a giant outlined numeral (1, 2, 3) and a bold short title: 1 \"El agua moja el café\", 2 \"El agua extrae sabor\", 3 \"El papel retiene los sólidos\"; under each title one short line in small body text: \"El café molido se hidrata y libera parte del gas atrapado.\", \"Al atravesar la molienda, disuelve compuestos que aportan sabor a la bebida.\", \"La bebida atraviesa el filtro y cae en la jarra.\". No photo needed; maybe one tiny accent doodle.",
+        "img": "img/cafe-de-especialidad-en-casa-como-prepar-steps.jpg"
+      },
+      {
+        "id": "compare",
+        "label": "A vs B",
+        "prompt": "COMPARISON slide. Kicker \"Comparativa\". Headline \"¿Qué te dice la molienda?\". Two side-by-side cards: left card titled \"Demasiado fina\" and three short lines \"El agua pasa lentamente.\", \"Puede aparecer amargor excesivo.\", \"Prueba una molienda más gruesa.\"; right card titled \"Demasiado gruesa\" and three short lines \"El agua pasa rápidamente.\", \"Puede quedar una acidez desagradable.\", \"Prueba una molienda más fina.\". A small round \"vs\" badge between the cards. Both options may be valid: mark each card with a neutral big letter \"A\" and \"B\" (or a small icon of the concept), NOT with a cross and a check, and give the right card the accent highlight.",
+        "img": "img/cafe-de-especialidad-en-casa-como-prepar-compare.jpg"
+      },
+      {
+        "id": "stat",
+        "label": "Cifra",
+        "prompt": "DATA slide on an inverted (dark) background for rhythm. Small label \"Agua para la preinfusión\". MONUMENTAL number \"50 g\" in the accent color filling the width, as the single entry point. Thin divider. Headline \"Primero, moja todo el café\". One short body line \"Inicia el cronómetro, vierte en espiral y espera hasta el segundo 40 antes de continuar. Esta etapa permite liberar gases.\". Tiny source line \"Fuente · Blue Bottle Coffee · Pour Over Guide\".",
+        "img": "img/cafe-de-especialidad-en-casa-como-prepar-stat.jpg"
+      },
+      {
+        "id": "myth",
+        "label": "Mito vs realidad",
+        "prompt": "MYTH vs REALITY slide. Top half on the light background: small label \"✕ Mito\" and the myth \"«Cuanto más fino muela el café, mejor será el filtrado.»\" large, in grey, struck through with a thick accent line. Bottom half is a dark block bleeding to the edges; a rotated rubber-stamp label \"✓ Realidad\" sits on the seam; inside the dark block the reality in large light type: \"Una molienda excesivamente fina puede frenar el flujo y generar sabores desagradables. Empieza con una molienda media.\".",
+        "img": "img/cafe-de-especialidad-en-casa-como-prepar-myth.jpg"
+      },
+      {
+        "id": "cta",
+        "label": "Cierre",
+        "prompt": "CLOSING slide. Centered: A single ivory porcelain pour-over coffee dripper with pronounced spiral interior ribs, circular base and small curved handle, three-quarter overhead view, isolated on a transparent background. small and elegant at the top on its background shape. Headline centered \"Repite la receta. Ajusta una cosa.\". One line \"Anota la molienda, el tiempo y el sabor. En la siguiente taza, cambia solo una variable.\". A pill button in the accent color with a bookmark icon and the text \"Guarda la receta\".",
+        "img": "img/cafe-de-especialidad-en-casa-como-prepar-cta.jpg"
+      }
+    ]
+  },
+  "el-metodo-pomodoro-y-la-gestion-de-la-at": {
+    "skin": "bold",
+    "style": "BOLD LOWERCASE: alternate background between cream #FAF6ED and near-black charcoal; giant all-lowercase grotesque headline (like Inter Tight Bold) with very tight leading and negative tracking, ONE word in #B83227 and the final period in #B83227; a small italic serif kicker in #B83227 followed by three dots (middle one accent); a thick rounded ribbon/swoosh of #B83227 running BEHIND the photographic cutout object and off the right edge; two four-point sparkle stars in #B83227 in empty corners; avatar header \"Polyedro Studio\" with a circular logo. Footer folio \"01 / 06\" with the number in accent.\n\nDESIGN RULES (non-negotiable): one dominant entry point per slide (the biggest, highest-contrast element); headline at least 3x the body size; max 3 text levels and 2 type families; 12-column grid with generous side margins; at least 35% calm negative space; 60-30-10 color (60% background, 30% ink/structure, 10% ONE accent used only on the key word, number or CTA); WCAG contrast >= 4.5:1 for all text; the background is never flat — it carries a subtle structure (paper grain, dot grid, halftone fade, soft organic shapes entering from a corner); a fixed series header and footer on every slide, BOTH placed inside the safe zone (the header's top edge at ~17% of the image height, the footer's baseline at ~83%; nothing at all in the outer 15% top and bottom bands except background texture), never touching the canvas edge; at most 3 decorative accents and never on top of text; the visual complements the headline as a fresh physical metaphor, never a literal repeat. CANVAS: the image is 2:3 but will be TRIMMED to 4:5 — the top 9% and bottom 9% bands are cut away and lost, so they must contain ONLY background texture: no logo, header, label, icon, footer, folio or object may enter them; start the header at 12% and end the footer at 88% of the height. Even, clean lighting: no dark smudges, smoke, burnt edges or vignettes. Zero generic AI aesthetics: no dark neon, no glassmorphism, no glowing brains, no robots, no holograms. It must look designed by a top human editorial studio, printed and tactile.\nTopic palette (derive every color from it): background #FAF6ED, ink #20231F, muted #50584F, accent #B83227, accent 2 #356044, surface #E9E5D9. Image mood: Editorial still-life photography, Swiss instructional design, soft directional morning light, tactile uncoated paper, subtle film grain, warm ivory background, graphite shadows, deep tomato red and muted botanical green accents.",
+    "tema": "El método Pomodoro y la gestión de la atención",
+    "kicker": "GESTIÓN DE LA ATENCIÓN",
+    "slides": [
+      {
+        "id": "cover",
+        "label": "Portada",
+        "prompt": "COVER slide (hook). Top: kicker \"GESTIÓN DE LA ATENCIÓN\". Huge headline \"Cómo proteger tu atención con el método Pomodoro\" with the key word \"atención\" treated as the second voice. Short subtitle \"Una tarea definida, un temporizador y un plan para volver cuando te distraigas.\". Hero visual: A single vintage mechanical tomato-shaped kitchen timer with a deep red enamel body, dark green leaf-shaped winding knob, precise ivory minute markings and a black indicator arrow, three-quarter view, isolated on transparent background., large, lower right, partially overlapping the background shape, with soft realistic shadow. Lots of air around the headline.",
+        "img": "img/el-metodo-pomodoro-y-la-gestion-de-la-at-cover.jpg"
+      },
+      {
+        "id": "steps",
+        "label": "3 pasos",
+        "prompt": "STEPS slide. Kicker \"Paso a paso\". Headline \"Tu primer Pomodoro\". Three numbered rows separated by thin rules, each with a giant outlined numeral (1, 2, 3) and a bold short title: 1 \"Define la tarea\", 2 \"Programa 25 minutos\", 3 \"Descansa 5 minutos\"; under each title one short line in small body text: \"Escribe qué vas a hacer y cómo reconocerás el avance.\", \"Trabaja en esa tarea hasta que suene el temporizador.\", \"Aparta el trabajo, levántate y decide después cómo continuar.\". No photo needed; maybe one tiny accent doodle.",
+        "img": "img/el-metodo-pomodoro-y-la-gestion-de-la-at-steps.jpg"
+      },
+      {
+        "id": "compare",
+        "label": "A vs B",
+        "prompt": "COMPARISON slide. Kicker \"Comparativa\". Headline \"¿Quién decide cuándo parar?\". Two side-by-side cards: left card titled \"Pausa programada\" and three short lines \"Defines el descanso antes de empezar.\", \"El temporizador indica cuándo parar.\", \"Pruébala si sueles olvidar los descansos.\"; right card titled \"Pausa libre\" and three short lines \"Decides cuándo necesitas descansar.\", \"Observas tu cansancio y concentración.\", \"Pruébala si necesitas mayor flexibilidad.\". A small round \"vs\" badge between the cards. Both options may be valid: mark each card with a neutral big letter \"A\" and \"B\" (or a small icon of the concept), NOT with a cross and a check, and give the right card the accent highlight.",
+        "img": "img/el-metodo-pomodoro-y-la-gestion-de-la-at-compare.jpg"
+      },
+      {
+        "id": "stat",
+        "label": "Cifra",
+        "prompt": "DATA slide on an inverted (dark) background for rhythm. Small label \"estudiantes universitarios participaron en el estudio\". MONUMENTAL number \"87\" in the accent color filling the width, as the single entry point. Thin divider. Headline \"¿Qué cambia al programar las pausas?\". One short body line \"En una jornada de estudio, quienes siguieron pausas programadas declararon menos fatiga y distracción que quienes decidieron cuándo descansar.\". Tiny source line \"Fuente · Biwer et al. (2023) · doi:10.1111/bjep.12593\".",
+        "img": "img/el-metodo-pomodoro-y-la-gestion-de-la-at-stat.jpg"
+      },
+      {
+        "id": "myth",
+        "label": "Mito vs realidad",
+        "prompt": "MYTH vs REALITY slide. Top half on the light background: small label \"✕ Mito\" and the myth \"«El cerebro solo puede concentrarse durante 25 minutos.»\" large, in grey, struck through with a thick accent line. Bottom half is a dark block bleeding to the edges; a rotated rubber-stamp label \"✓ Realidad\" sits on the seam; inside the dark block the reality in large light type: \"Los 25 minutos son una pauta del método, no un límite biológico universal de la atención.\".",
+        "img": "img/el-metodo-pomodoro-y-la-gestion-de-la-at-myth.jpg"
+      },
+      {
+        "id": "cta",
+        "label": "Cierre",
+        "prompt": "CLOSING slide. Centered: A single vintage mechanical tomato-shaped kitchen timer with a deep red enamel body, dark green leaf-shaped winding knob, precise ivory minute markings and a black indicator arrow, three-quarter view, isolated on transparent background. small and elegant at the top on its background shape. Headline centered \"Prueba un bloque con tu próxima tarea\". One line \"Escribe el resultado que buscas, prepara el temporizador y deja un espacio para tus distracciones.\". A pill button in the accent color with a bookmark icon and the text \"Guardar la guía\".",
+        "img": "img/el-metodo-pomodoro-y-la-gestion-de-la-at-cta.jpg"
+      }
+    ]
+  },
+  "dormir-mejor-la-ciencia-de-los-ritmos-ci": {
+    "skin": "soft",
+    "style": "SOFT TECH: very light warm-grey background with a faint dot grid and two big translucent leaf/petal shapes in a pale tint of #FFB85C entering from one corner (cut by the edge); centered brand header \"Polyedro\" with a small hexagon logo, a thin vertical divider and a two-line tagline \"Ideas claras. / Diseño con intención.\"; TWO-VOICE headline: heavy geometric sans (like Plus Jakarta Sans ExtraBold) in near-black, with ONE word set in a thin elegant high-contrast display serif (like Italiana) in #FFB85C; white rounded cards with soft long shadow; hand-brushed check and cross marks for comparisons. Footer: \"@polyedro.studio\" in italic sans left and a small rounded square arrow button right.\n\nDESIGN RULES (non-negotiable): one dominant entry point per slide (the biggest, highest-contrast element); headline at least 3x the body size; max 3 text levels and 2 type families; 12-column grid with generous side margins; at least 35% calm negative space; 60-30-10 color (60% background, 30% ink/structure, 10% ONE accent used only on the key word, number or CTA); WCAG contrast >= 4.5:1 for all text; the background is never flat — it carries a subtle structure (paper grain, dot grid, halftone fade, soft organic shapes entering from a corner); a fixed series header and footer on every slide, BOTH placed inside the safe zone (the header's top edge at ~17% of the image height, the footer's baseline at ~83%; nothing at all in the outer 15% top and bottom bands except background texture), never touching the canvas edge; at most 3 decorative accents and never on top of text; the visual complements the headline as a fresh physical metaphor, never a literal repeat. CANVAS: the image is 2:3 but will be TRIMMED to 4:5 — the top 9% and bottom 9% bands are cut away and lost, so they must contain ONLY background texture: no logo, header, label, icon, footer, folio or object may enter them; start the header at 12% and end the footer at 88% of the height. LIGHTING: the background is evenly lit and the SAME light tone from edge to edge and corner to corner — absolutely no dark corners, vignette, smoke, fog, burnt or shadowed edges. Zero generic AI aesthetics: no dark neon, no glassmorphism, no glowing brains, no robots, no holograms. It must look designed by a top human editorial studio, printed and tactile.\nTopic palette (derive every color from it): background #101B32, ink #FFF8E8, muted #BCC9DF, accent #FFB85C, accent 2 #8EDAD2, surface #1D2E49. Image mood: Editorial analog photography, directional dawn light, fine film grain, tactile linen, deep midnight navy shadows, warm ivory highlights, amber sunlight and subtle seafoam reflections, understated Swiss editorial composition.",
+    "tema": "Dormir mejor: la ciencia de los ritmos circadianos",
+    "kicker": "CIENCIA DEL SUEÑO",
+    "slides": [
+      {
+        "id": "cover",
+        "label": "Portada",
+        "prompt": "COVER slide (hook). Top: kicker \"CIENCIA DEL SUEÑO\". Huge headline \"Dormir mejor empieza cuando te despiertas\" with the key word \"despiertas\" treated as the second voice. Short subtitle \"Cómo ajustar tu reloj biológico con luz, horarios y hábitos cotidianos.\". Hero visual: A single vintage navy-blue mechanical bedside alarm clock with an ivory dial, amber hands and brushed metal twin bells, isolated on transparent background., large, lower right, partially overlapping the background shape, with soft realistic shadow. Lots of air around the headline.",
+        "img": "img/dormir-mejor-la-ciencia-de-los-ritmos-ci-cover.jpg"
+      },
+      {
+        "id": "steps",
+        "label": "3 pasos",
+        "prompt": "STEPS slide. Kicker \"Paso a paso\". Headline \"Así funciona tu reloj interno\". Three numbered rows separated by thin rules, each with a giant outlined numeral (1, 2, 3) and a bold short title: 1 \"Tus ojos detectan la luz\", 2 \"El cerebro ajusta el reloj\", 3 \"El cuerpo prepara el descanso\"; under each title one short line in small body text: \"La retina envía información sobre la iluminación ambiental al cerebro.\", \"El reloj central sincroniza funciones corporales con el ciclo de luz y oscuridad.\", \"Al oscurecer, aumenta la melatonina, una hormona que favorece el sueño.\". No photo needed; maybe one tiny accent doodle.",
+        "img": "img/dormir-mejor-la-ciencia-de-los-ritmos-ci-steps.jpg"
+      },
+      {
+        "id": "compare",
+        "label": "A vs B",
+        "prompt": "COMPARISON slide. Kicker \"Comparativa\". Headline \"La luz importa según la hora\". Two side-by-side cards: left card titled \"Por la mañana\" and three short lines \"Abre las cortinas al levantarte.\", \"Busca luz natural al aire libre.\", \"Aprovecha el día para moverte.\"; right card titled \"Por la noche\" and three short lines \"Reduce la intensidad de las luces.\", \"Aparta las pantallas antes de acostarte.\", \"Mantén el dormitorio oscuro al dormir.\". A small round \"vs\" badge between the cards. Both options may be valid: mark each card with a neutral big letter \"A\" and \"B\" (or a small icon of the concept), NOT with a cross and a check, and give the right card the accent highlight.",
+        "img": "img/dormir-mejor-la-ciencia-de-los-ritmos-ci-compare.jpg"
+      },
+      {
+        "id": "stat",
+        "label": "Cifra",
+        "prompt": "DATA slide on an inverted (dark) background for rhythm. Small label \"Duración de un ciclo circadiano\". MONUMENTAL number \"≈24 h\" in the accent color filling the width, as the single entry point. Thin divider. Headline \"Tu cuerpo también mide el tiempo\". One short body line \"Los relojes internos coordinan el sueño, la temperatura corporal y otras funciones siguiendo un ritmo cercano a un día.\". Tiny source line \"Fuente · NHLBI · Cómo funciona el sueño\".",
+        "img": "img/dormir-mejor-la-ciencia-de-los-ritmos-ci-stat.jpg"
+      },
+      {
+        "id": "myth",
+        "label": "Mito vs realidad",
+        "prompt": "MYTH vs REALITY slide. Top half on the light background: small label \"✕ Mito\" and the myth \"«Si estoy agotado, debería dormirme inmediatamente.»\" large, in grey, struck through with a thick accent line. Bottom half is a dark block bleeding to the edges; a rotated rubber-stamp label \"✓ Realidad\" sits on the seam; inside the dark block the reality in large light type: \"El cansancio aumenta la necesidad de dormir, pero tu reloj circadiano todavía puede favorecer la vigilia.\".",
+        "img": "img/dormir-mejor-la-ciencia-de-los-ritmos-ci-myth.jpg"
+      },
+      {
+        "id": "cta",
+        "label": "Cierre",
+        "prompt": "CLOSING slide. Centered: A single vintage navy-blue mechanical bedside alarm clock with an ivory dial, amber hands and brushed metal twin bells, isolated on transparent background. small and elegant at the top on its background shape. Headline centered \"Empieza mañana al abrir las cortinas\". One line \"Elige un horario de despertar sostenible. Si los problemas de sueño persisten, consulta a un profesional.\". A pill button in the accent color with a bookmark icon and the text \"Guarda esta guía\".",
+        "img": "img/dormir-mejor-la-ciencia-de-los-ritmos-ci-cta.jpg"
+      }
+    ]
+  },
+  "huerto-urbano-en-un-balcon-pequeno": {
+    "skin": "swiss",
+    "style": "SWISS PRINCIPLE: crisp bone-white background with almost no texture; header with \"Polyedro\" in a serif wordmark left, a full-width thin black rule, and a widely letter-spaced label right with a short thick accent segment under it; widely letter-spaced uppercase kicker (tracking 0.3em) with its last word in #A34226; monumental CONDENSED uppercase grotesque headline (like Oswald SemiBold) in black, ONE word in #A34226; thin rules, annotation callout lines with small dots and numbered labels; a single clean object photo with a soft contact shadow and huge white space. Footer: thin full-width rule, \"@POLYEDRO\" left, folio right with the number in accent.\n\nDESIGN RULES (non-negotiable): one dominant entry point per slide (the biggest, highest-contrast element); headline at least 3x the body size; max 3 text levels and 2 type families; 12-column grid with generous side margins; at least 35% calm negative space; 60-30-10 color (60% background, 30% ink/structure, 10% ONE accent used only on the key word, number or CTA); WCAG contrast >= 4.5:1 for all text; the background is never flat — it carries a subtle structure (paper grain, dot grid, halftone fade, soft organic shapes entering from a corner); a fixed series header and footer on every slide, BOTH placed inside the safe zone (the header's top edge at ~17% of the image height, the footer's baseline at ~83%; nothing at all in the outer 15% top and bottom bands except background texture), never touching the canvas edge; at most 3 decorative accents and never on top of text; the visual complements the headline as a fresh physical metaphor, never a literal repeat. CANVAS: the image is 2:3 but will be TRIMMED to 4:5 — the top 9% and bottom 9% bands are cut away and lost, so they must contain ONLY background texture: no logo, header, label, icon, footer, folio or object may enter them; start the header at 12% and end the footer at 88% of the height. LIGHTING: the background is evenly lit and the SAME light tone from edge to edge and corner to corner — absolutely no dark corners, vignette, smoke, fog, burnt or shadowed edges. Zero generic AI aesthetics: no dark neon, no glassmorphism, no glowing brains, no robots, no holograms. It must look designed by a top human editorial studio, printed and tactile.\nTopic palette (derive every color from it): background #FAF6EC, ink #183B29, muted #505E4D, accent #A34226, accent 2 #D5AB48, surface #E3EAD9. Photography mood — applies ONLY to the photographic object itself, never to the slide background or lighting of the page: Editorial documentary photography, natural side lighting, crisp railing texture, tactile terracotta, granular soil and detailed leaf veins. Warm ivory highlights, deep botanical greens, burnt clay accents, subtle analog grain and restrained golden sunlight.",
+    "tema": "Huerto urbano en un balcón pequeño",
+    "kicker": "HUERTO EN CASA",
+    "slides": [
+      {
+        "id": "cover",
+        "label": "Portada",
+        "prompt": "COVER slide (hook). Top: kicker \"HUERTO EN CASA\". Huge headline \"Cómo cultivar un huerto en un balcón pequeño\" with the key word \"huerto\" treated as the second voice. Short subtitle \"Elige qué plantar según el sol disponible y aprovecha el espacio sin bloquear el paso.\". Hero visual: One elongated terracotta balcony planter filled with young green loose-leaf lettuce, slightly weathered rim, visible dark potting mix, natural root-level detail, three-quarter frontal view, photorealistic editorial product cutout, transparent background, no additional objects., large, lower right, partially overlapping the background shape, with soft realistic shadow. Lots of air around the headline.",
+        "img": "img/huerto-urbano-en-un-balcon-pequeno-cover.jpg"
+      },
+      {
+        "id": "steps",
+        "label": "3 pasos",
+        "prompt": "STEPS slide. Kicker \"Paso a paso\". Headline \"Haz un mapa de tu balcón\". Three numbered rows separated by thin rules, each with a giant outlined numeral (1, 2, 3) and a bold short title: 1 \"Observa la luz\", 2 \"Localiza el viento\", 3 \"Dibuja el espacio útil\"; under each title one short line in small body text: \"Anota cuándo llega y cuándo desaparece el sol directo en cada rincón.\", \"Identifica las zonas expuestas y reserva las protegidas para plantas delicadas.\", \"Marca puertas, desagües y zonas de paso antes de colocar las macetas.\". No photo needed; maybe one tiny accent doodle.",
+        "img": "img/huerto-urbano-en-un-balcon-pequeno-steps.jpg"
+      },
+      {
+        "id": "compare",
+        "label": "A vs B",
+        "prompt": "COMPARISON slide. Kicker \"Comparativa\". Headline \"Qué plantar según el sol directo\". Two side-by-side cards: left card titled \"3–5 horas diarias\" and three short lines \"Lechuga\", \"Espinaca\", \"Hortalizas de hoja asiáticas\"; right card titled \"6–8 horas diarias\" and three short lines \"Tomate\", \"Pimiento\", \"Berenjena\". A small round \"vs\" badge between the cards. Both options may be valid: mark each card with a neutral big letter \"A\" and \"B\" (or a small icon of the concept), NOT with a cross and a check, and give the right card the accent highlight.",
+        "img": "img/huerto-urbano-en-un-balcon-pequeno-compare.jpg"
+      },
+      {
+        "id": "stat",
+        "label": "Cifra",
+        "prompt": "DATA slide on an inverted (dark) background for rhythm. Small label \"Tiempo orientativo de germinación de la lechuga\". MONUMENTAL number \"6–10 días\" in the accent color filling the width, as the single entry point. Thin divider. Headline \"¿Cuándo aparecerán los primeros brotes?\". One short body line \"La temperatura del sustrato influye en la germinación. El frío o el calor excesivos pueden retrasar la aparición de las primeras hojas.\". Tiny source line \"Fuente · Universidad de Maryland · Growing Vegetables in Containers and Salad Tables\".",
+        "img": "img/huerto-urbano-en-un-balcon-pequeno-stat.jpg"
+      },
+      {
+        "id": "myth",
+        "label": "Mito vs realidad",
+        "prompt": "MYTH vs REALITY slide. Top half on the light background: small label \"✕ Mito\" and the myth \"«Hay que regar todas las macetas cada mañana.»\" large, in grey, struck through with a thick accent line. Bottom half is a dark block bleeding to the edges; a rotated rubber-stamp label \"✓ Realidad\" sits on the seam; inside the dark block the reality in large light type: \"Comprueba la humedad bajo la superficie. El viento, el calor y el tamaño de la maceta cambian las necesidades de agua.\".",
+        "img": "img/huerto-urbano-en-un-balcon-pequeno-myth.jpg"
+      },
+      {
+        "id": "cta",
+        "label": "Cierre",
+        "prompt": "CLOSING slide. Centered: One elongated terracotta balcony planter filled with young green loose-leaf lettuce, slightly weathered rim, visible dark potting mix, natural root-level detail, three-quarter frontal view, photorealistic editorial product cutout, transparent background, no additional objects. small and elegant at the top on its background shape. Headline centered \"Hoy puedes empezar sin comprar nada\". One line \"Observa dónde cae el sol, anota las horas y decide qué cultivo encaja en tu balcón.\". A pill button in the accent color with a bookmark icon and the text \"Guarda la guía\".",
+        "img": "img/huerto-urbano-en-un-balcon-pequeno-cta.jpg"
+      }
+    ]
+  },
+  "moda-circular-alargar-la-vida-de-tu-ropa": {
+    "skin": "poster",
+    "style": "FLAT POSTER: full-bleed flat saturated #AD422B background with heavy paper fibre grain and a halftone dot pattern fading in from the bottom-right corner; ultra-black heavy display uppercase headline (like Archivo Black) in near-black with ONE word in white; section label in heavy white uppercase; line diagrams drawn in thin black strokes; top bar with a small logo mark left, \"@polyedro_studio\" centered and a slash mark right; footer with heart, comment and share outline icons left and \"Guárdalo para después\" with a bookmark icon right.\n\nDESIGN RULES (non-negotiable): one dominant entry point per slide (the biggest, highest-contrast element); headline at least 3x the body size; max 3 text levels and 2 type families; 12-column grid with generous side margins; at least 35% calm negative space; 60-30-10 color (60% background, 30% ink/structure, 10% ONE accent used only on the key word, number or CTA); WCAG contrast >= 4.5:1 for all text; the background is never flat — it carries a subtle structure (paper grain, dot grid, halftone fade, soft organic shapes entering from a corner); a fixed series header and footer on every slide, BOTH placed inside the safe zone (the header's top edge at ~17% of the image height, the footer's baseline at ~83%; nothing at all in the outer 15% top and bottom bands except background texture), never touching the canvas edge; at most 3 decorative accents and never on top of text; the visual complements the headline as a fresh physical metaphor, never a literal repeat. CANVAS: the image is 2:3 but will be TRIMMED to 4:5 — the top 9% and bottom 9% bands are cut away and lost, so they must contain ONLY background texture: no logo, header, label, icon, footer, folio or object may enter them; start the header at 12% and end the footer at 88% of the height. Even, clean lighting: no dark smudges, smoke, burnt edges or vignettes. Zero generic AI aesthetics: no dark neon, no glassmorphism, no glowing brains, no robots, no holograms. It must look designed by a top human editorial studio, printed and tactile.\nTopic palette (derive every color from it): background #F7F2E8, ink #172E3B, muted #505E5D, accent #AD422B, accent 2 #426B52, surface #E5E1D5. Image mood: Editorial analog photography, soft lateral daylight, tactile cotton fibers, subtle film grain, warm unbleached canvas backgrounds, deep indigo shadows, terracotta stitching and muted forest green accents, restrained Swiss typography, authentic textile workshop atmosphere.",
+    "tema": "Moda circular: alargar la vida de tu ropa",
+    "kicker": "MODA CIRCULAR",
+    "slides": [
+      {
+        "id": "cover",
+        "label": "Portada",
+        "prompt": "COVER slide (hook). Top: kicker \"MODA CIRCULAR\". Huge headline \"Cómo hacer que tu ropa dure más\" with the key word \"dure\" treated as the second voice. Short subtitle \"Una guía para lavar, cuidar, reparar y volver a usar lo que tienes.\". Hero visual: A single vintage wooden sewing spool tightly wrapped in terracotta cotton thread, with a short curling loose end, realistic tactile fibers, isolated transparent background, no text, no additional objects., large, lower right, partially overlapping the background shape, with soft realistic shadow. Lots of air around the headline.",
+        "img": "img/moda-circular-alargar-la-vida-de-tu-ropa-cover.jpg"
+      },
+      {
+        "id": "steps",
+        "label": "3 pasos",
+        "prompt": "STEPS slide. Kicker \"Paso a paso\". Headline \"Antes de comprar otra prenda\". Three numbered rows separated by thin rules, each with a giant outlined numeral (1, 2, 3) and a bold short title: 1 \"Revisa lo que tienes\", 2 \"Identifica qué les falta\", 3 \"Prueba otra combinación\"; under each title one short line in small body text: \"Busca prendas olvidadas que todavía te gusten y te queden bien.\", \"Quizá solo necesitan un botón, un ajuste o una limpieza.\", \"Combina esa prenda con algo que ya uses habitualmente.\". No photo needed; maybe one tiny accent doodle.",
+        "img": "img/moda-circular-alargar-la-vida-de-tu-ropa-steps.jpg"
+      },
+      {
+        "id": "compare",
+        "label": "A vs B",
+        "prompt": "COMPARISON slide. Kicker \"Comparativa\". Headline \"Dos caminos para la misma camisa\". Two side-by-side cards: left card titled \"Modelo lineal\" and three short lines \"Comprar una camisa nueva\", \"Dejar de usarla al romperse\", \"Desecharla y comprar otra\"; right card titled \"Modelo circular\" and three short lines \"Cuidar la que tienes\", \"Reparar la costura abierta\", \"Compartirla cuando ya no la uses\". A small round \"vs\" badge between the cards. Both options may be valid: mark each card with a neutral big letter \"A\" and \"B\" (or a small icon of the concept), NOT with a cross and a check, and give the right card the accent highlight.",
+        "img": "img/moda-circular-alargar-la-vida-de-tu-ropa-compare.jpg"
+      },
+      {
+        "id": "stat",
+        "label": "Cifra",
+        "prompt": "DATA slide on an inverted (dark) background for rhythm. Small label \"de residuos textiles por persona\". MONUMENTAL number \"16 kg\" in the accent color filling the width, as the single entry point. Thin divider. Headline \"Lo que dejamos de usar también pesa\". One short body line \"En 2022, la Unión Europea generó esa cantidad media de residuos textiles por habitante. Incluye más que prendas de vestir.\". Tiny source line \"Fuente · AEMA · Circularity of the EU textiles value chain in numbers, 2025\".",
+        "img": "img/moda-circular-alargar-la-vida-de-tu-ropa-stat.jpg"
+      },
+      {
+        "id": "myth",
+        "label": "Mito vs realidad",
+        "prompt": "MYTH vs REALITY slide. Top half on the light background: small label \"✕ Mito\" and the myth \"«Donar mi ropa garantiza que alguien volverá a usarla.»\" large, in grey, struck through with a thick accent line. Bottom half is a dark block bleeding to the edges; a rotated rubber-stamp label \"✓ Realidad\" sits on the seam; inside the dark block the reality in large light type: \"La ropa donada puede reutilizarse, reciclarse o terminar como residuo. Entrega prendas limpias y consulta qué acepta cada organización.\".",
+        "img": "img/moda-circular-alargar-la-vida-de-tu-ropa-myth.jpg"
+      },
+      {
+        "id": "cta",
+        "label": "Cierre",
+        "prompt": "CLOSING slide. Centered: A single vintage wooden sewing spool tightly wrapped in terracotta cotton thread, with a short curling loose end, realistic tactile fibers, isolated transparent background, no text, no additional objects. small and elegant at the top on its background shape. Headline centered \"¿Qué prenda vas a recuperar hoy?\". One line \"Saca del armario algo que dejaste de usar e identifica qué necesita para volver a ponértelo.\". A pill button in the accent color with a bookmark icon and the text \"Guarda esta guía\".",
+        "img": "img/moda-circular-alargar-la-vida-de-tu-ropa-cta.jpg"
+      }
+    ]
+  },
+  "plantas-de-interior-que-sobreviven-con-p": {
+    "skin": "collage",
+    "style": "DESK COLLAGE: real cutting-mat background in deep #F5F2E8 green tone with a faint white measuring grid; 2–3 overhead photographic cutouts of real physical objects from the topic placed at the edges with studio shadows; headline split into torn/cut paper strips slightly rotated (-4° to +3°) in cream, #A34529 and #A9BD85 with tight bold grotesque type; one yellow sticky note with masking tape and handwritten text; small dashed selection frames and paper stars. Film grain finish. Footer: \"@polyedro\" and folio in small caps on a paper tag.\n\nDESIGN RULES (non-negotiable): one dominant entry point per slide (the biggest, highest-contrast element); headline at least 3x the body size; max 3 text levels and 2 type families; 12-column grid with generous side margins; at least 35% calm negative space; 60-30-10 color (60% background, 30% ink/structure, 10% ONE accent used only on the key word, number or CTA); WCAG contrast >= 4.5:1 for all text; the background is never flat — it carries a subtle structure (paper grain, dot grid, halftone fade, soft organic shapes entering from a corner); a fixed series header and footer on every slide, BOTH placed inside the safe zone (the header's top edge at ~17% of the image height, the footer's baseline at ~83%; nothing at all in the outer 15% top and bottom bands except background texture), never touching the canvas edge; at most 3 decorative accents and never on top of text; the visual complements the headline as a fresh physical metaphor, never a literal repeat. CANVAS: the image is 2:3 but will be TRIMMED to 4:5 — the top 9% and bottom 9% bands are cut away and lost, so they must contain ONLY background texture: no logo, header, label, icon, footer, folio or object may enter them; start the header at 12% and end the footer at 88% of the height. LIGHTING: the background is evenly lit and the SAME light tone from edge to edge and corner to corner — absolutely no dark corners, vignette, smoke, fog, burnt or shadowed edges. Zero generic AI aesthetics: no dark neon, no glassmorphism, no glowing brains, no robots, no holograms. It must look designed by a top human editorial studio, printed and tactile.\nTopic palette (derive every color from it): background #F5F2E8, ink #18382C, muted #4D6255, accent #A34529, accent 2 #A9BD85, surface #E2E8D8. Image mood: Editorial botanical photography, soft indirect window light, matte terracotta, tactile limewashed walls, subtle analog grain, deep forest greens, muted sage shadows and warm ivory highlights, natural restrained color grading.",
+    "tema": "Plantas de interior que sobreviven con poca luz",
+    "kicker": "BOTÁNICA DE INTERIOR",
+    "slides": [
+      {
+        "id": "cover",
+        "label": "Portada",
+        "prompt": "COVER slide (hook). Top: kicker \"BOTÁNICA DE INTERIOR\". Huge headline \"Cuatro plantas que sobreviven con poca luz\" with the key word \"sobreviven\" treated as the second voice. Short subtitle \"Elige según tu espacio y aprende a regarlas sin ahogar sus raíces.\". Hero visual: A single glossy deep-green Zamioculcas zamiifolia compound leaf with its thick curved stalk and alternating oval leaflets, botanically accurate, softly illuminated, clean isolated silhouette on transparent background., large, lower right, partially overlapping the background shape, with soft realistic shadow. Lots of air around the headline.",
+        "img": "img/plantas-de-interior-que-sobreviven-con-p-cover.jpg"
+      },
+      {
+        "id": "steps",
+        "label": "3 pasos",
+        "prompt": "STEPS slide. Kicker \"Paso a paso\". Headline \"¿Cuánta luz recibe tu rincón?\". Three numbered rows separated by thin rules, each with a giant outlined numeral (1, 2, 3) and a bold short title: 1 \"Apaga las lámparas\", 2 \"Prueba a leer\", 3 \"Revisa los obstáculos\"; under each title one short line in small body text: \"Observa el espacio durante el día, únicamente con la luz natural disponible.\", \"Si puedes leer cómodamente un periódico, tienes una primera referencia de iluminación.\", \"Busca cortinas gruesas, edificios o árboles que bloqueen la entrada de luz.\". No photo needed; maybe one tiny accent doodle.",
+        "img": "img/plantas-de-interior-que-sobreviven-con-p-steps.jpg"
+      },
+      {
+        "id": "compare",
+        "label": "A vs B",
+        "prompt": "COMPARISON slide. Kicker \"Comparativa\". Headline \"¿Sombra o demasiada oscuridad?\". Two side-by-side cards: left card titled \"Luz indirecta\" and three short lines \"Entra claridad natural\", \"Puedes leer sin encender lámparas\", \"El follaje mantiene su aspecto\"; right card titled \"Luz insuficiente\" and three short lines \"Apenas entra claridad\", \"Necesitas encender lámparas para leer\", \"Los tallos pueden estirarse\". A small round \"vs\" badge between the cards. Both options may be valid: mark each card with a neutral big letter \"A\" and \"B\" (or a small icon of the concept), NOT with a cross and a check, and give the right card the accent highlight.",
+        "img": "img/plantas-de-interior-que-sobreviven-con-p-compare.jpg"
+      },
+      {
+        "id": "stat",
+        "label": "Cifra",
+        "prompt": "DATA slide on an inverted (dark) background for rhythm. Small label \"de luz total al día\". MONUMENTAL number \"12–14 h\" in the accent color filling the width, as the single entry point. Thin divider. Headline \"Si necesitas una lámpara de cultivo\". One short body line \"Para plantas de follaje, suma las horas de luz natural y artificial. Utiliza un temporizador para completar el periodo recomendado.\". Tiny source line \"Fuente · University of Minnesota Extension · 2026\".",
+        "img": "img/plantas-de-interior-que-sobreviven-con-p-stat.jpg"
+      },
+      {
+        "id": "myth",
+        "label": "Mito vs realidad",
+        "prompt": "MYTH vs REALITY slide. Top half on the light background: small label \"✕ Mito\" and the myth \"«Una planta de sombra puede vivir en un baño completamente oscuro.»\" large, in grey, struck through with a thick accent line. Bottom half is a dark block bleeding to the edges; a rotated rubber-stamp label \"✓ Realidad\" sits on the seam; inside the dark block the reality in large light type: \"Sin luz natural necesitará iluminación artificial adecuada. La humedad del baño no sustituye la energía que recibe de la luz.\".",
+        "img": "img/plantas-de-interior-que-sobreviven-con-p-myth.jpg"
+      },
+      {
+        "id": "cta",
+        "label": "Cierre",
+        "prompt": "CLOSING slide. Centered: A single glossy deep-green Zamioculcas zamiifolia compound leaf with its thick curved stalk and alternating oval leaflets, botanically accurate, softly illuminated, clean isolated silhouette on transparent background. small and elegant at the top on its background shape. Headline centered \"Empieza por el rincón, no por la planta\". One line \"Observa la luz disponible, elige una especie compatible y ajusta el riego según la humedad del sustrato.\". A pill button in the accent color with a bookmark icon and the text \"Guardar esta guía\".",
+        "img": "img/plantas-de-interior-que-sobreviven-con-p-cta.jpg"
+      }
+    ]
+  }
+}

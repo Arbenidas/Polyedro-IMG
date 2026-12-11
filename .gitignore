@@ -12,3 +12,9 @@ supabase/.temp/
 supabase/.branches/
 .pnpm-store/
 design-showroom*/
+
+# design-lab: salidas pesadas generadas (se regeneran con los scripts)
+design-lab/out/
+design-lab/assets/
+design-lab/showroom-v2/img/
+design-lab/showroom-full-ia/raw/

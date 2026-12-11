@@ -1,0 +1,232 @@
+{
+  "tema": "Huerto urbano en un balcón pequeño",
+  "kicker": "HUERTO EN CASA",
+  "paleta": {
+    "background": "#FAF6EC",
+    "ink": "#183B29",
+    "muted": "#505E4D",
+    "accent": "#A34226",
+    "accent2": "#D5AB48",
+    "panel": "#E3EAD9",
+    "porque": "El blanco encalado del balcón reúne el verde de las hojas, la terracota de las macetas y el amarillo del sol."
+  },
+  "fuentes": "grotesk (suiza)",
+  "portada": {
+    "titulo": "Cómo cultivar un huerto en un balcón pequeño",
+    "palabra_clave": "huerto",
+    "subtitulo": "Elige qué plantar según el sol disponible y aprovecha el espacio sin bloquear el paso."
+  },
+  "poster": {
+    "lineas": [
+      "Primero",
+      "mide",
+      "el sol"
+    ],
+    "tira": "Después compra las plantas"
+  },
+  "pasos": {
+    "titulo": "Haz un mapa de tu balcón",
+    "items": [
+      {
+        "t": "Observa la luz",
+        "d": "Anota cuándo llega y cuándo desaparece el sol directo en cada rincón."
+      },
+      {
+        "t": "Localiza el viento",
+        "d": "Identifica las zonas expuestas y reserva las protegidas para plantas delicadas."
+      },
+      {
+        "t": "Dibuja el espacio útil",
+        "d": "Marca puertas, desagües y zonas de paso antes de colocar las macetas."
+      }
+    ]
+  },
+  "comparativa": {
+    "titulo": "Qué plantar según el sol directo",
+    "a": "3–5 horas diarias",
+    "b": "6–8 horas diarias",
+    "a_items": [
+      "Lechuga",
+      "Espinaca",
+      "Hortalizas de hoja asiáticas"
+    ],
+    "b_items": [
+      "Tomate",
+      "Pimiento",
+      "Berenjena"
+    ]
+  },
+  "checklist": {
+    "titulo": "Antes de llenar las macetas",
+    "items": [
+      {
+        "t": "Peso permitido",
+        "d": "Comprueba cuánto peso admite el balcón, contando también el sustrato húmedo."
+      },
+      {
+        "t": "Drenaje libre",
+        "d": "Revisa que el agua pueda salir por la base de cada recipiente."
+      },
+      {
+        "t": "Sustrato para macetas",
+        "d": "Elige una mezcla ligera que retenga humedad sin quedar encharcada."
+      },
+      {
+        "t": "Agua al alcance",
+        "d": "Deja espacio para acercar la regadera sin mover las plantas."
+      }
+    ]
+  },
+  "timeline": {
+    "titulo": "De la semilla a la ensalada",
+    "items": [
+      {
+        "tag": "SIEMBRA",
+        "t": "Prepara la jardinera",
+        "d": "Humedece el sustrato y siembra lechuga siguiendo las instrucciones del sobre."
+      },
+      {
+        "tag": "GERMINACIÓN",
+        "t": "Vigila los primeros brotes",
+        "d": "Mantén la humedad y retira los brotes que crezcan demasiado juntos."
+      },
+      {
+        "tag": "COSECHA",
+        "t": "Corta sin arrancar",
+        "d": "Recoge las hojas jóvenes dejando la base para que puedan rebrotar."
+      }
+    ]
+  },
+  "bento": {
+    "titulo": "Aprovecha el espacio sin cerrar el paso",
+    "items": [
+      {
+        "t": "Jardineras estrechas",
+        "d": "Agrupa hortalizas de hoja junto a la pared."
+      },
+      {
+        "t": "Estantes estables",
+        "d": "Escalona las macetas para que las superiores no tapen la luz."
+      },
+      {
+        "t": "Tutores verticales",
+        "d": "Guía los tallos hacia arriba en lugar de ocupar el suelo."
+      },
+      {
+        "t": "Variedades compactas",
+        "d": "Busca semillas o plantones indicados para cultivar en recipientes."
+      }
+    ]
+  },
+  "mito": {
+    "mito": "Hay que regar todas las macetas cada mañana.",
+    "realidad": "Comprueba la humedad bajo la superficie. El viento, el calor y el tamaño de la maceta cambian las necesidades de agua."
+  },
+  "dato": {
+    "valor": "6–10 días",
+    "etiqueta": "Tiempo orientativo de germinación de la lechuga",
+    "titulo": "¿Cuándo aparecerán los primeros brotes?",
+    "cuerpo": "La temperatura del sustrato influye en la germinación. El frío o el calor excesivos pueden retrasar la aparición de las primeras hojas.",
+    "fuente": "Universidad de Maryland · Growing Vegetables in Containers and Salad Tables"
+  },
+  "kpis": {
+    "titulo": "Cuánto espacio necesitan las raíces",
+    "items": [
+      {
+        "v": "0,5 gal",
+        "l": "Lechuga de hoja"
+      },
+      {
+        "v": "2 gal",
+        "l": "Pimiento tipo wax"
+      },
+      {
+        "v": "5 gal",
+        "l": "Tomate"
+      }
+    ],
+    "lectura": "Capacidades mínimas orientativas en galones estadounidenses. Comprueba también el tamaño adulto de la variedad que elijas.",
+    "fuente": "Universidad de Maryland · Planting Guide to Container Gardens"
+  },
+  "barras": {
+    "titulo": "Sol directo: mínimo diario orientativo",
+    "items": [
+      {
+        "l": "Lechuga",
+        "v": 3
+      },
+      {
+        "l": "Espinaca",
+        "v": 3
+      },
+      {
+        "l": "Tomate",
+        "v": 6
+      }
+    ],
+    "unidad": "horas de sol directo al día",
+    "fuente": "Universidad de Maryland · Growing Vegetables in Containers and Salad Tables"
+  },
+  "formula": {
+    "titulo": "Cómo decidir si toca regar",
+    "a": "Sustrato seco bajo superficie",
+    "b": "Drenaje libre",
+    "resultado": "Riega hasta que drene"
+  },
+  "notas": {
+    "titulo": "Tres detalles que cambian el riego",
+    "items": [
+      "La terracota pierde humedad antes que el plástico.",
+      "El viento seca el sustrato más rápido.",
+      "Las macetas pequeñas necesitan revisiones más frecuentes."
+    ]
+  },
+  "foto": {
+    "titulo": "Riega la raíz, no las hojas",
+    "cuerpo": "Acerca la regadera a la base del tallo y moja el sustrato despacio, sin desplazarlo."
+  },
+  "cita": {
+    "texto": "Lo que más falla es no proporcionarle a cada planta el volumen que necesita",
+    "autor": "Ester Casanovas · Autora de Hortelanos de ciudad"
+  },
+  "collage": {
+    "tira": "Tu primera compra",
+    "nota": "Empieza con una jardinera y un cultivo.",
+    "pie": "Recipiente con drenaje, sustrato, semillas de temporada y una regadera de pico fino."
+  },
+  "cierre": {
+    "titulo": "Hoy puedes empezar sin comprar nada",
+    "cuerpo": "Observa dónde cae el sol, anota las horas y decide qué cultivo encaja en tu balcón.",
+    "boton": "Guarda la guía"
+  },
+  "resumen": {
+    "titulo": "Tu huerto, en tres decisiones",
+    "items": [
+      "Elige el cultivo según las horas de sol directo.",
+      "Reserva suficiente espacio para las raíces y deja libre el paso.",
+      "Comprueba la humedad antes de regar."
+    ],
+    "pregunta": "¿Cuántas horas de sol recibe tu balcón?"
+  },
+  "imagen": {
+    "estilo": "Editorial documentary photography, natural side lighting, crisp railing shadows, tactile terracotta, granular soil and detailed leaf veins. Warm ivory highlights, deep botanical greens, burnt clay accents, subtle analog grain and restrained golden sunlight.",
+    "hero": "Vertical 4:5 editorial photograph looking through an open apartment balcony door onto a genuinely narrow urban balcony. A slender terracotta planter filled with loose-leaf lettuce sits against a limewashed wall, beside a small galvanized watering can. Diagonal railing shadows cross the tiled floor. A handwritten plant marker and scattered soil suggest recent planting. Preserve a clear walking path and generous upper-left negative space for typography. Neighboring apartment facades softly out of focus.",
+    "objeto": "One elongated terracotta balcony planter filled with young green loose-leaf lettuce, slightly weathered rim, visible dark potting mix, natural root-level detail, three-quarter frontal view, photorealistic editorial product cutout, transparent background, no additional objects."
+  },
+  "_topic": "Huerto urbano en un balcón pequeño",
+  "_model": "gpt-6.3-astra",
+  "_sources": [
+    {
+      "title": "Growing Vegetables in Containers and Salad Tables | University of Maryland Extension",
+      "url": "https://extension.umd.edu/resource/growing-vegetables-containers-and-salad-tables"
+    },
+    {
+      "title": "Huerto urbano: trucos fáciles para crear uno en tu pequeño balcón (o ventana)",
+      "url": "https://www.lavanguardia.com/vivo/como-hacer-diy/20200713/482244010332/huerto-urbano-balcon.html?utm_source=openai"
+    },
+    {
+      "title": "Huertos urbanos: siete errores de principiante y cómo evitarlos | Estilo de vida | EL PAÍS",
+      "url": "https://elpais.com/estilo-de-vida/2022-07-12/huertos-urbanos-siete-errores-de-principiante-y-como-evitarlos.html?outputType=amp&utm_source=openai"
+    }
+  ]
+}

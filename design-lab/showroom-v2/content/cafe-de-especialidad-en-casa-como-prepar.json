@@ -1,0 +1,232 @@
+{
+  "tema": "Café de especialidad en casa: cómo preparar un buen filtrado",
+  "kicker": "CAFÉ DE ESPECIALIDAD",
+  "paleta": {
+    "background": "#F7F1E6",
+    "ink": "#291C17",
+    "muted": "#6B5549",
+    "accent": "#A54425",
+    "accent2": "#D5A05C",
+    "panel": "#EDE1CF",
+    "porque": "El papel del filtro inspira el fondo marfil, los granos tostados aportan los marrones y el café a contraluz aporta los tonos ámbar y cobre."
+  },
+  "fuentes": "editorial (serif display)",
+  "portada": {
+    "titulo": "Cómo preparar un buen café filtrado en casa",
+    "palabra_clave": "filtrado",
+    "subtitulo": "Una receta paso a paso para controlar la molienda, el agua y el sabor."
+  },
+  "poster": {
+    "lineas": [
+      "Pesa.",
+      "Vierte.",
+      "Prueba."
+    ],
+    "tira": "Y ajusta según el sabor"
+  },
+  "pasos": {
+    "titulo": "¿Cómo funciona un filtrado?",
+    "items": [
+      {
+        "t": "El agua moja el café",
+        "d": "El café molido se hidrata y libera parte del gas atrapado."
+      },
+      {
+        "t": "El agua extrae sabor",
+        "d": "Al atravesar la molienda, disuelve compuestos que aportan sabor a la bebida."
+      },
+      {
+        "t": "El papel retiene los sólidos",
+        "d": "La bebida atraviesa el filtro y cae en la jarra."
+      }
+    ]
+  },
+  "comparativa": {
+    "titulo": "¿Qué te dice la molienda?",
+    "a": "Demasiado fina",
+    "b": "Demasiado gruesa",
+    "a_items": [
+      "El agua pasa lentamente.",
+      "Puede aparecer amargor excesivo.",
+      "Prueba una molienda más gruesa."
+    ],
+    "b_items": [
+      "El agua pasa rápidamente.",
+      "Puede quedar una acidez desagradable.",
+      "Prueba una molienda más fina."
+    ]
+  },
+  "checklist": {
+    "titulo": "Prepara tu estación de filtrado",
+    "items": [
+      {
+        "t": "Cono y filtro",
+        "d": "Elige un filtro de papel compatible con la forma y tamaño del cono."
+      },
+      {
+        "t": "Jarra o taza",
+        "d": "Comprueba que el cono quede estable sobre el recipiente."
+      },
+      {
+        "t": "Báscula y cronómetro",
+        "d": "Pesa el café y el agua. Usa el móvil para medir el tiempo."
+      },
+      {
+        "t": "Molino y hervidor",
+        "d": "Ajusta la molienda y busca un chorro de agua fácil de controlar."
+      }
+    ]
+  },
+  "timeline": {
+    "titulo": "Después de la preinfusión",
+    "items": [
+      {
+        "tag": "0:40",
+        "t": "Llega a 150 g",
+        "d": "Vierte desde el centro, dibujando una espiral hacia fuera y hacia dentro."
+      },
+      {
+        "tag": "1:10",
+        "t": "Llega a 250 g",
+        "d": "Repite la espiral con un chorro continuo y controlado."
+      },
+      {
+        "tag": "1:40",
+        "t": "Llega a 350 g",
+        "d": "Completa el último vertido y deja que termine el goteo."
+      }
+    ]
+  },
+  "bento": {
+    "titulo": "Qué controlar en cada preparación",
+    "items": [
+      {
+        "t": "El café",
+        "d": "Empieza con el mismo grano para comparar tus preparaciones."
+      },
+      {
+        "t": "La molienda",
+        "d": "Usa una molienda media como referencia y ajusta según el resultado."
+      },
+      {
+        "t": "El agua",
+        "d": "Utiliza agua potable de sabor agradable, sin olores que interfieran."
+      },
+      {
+        "t": "El vertido",
+        "d": "Mantén un chorro estable y distribuye el agua sobre todo el café."
+      }
+    ]
+  },
+  "mito": {
+    "mito": "Cuanto más fino muela el café, mejor será el filtrado.",
+    "realidad": "Una molienda excesivamente fina puede frenar el flujo y generar sabores desagradables. Empieza con una molienda media."
+  },
+  "dato": {
+    "valor": "50 g",
+    "etiqueta": "Agua para la preinfusión",
+    "titulo": "Primero, moja todo el café",
+    "cuerpo": "Inicia el cronómetro, vierte en espiral y espera hasta el segundo 40 antes de continuar. Esta etapa permite liberar gases.",
+    "fuente": "Blue Bottle Coffee · Pour Over Guide"
+  },
+  "kpis": {
+    "titulo": "Tu primera receta de filtrado",
+    "items": [
+      {
+        "v": "20 g",
+        "l": "Café molido"
+      },
+      {
+        "v": "350 g",
+        "l": "Agua total"
+      },
+      {
+        "v": "90–96 °C",
+        "l": "Temperatura del agua"
+      }
+    ],
+    "lectura": "Empieza con molienda media. Coloca el café en el filtro, nivélalo y pon la báscula a cero.",
+    "fuente": "Blue Bottle Coffee · Pour Over Guide; Perfect Daily Grind · Guía básica para preparar un mejor café"
+  },
+  "barras": {
+    "titulo": "Lo que debe marcar la báscula",
+    "items": [
+      {
+        "l": "Primer vertido · 0:40",
+        "v": 150
+      },
+      {
+        "l": "Segundo vertido · 1:10",
+        "v": 250
+      },
+      {
+        "l": "Último vertido · 1:40",
+        "v": 350
+      }
+    ],
+    "unidad": "g de agua acumulados, incluida la preinfusión",
+    "fuente": "Blue Bottle Coffee · Pour Over Guide"
+  },
+  "formula": {
+    "titulo": "La proporción de esta receta",
+    "a": "20 g de café",
+    "b": "350 g de agua",
+    "resultado": "Proporción 1:17,5"
+  },
+  "notas": {
+    "titulo": "Antes de servir",
+    "items": [
+      "Deja que el agua termine de atravesar el filtro.",
+      "Tiempo total orientativo: 2:30–3:30 minutos, según Blue Bottle.",
+      "Retira el cono y mezcla suavemente la bebida."
+    ]
+  },
+  "foto": {
+    "titulo": "Mira cómo se hidrata el café",
+    "cuerpo": "Durante la preinfusión pueden aparecer burbujas. Observa si quedan zonas secas y humedécelas con el vertido."
+  },
+  "cita": {
+    "texto": "Los distintos tipos de fresas también influyen en el sabor.",
+    "autor": "Tuomas Merikanto · barista, entrevistado por Perfect Daily Grind"
+  },
+  "collage": {
+    "tira": "Prueba antes de corregir",
+    "nota": "¿Ácido, amargo, dulce o equilibrado?",
+    "pie": "Deja enfriar un poco el café y vuelve a probarlo."
+  },
+  "cierre": {
+    "titulo": "Repite la receta. Ajusta una cosa.",
+    "cuerpo": "Anota la molienda, el tiempo y el sabor. En la siguiente taza, cambia solo una variable.",
+    "boton": "Guarda la receta"
+  },
+  "resumen": {
+    "titulo": "Tu guía junto al hervidor",
+    "items": [
+      "Pesa 20 g de café y prepara 350 g de agua caliente.",
+      "Preinfusión: 50 g de agua. Reanuda el vertido a los 40 segundos.",
+      "Continúa hasta 150, 250 y 350 g acumulados. Deja terminar el goteo."
+    ],
+    "pregunta": "¿Qué cambiarías en tu próxima taza?"
+  },
+  "imagen": {
+    "estilo": "Editorial still-life photography, soft directional morning light, tactile paper fibers, matte ceramic, subtle analog grain, ivory highlights, roasted brown shadows, copper accents and translucent amber reflections.",
+    "hero": "Vertical close-up of a ribbed ivory ceramic coffee dripper on a clear glass carafe, viewed from an elevated diagonal angle. A thin water stream enters from the upper right, revealing tiny bubbles and unevenly hydrated coffee grounds. Warm ivory countertop, cropped digital scale, generous negative space on the upper left for typography.",
+    "objeto": "A single ivory porcelain pour-over coffee dripper with pronounced spiral interior ribs, circular base and small curved handle, three-quarter overhead view, isolated on a transparent background."
+  },
+  "_topic": "Café de especialidad en casa: cómo preparar un buen filtrado",
+  "_model": "gpt-6.3-astra",
+  "_sources": [
+    {
+      "title": "How to Make Pour Over Coffee | Blue Bottle Coffee",
+      "url": "https://bluebottlecoffee.com/brew-guides/pour-over"
+    },
+    {
+      "title": "Guía Básica: Cómo Preparar un Mejor Café - Perfect Daily Grind Español",
+      "url": "https://perfectdailygrind.com/es/2018/03/05/guia-basica-como-preparar-un-mejor-cafe/?utm_source=openai"
+    },
+    {
+      "title": "¿Cómo el Material Del Cono de Goteo Afecta el Sabor de tu Café? - Perfect Daily Grind Español",
+      "url": "https://perfectdailygrind.com/es/2020/11/12/como-el-material-del-cono-de-goteo-afecta-el-sabor-de-tu-cafe/?utm_source=openai"
+    }
+  ]
+}

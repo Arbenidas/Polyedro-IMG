@@ -222,6 +222,8 @@ export class CarouselEditorComponent implements OnInit, OnDestroy {
             prompt: item.prompt,
             style: `${design.imageStyle} Concept: ${design.concept}`.slice(0, 2800),
             palette: [colors.background, colors.surface, colors.accent, colors.accent2, colors.ink],
+            slideIndex: item.slideIndex ?? 0,
+            slideCount: content.slides?.length ?? total,
             ...(refImg ? { referenceImage: refImg, referenceKind: useCoverRef ? "cover" : "style" } : {}),
             quality: "high",
           });
