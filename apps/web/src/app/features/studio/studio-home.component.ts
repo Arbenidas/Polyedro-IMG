@@ -1,14 +1,18 @@
 import { DatePipe } from "@angular/common";
-import { Component, OnInit, signal } from "@angular/core";
+import { Component, OnDestroy, OnInit, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
+import type { CarouselStyleId } from "@polyedro/contracts";
 import { AppHeaderComponent } from "../../shared/app-header.component";
 import { WorkspaceService, type OutputSummary } from "../workspace/workspace.service";
-import { CANVAS_FORMATS, CREATIVE_STYLES, StudioService, type CanvasFormat } from "./studio.service";
-import type { ImageQuality } from "./openai-images.service";
+import { OpenAiImagesService } from "./openai-images.service";
+import { CAROUSEL_STYLES, StudioService, type IdeaFormat } from "./studio.service";
 
-/** Precio aproximado por imagen de gpt-image-1 (USD), para que el gasto sea visible antes de pulsar. */
-const COST: Record<ImageQuality, { square: number; tall: number }> = { low: { square: 0.011, tall: 0.016 }, medium: { square: 0.042, tall: 0.063 }, high: { square: 0.167, tall: 0.25 } };
+type Usage = { images: number; ideas: number; limits: { images: number; ideas: number } };
+
+/** Mensajes mientras GPT investiga y escribe: el proceso real tarda 30–90 s. */
+const STAGES = ["Buscando fuentes en la web…", "Leyendo y eligiendo el ángulo…", "Escribiendo las láminas…", "Eligiendo el estilo y la portada…", "Casi listo…"];
+const EXAMPLES = ["Qué es MCP y por qué importa para los agentes de IA", "5 errores comunes al pedir un préstamo", "Cómo funciona la fotosíntesis, explicado simple", "Pomodoro vs. time blocking: cuál te conviene"];
 
 @Component({
   selector: "poly-studio-home",
@@ -17,68 +21,70 @@ const COST: Record<ImageQuality, { square: number; tall: number }> = { low: { sq
   templateUrl: "./studio-home.component.html",
   styleUrls: ["../workspace/workspace.css", "./studio-home.component.css"],
 })
-export class StudioHomeComponent implements OnInit {
+export class StudioHomeComponent implements OnInit, OnDestroy {
   readonly brandId = this.route.snapshot.paramMap.get("brandId") ?? "local-brand";
   readonly pieces = signal<OutputSummary[]>([]);
   readonly loading = signal(true);
   readonly error = signal("");
   readonly busy = signal(false);
-  readonly formats = CANVAS_FORMATS;
-  readonly styles = CREATIVE_STYLES;
-  readonly qualities: Array<{ id: ImageQuality; label: string }> = [{ id: "low", label: "Boceto" }, { id: "medium", label: "Buena" }, { id: "high", label: "Máxima" }];
-  title = "";
-  prompt = "";
-  style = CREATIVE_STYLES[0]!.id;
-  format: CanvasFormat = CANVAS_FORMATS[0]!;
-  quality: ImageQuality = "high";
-  palette = ["#171613", "#e64b22", "#f5f2eb"];
+  readonly stage = signal(STAGES[0]!);
+  readonly usage = signal<Usage | null>(null);
+  readonly styles = CAROUSEL_STYLES;
+  readonly examples = EXAMPLES;
+  idea = "";
+  format: IdeaFormat = "carousel";
+  style: CarouselStyleId | "" = "";
+  ownColors = false;
+  palette = { primary: "#171613", secondary: "#e64b22", tertiary: "#f2c94c" };
   private controller?: AbortController;
+  private ticker?: ReturnType<typeof setInterval>;
 
-  constructor(private readonly route: ActivatedRoute, private readonly router: Router, private readonly workspace: WorkspaceService, private readonly studio: StudioService) {}
+  constructor(
+    private readonly route: ActivatedRoute,
+    private readonly router: Router,
+    private readonly workspace: WorkspaceService,
+    private readonly studio: StudioService,
+    private readonly openai: OpenAiImagesService,
+  ) {}
 
   async ngOnInit() {
+    void this.openai.invoke<Usage>({ operation: "usage" }).then(usage => this.usage.set(usage)).catch(() => undefined);
     try {
       const all = await this.workspace.outputs(this.brandId);
       this.pieces.set(all.filter(piece => piece.kind === "social"));
     } catch (e) {
-      this.error.set(e instanceof Error ? e.message : "No se pudieron cargar tus piezas.");
+      this.error.set(e instanceof Error ? e.message : "No se pudo cargar la galería.");
     } finally {
       this.loading.set(false);
     }
   }
 
-  cost() { const price = COST[this.quality]; return this.format.id === "square" ? price.square : price.tall; }
-  setColor(index: number, value: string) { this.palette = this.palette.map((color, i) => i === index ? value : color); }
+  ngOnDestroy() { this.controller?.abort(); clearInterval(this.ticker); }
 
-  async createCreative() {
-    if (this.busy() || !this.prompt.trim()) return;
+  ideasLeft() { const u = this.usage(); return u ? Math.max(0, u.limits.ideas - u.ideas) : null; }
+
+  async generate() {
+    const idea = this.idea.trim();
+    if (this.busy() || idea.length < 4) return;
     this.busy.set(true);
     this.error.set("");
+    let step = 0;
+    this.stage.set(STAGES[0]!);
+    this.ticker = setInterval(() => this.stage.set(STAGES[Math.min(++step, STAGES.length - 1)]!), 12_000);
     this.controller = new AbortController();
     try {
-      const output = await this.studio.createCreative(this.brandId, { title: this.title.trim(), prompt: this.prompt.trim(), style: this.style, format: this.format, palette: this.palette, quality: this.quality }, this.controller.signal);
+      const output = await this.studio.createFromIdea(this.brandId, {
+        idea, format: this.format, ...(this.style ? { style: this.style } : {}), ...(this.ownColors ? { palette: this.palette } : {}),
+      }, this.controller.signal);
       await this.router.navigate(["/brands", this.brandId, "outputs", output.id]);
     } catch (e) {
-      if (!(e instanceof DOMException && e.name === "AbortError")) this.error.set(e instanceof Error ? e.message : "No se pudo crear la imagen.");
+      if (!(e instanceof DOMException && e.name === "AbortError")) this.error.set(e instanceof Error ? e.message : "No se pudo crear la pieza.");
     } finally {
+      clearInterval(this.ticker);
       this.busy.set(false);
       this.controller = undefined;
     }
   }
 
   cancel() { this.controller?.abort(); }
-
-  async createBlank() {
-    if (this.busy()) return;
-    this.busy.set(true);
-    this.error.set("");
-    try {
-      const output = await this.studio.createBlank(this.brandId, this.title.trim(), this.format, this.palette[2]);
-      await this.router.navigate(["/brands", this.brandId, "outputs", output.id]);
-    } catch (e) {
-      this.error.set(e instanceof Error ? e.message : "No se pudo crear el lienzo.");
-    } finally {
-      this.busy.set(false);
-    }
-  }
 }

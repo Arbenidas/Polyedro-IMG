@@ -28,13 +28,13 @@ import { DraftProgressComponent } from "./draft-progress.component";
       @if(!collapsed() && brandOptions().length>1){<label class="brand-picker">Espacio<select [value]="currentBrandId" (change)="switchBrand($event)" aria-label="Cambiar espacio editorial">@for(brand of brandOptions();track brand.id){<option [value]="brand.id">{{brand.name}}</option>}</select></label>}
       <div class="rail-nav"><p class="nav-label">ESTUDIO</p>
       <nav aria-label="Secciones principales">
-        <a [routerLink]="['/brands',currentBrandId,'estudio']" routerLinkActive="active" ariaCurrentWhenActive="page" title="Mis piezas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="8" height="10" rx="1.5"/><rect x="13" y="3" width="8" height="6" rx="1.5"/><rect x="13" y="11" width="8" height="10" rx="1.5"/><rect x="3" y="15" width="8" height="6" rx="1.5"/></svg><span>Mis piezas</span></a>
-        <a [routerLink]="['/brands',currentBrandId,'ideas','new']" [queryParams]="{kind:'social',format:'carousel'}" routerLinkActive="active" ariaCurrentWhenActive="page" title="Nueva idea"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nueva idea</span></a>
+        <a [routerLink]="['/brands',currentBrandId,'estudio']" routerLinkActive="active" ariaCurrentWhenActive="page" title="Galería"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="8" height="10" rx="1.5"/><rect x="13" y="3" width="8" height="6" rx="1.5"/><rect x="13" y="11" width="8" height="10" rx="1.5"/><rect x="3" y="15" width="8" height="6" rx="1.5"/></svg><span>Galería</span></a>
+        <a [routerLink]="['/brands',currentBrandId,'estudio']" fragment="idea" title="Nueva idea"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nueva idea</span></a>
       </nav>
       </div>
       <div class="rail-footer">
         @if(local && !collapsed()){<p class="local-notice">Modo local · En este Mac</p>}
-        <div class="tools"><button type="button" (click)="theme.toggle()" [attr.title]="theme.theme()==='dark' ? 'Modo claro' : 'Modo oscuro'" [attr.aria-label]="'Cambiar a modo '+(theme.theme()==='dark' ? 'claro' : 'oscuro')"><poly-icon [name]="theme.theme()==='dark' ? 'sun' : 'moon'" [size]="17" /><span>{{theme.theme()==='dark' ? 'Modo claro' : 'Modo oscuro'}}</span></button>@if(!local){<button type="button" class="sign-out" [disabled]="signingOut()" (click)="signOut()" title="Cerrar sesión" aria-label="Cerrar sesión"><poly-icon name="log-out" [size]="17" /><span>{{signingOut() ? 'Cerrando…' : 'Cerrar sesión'}}</span></button>}</div>
+        <div class="tools"><button type="button" (click)="theme.toggle()" [attr.title]="theme.theme()==='dark' ? 'Modo claro' : 'Modo oscuro'" [attr.aria-label]="'Cambiar a modo '+(theme.theme()==='dark' ? 'claro' : 'oscuro')"><poly-icon [name]="theme.theme()==='dark' ? 'sun' : 'moon'" [size]="17" /><span>{{theme.theme()==='dark' ? 'Modo claro' : 'Modo oscuro'}}</span></button></div>
       </div>
     </header>
     <poly-draft-progress />

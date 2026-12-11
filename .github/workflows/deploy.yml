@@ -43,10 +43,10 @@ jobs:
         run: |
           if [ -z "$OPENAI_API_KEY" ]; then echo "::warning::Sin secret OPENAI_API_KEY: la función no podrá generar imágenes."; exit 0; fi
           printf 'OPENAI_API_KEY=%s\n' "$OPENAI_API_KEY" > "$RUNNER_TEMP/fn.env"
-          supabase secrets set --project-ref "$PROJECT_REF" --env-file "$RUNNER_TEMP/fn.env"
+          supabase secrets set --yes --project-ref "$PROJECT_REF" --env-file "$RUNNER_TEMP/fn.env"
           rm -f "$RUNNER_TEMP/fn.env"
       - name: Desplegar la función
-        run: supabase functions deploy img-openai --project-ref "$PROJECT_REF" --no-verify-jwt
+        run: supabase functions deploy img-openai --yes --project-ref "$PROJECT_REF" --no-verify-jwt
 
   web:
     name: Web en Netlify

@@ -42,7 +42,7 @@ export class AuthSessionBoundaryService {
       this.clearAccountState();
       if(nextId)setTimeout(()=>this.jobs.start(),0);
       if (previousId && !nextId) {
-        void this.router.navigateByUrl("/login", { replaceUrl: true });
+        void this.router.navigateByUrl("/", { replaceUrl: true });
       } else if (previousId && nextId) {
         // Account changed without an intermediate signed-out page. Do not reuse
         // the old brand URL; resolve the new account's last owned workspace.
@@ -63,9 +63,9 @@ export class AuthSessionBoundaryService {
     try {
       const brand = await this.editorial.preferredBrand();
       this.editorial.rememberBrand(brand.id);
-      await this.router.navigate(["/brands", brand.id, "radar"], { replaceUrl: true });
+      await this.router.navigate(["/brands", brand.id, "estudio"], { replaceUrl: true });
     } catch {
-      await this.router.navigateByUrl("/login", { replaceUrl: true });
+      await this.router.navigateByUrl("/", { replaceUrl: true });
     }
   }
 }

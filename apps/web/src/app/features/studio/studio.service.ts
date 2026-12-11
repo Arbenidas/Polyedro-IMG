@@ -1,5 +1,5 @@
 import { Injectable } from "@angular/core";
-import type { Dossier, EditorialOutput, EditorialOutputContent, SocialCanvasElement, SocialCanvasScene, SocialDesign } from "@polyedro/contracts";
+import type { CarouselDoc, CarouselPalette, CarouselStyleId, Dossier, EditorialOutput, EditorialOutputContent, SocialCanvasElement, SocialCanvasScene, SocialDesign } from "@polyedro/contracts";
 import type { Json } from "@polyedro/contracts/database";
 import { SupabaseService } from "../../supabase.service";
 import { WorkspaceService } from "../workspace/workspace.service";
@@ -23,6 +23,17 @@ export const CREATIVE_STYLES: Array<{ id: string; label: string; prompt: string;
   { id: "neon", label: "Neón", prompt: "Cinematic neon-lit scene, deep shadows, saturated magenta and cyan glow, moody atmosphere.", swatch: "linear-gradient(135deg,#ff2bd6,#22d3ee)" },
 ];
 
+export type IdeaFormat = "carousel" | "single";
+export type IdeaRequest = { idea: string; format: IdeaFormat; style?: CarouselStyleId; palette?: CarouselPalette; instruction?: string };
+type IdeaPiece = { title: string; hook: string; caption: string; cta: string; carousel: CarouselDoc; sources: Array<{ title: string; url: string }>; model: string };
+
+export const CAROUSEL_STYLES: Array<{ id: CarouselStyleId; label: string; detail: string; swatch: string }> = [
+  { id: "grid-stickers", label: "Stickers", detail: "Cercano y didáctico", swatch: "linear-gradient(135deg,#f6f1e4 50%,#ffcf3f 50%)" },
+  { id: "bento-dark", label: "Bento oscuro", detail: "Tecnología e IA", swatch: "linear-gradient(135deg,#111318 55%,#7cf0c5 55%)" },
+  { id: "neo-brutal", label: "Neo brutal", detail: "Enérgico", swatch: "linear-gradient(135deg,#ff6b4a 50%,#4ad7ff 50%)" },
+  { id: "swiss-orange", label: "Suizo", detail: "Sobrio, con autoridad", swatch: "linear-gradient(135deg,#ffffff 60%,#ff5a1f 60%)" },
+];
+
 export type CreativeRequest = { title: string; prompt: string; style: string; format: CanvasFormat; palette: string[]; quality: ImageQuality };
 
 const DEFAULT_DESIGN: SocialDesign = { theme: "paper", layout: "editorial", typography: "sans", brand: "" };
@@ -40,6 +51,27 @@ export class StudioService {
     private readonly localVisuals: LocalVisualsService,
     private readonly openai: OpenAiImagesService,
   ) {}
+
+  /**
+   * Idea → pieza: GPT investiga en la web y escribe el carrusel v2 (o una sola
+   * lámina). El editor compone las láminas y genera la portada al abrirla.
+   */
+  async createFromIdea(brandId: string, request: IdeaRequest, signal?: AbortSignal): Promise<EditorialOutput> {
+    const piece = await this.openai.invoke<IdeaPiece>({ operation: "idea", ...request }, signal, 240_000);
+    const now = new Date().toISOString();
+    const dossier: Dossier = {
+      title: piece.title, summary: piece.hook || piece.caption.slice(0, 280), whyItMatters: piece.caption, angle: request.instruction ?? "",
+      verifiedAt: now, evidenceStatus: piece.sources.length ? "sources" : "authored",
+      warning: piece.sources.length ? "Investigado con búsqueda web de OpenAI; revisa las fuentes antes de publicar." : "Sin fuentes: revisa los datos antes de publicar.",
+      facts: [], sources: piece.sources.map(source => ({ url: source.url, title: source.title, snippet: "" })), originalText: request.idea, researchQuery: request.idea,
+    };
+    const content: EditorialOutputContent = {
+      format: request.format, hook: piece.hook, caption: piece.caption, cta: piece.cta,
+      design: { ...DEFAULT_DESIGN, direction: piece.carousel.style }, carousel: piece.carousel, slides: [],
+      ...(request.palette ? { palette: request.palette } : {}),
+    };
+    return this.insert(brandId, piece.title, dossier, content);
+  }
 
   /** Lienzo con una imagen creativa de fondo y un titular editable encima. */
   async createCreative(brandId: string, request: CreativeRequest, signal?: AbortSignal): Promise<EditorialOutput> {
@@ -88,11 +120,16 @@ export class StudioService {
       title, summary, whyItMatters: "Pieza visual creada en Polyedro IMG.", angle: "Diseño libre", verifiedAt: now,
       evidenceStatus: "authored", warning: "Pieza creada a mano en el estudio de imágenes; no tiene investigación.", facts: [], sources: [],
     };
-    const topic = await this.workspace.saveDossier(brandId, dossier);
     const content: EditorialOutputContent = {
       format: "single", hook: title, caption: "", cta: "", design: DEFAULT_DESIGN,
       slides: [{ id: crypto.randomUUID(), heading: title, body: "", kicker: "", type: "cover", scene }],
     };
+    return this.insert(brandId, title, dossier, content);
+  }
+
+  private async insert(brandId: string, title: string, dossier: Dossier, content: EditorialOutputContent): Promise<EditorialOutput> {
+    const now = new Date().toISOString();
+    const topic = await this.workspace.saveDossier(brandId, dossier);
     if (this.workspace.local) {
       const row: EditorialOutput = { id: crypto.randomUUID(), owner_id: "local", brand_id: brandId, topic_id: topic.id, kind: "social", title: title.slice(0, 200), instruction: "Polyedro IMG", content, created_at: now, updated_at: now };
       localStorage.setItem("polyedro-v2-outputs", JSON.stringify([row, ...JSON.parse(localStorage.getItem("polyedro-v2-outputs") ?? "[]")]));

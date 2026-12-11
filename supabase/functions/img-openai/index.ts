@@ -3,9 +3,13 @@
 // arma el prompt editorial y devuelve la imagen como data URL. La clave de
 // OpenAI vive solo aquí, como secreto: `supabase secrets set OPENAI_API_KEY=...`.
 import { createClient } from "npm:@supabase/supabase-js@2.110.0";
+import { piece, STYLES, systemPrompt, type Palette } from "./carousel.ts";
+import { BudgetError, reserve, today } from "./budget.ts";
+import { sharedSession } from "./shared-user.ts";
 
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
 const MODEL = Deno.env.get("OPENAI_IMAGE_MODEL") ?? "gpt-image-1";
+const TEXT_MODEL = Deno.env.get("OPENAI_TEXT_MODEL") ?? "gpt-4.1";
 const DEFAULT_QUALITY = (Deno.env.get("OPENAI_IMAGE_QUALITY") ?? "high") as Quality;
 const ALLOWED_ORIGINS = (Deno.env.get("POLYEDRO_IMG_ORIGINS") ?? "https://polyedro-img.netlify.app,http://localhost:3002,http://127.0.0.1:3002").split(",").map(o => o.trim()).filter(Boolean);
 /** Vistas previas de Netlify (`<id>--polyedro-img.netlify.app`). */
@@ -172,6 +176,51 @@ async function readImage(response: Response) {
   return `data:image/png;base64,${b64}`;
 }
 
+function adminClient() {
+  return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
+function palette(value: unknown): Palette | undefined {
+  const p = (value ?? {}) as Record<string, unknown>;
+  const ok = (c: unknown) => typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c);
+  if (!ok(p.primary) || !ok(p.secondary) || !ok(p.tertiary)) return undefined;
+  return { primary: String(p.primary), secondary: String(p.secondary), tertiary: String(p.tertiary), ...(ok(p.background) ? { background: String(p.background) } : {}) };
+}
+
+/** Idea → carrusel (o imagen única): GPT investiga en la web y escribe el documento v2 de Polyedro. */
+async function idea(body: Record<string, unknown>) {
+  const text = (value: unknown, max: number) => typeof value === "string" ? value.trim().slice(0, max) : "";
+  const material = text(body.idea, 4000);
+  if (!material) throw new HttpError(400, "invalid_request", "Escribe la idea.");
+  const format = body.format === "single" ? "single" : "carousel";
+  const instructions = systemPrompt(format, palette(body.palette), text(body.instruction, 600) || undefined);
+  const call = async (tool: string, json: boolean) => fetch("https://api.openai.com/v1/responses", {
+    method: "POST",
+    headers: { "Authorization": `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ model: TEXT_MODEL, instructions, input: material, tools: [{ type: tool }], ...(json ? { text: { format: { type: "json_object" } } } : {}) }),
+  });
+  let response = await call("web_search", true);
+  if (response.status === 400) response = await call("web_search_preview", true);
+  if (response.status === 400) response = await call("web_search_preview", false);
+  const data = await response.json().catch(() => null) as { output?: Array<{ type: string; content?: Array<{ type: string; text?: string; annotations?: Array<{ type: string; url?: string; title?: string }> }> }>; error?: { message?: string } } | null;
+  if (!response.ok) {
+    if (response.status === 429) throw new HttpError(429, "rate_limited", "OpenAI está limitando las peticiones o se agotó el crédito. Reintenta en un momento.");
+    throw new HttpError(502, "provider_error", data?.error?.message ?? `OpenAI respondió ${response.status}.`);
+  }
+  const parts = (data?.output ?? []).filter(item => item.type === "message").flatMap(item => item.content ?? []).filter(part => part.type === "output_text");
+  const raw = parts.map(part => part.text ?? "").join("\n");
+  const citations = parts.flatMap(part => part.annotations ?? []).filter(a => a.type === "url_citation" && a.url?.startsWith("https://")).map(a => ({ title: a.title || a.url!, url: a.url! }));
+  const json = raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1);
+  let parsed: unknown;
+  try { parsed = JSON.parse(json); } catch { throw new HttpError(502, "invalid_provider_output", "La IA no devolvió un carrusel legible. Reintenta."); }
+  try {
+    const result = piece(parsed, format, citations);
+    if (STYLES.includes(body.style as typeof STYLES[number])) result.carousel.style = body.style;
+    return { ...result, format, model: TEXT_MODEL };
+  }
+  catch (error) { throw new HttpError(502, "invalid_provider_output", error instanceof Error ? error.message : "Carrusel incompleto."); }
+}
+
 async function requireUser(request: Request): Promise<string> {
   const token = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
   const url = Deno.env.get("SUPABASE_URL"), key = Deno.env.get("SUPABASE_ANON_KEY");
@@ -189,11 +238,23 @@ Deno.serve(async request => {
   if (request.method === "OPTIONS") return new Response("ok", { headers });
   try {
     if (request.method !== "POST") throw new HttpError(405, "method_not_allowed", "Usa POST.");
-    const user = await requireUser(request);
-    if (!OPENAI_API_KEY) throw new HttpError(503, "not_configured", "Falta OPENAI_API_KEY en los secretos de la función.");
     const body = await request.json().catch(() => { throw new HttpError(400, "invalid_request", "El cuerpo no es JSON."); }) as Record<string, unknown>;
-    const q = quality(body.quality);
+    const admin = adminClient();
+    // Sin login: la web pide aquí la sesión del usuario compartido de Polyedro IMG.
+    if (body.operation === "session") return new Response(JSON.stringify(await sharedSession(admin)), { headers });
+    const user = await requireUser(request);
+    if (body.operation === "usage") return new Response(JSON.stringify(await today(admin)), { headers });
+    if (!OPENAI_API_KEY) throw new HttpError(503, "not_configured", "Falta OPENAI_API_KEY en los secretos de la función.");
     const started = Date.now();
+    if (body.operation === "idea") {
+      await reserve(admin, request, "ideas");
+      const result = await idea(body);
+      console.log(JSON.stringify({ event: "img_openai_idea", user, model: TEXT_MODEL, format: result.format, slides: (result.carousel.slides as unknown[]).length, ms: Date.now() - started }));
+      return new Response(JSON.stringify(result), { headers });
+    }
+    if (!["image", "carousel-art", "creative", "edit"].includes(String(body.operation))) throw new HttpError(400, "invalid_request", "Operación no válida.");
+    await reserve(admin, request, "images");
+    const q = quality(body.quality);
     let image: string, transparent = false;
     if (body.operation === "edit") {
       image = await edit(body, q);
@@ -209,8 +270,8 @@ Deno.serve(async request => {
     console.log(JSON.stringify({ event: "img_openai", user, operation: body.operation, model: MODEL, quality: q, ms: Date.now() - started }));
     return new Response(JSON.stringify({ image, model: MODEL, provider: "openai", transparent }), { headers });
   } catch (error) {
-    const status = error instanceof HttpError ? error.status : 500;
-    const code = error instanceof HttpError ? error.code : "internal_error";
+    const status = error instanceof HttpError ? error.status : error instanceof BudgetError ? 429 : 500;
+    const code = error instanceof HttpError ? error.code : error instanceof BudgetError ? "daily_limit" : "internal_error";
     const message = error instanceof Error ? error.message : "Error inesperado.";
     if (status >= 500) console.error(JSON.stringify({ event: "img_openai_error", code, message }));
     return new Response(JSON.stringify({ error: { code, message } }), { status, headers });

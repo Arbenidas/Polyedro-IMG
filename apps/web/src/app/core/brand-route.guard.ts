@@ -26,7 +26,7 @@ export const brandRouteGuard: CanActivateFn = async (route, state) => {
       await providers.load(brand.id).catch(() => undefined);
       return router.parseUrl(replaceBrandId(state.url, currentBrandId, brand.id));
     } catch {
-      return router.createUrlTree(["/login"], { queryParams: { returnUrl: state.url } });
+      return router.createUrlTree(["/sin-conexion"]);
     }
   }
   try {
@@ -35,6 +35,6 @@ export const brandRouteGuard: CanActivateFn = async (route, state) => {
     await providers.load(brand.id).catch(() => undefined);
     return router.parseUrl(replaceBrandId(state.url, currentBrandId ?? "", brand.id));
   } catch {
-    return router.createUrlTree(["/login"], { queryParams: { returnUrl: state.url } });
+    return router.createUrlTree(["/sin-conexion"]);
   }
 };

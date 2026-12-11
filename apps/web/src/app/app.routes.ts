@@ -14,12 +14,14 @@ const HOME_ROUTE: Routes = runtimeConfig.devNoAuth
   : [{ path: "", loadComponent: () => import("./features/auth/workspace-redirect.component").then(m => m.WorkspaceRedirectComponent), canActivate: [authGuard] }];
 
 export const APP_ROUTES: Routes = [
-  { path: "login", loadComponent: () => import("./features/auth/login.component").then(m => m.LoginComponent) },
-  { path: "register", loadComponent: () => import("./features/auth/login.component").then(m => m.LoginComponent), data: { register: true } },
+  // Sin login: todos usan la cuenta compartida del estudio.
+  { path: "login", redirectTo: "", pathMatch: "full" },
+  { path: "register", redirectTo: "", pathMatch: "full" },
+  { path: "sin-conexion", loadComponent: () => import("./features/auth/offline.component").then(m => m.OfflineComponent) },
   ...HOME_ROUTE,
   { path: "brands/:brandId", redirectTo: "brands/:brandId/estudio", pathMatch: "full" },
   { path: "brands/:brandId/estudio", loadComponent: () => import("./features/studio/studio-home.component").then(m => m.StudioHomeComponent), canActivate: guards },
-  { path: "brands/:brandId/ideas/new", loadComponent: () => import("./features/workspace/idea-page.component").then(m => m.IdeaPageComponent), canActivate: guards },
+  { path: "brands/:brandId/ideas/new", redirectTo: "brands/:brandId/estudio" },
   { path: "brands/:brandId/outputs/:outputId", loadComponent: () => import("./features/studio/carousel-editor.component").then(m => m.CarouselEditorComponent), canActivate: guards, canDeactivate: [(component: { canDeactivate: () => boolean }) => component.canDeactivate()] },
   // Las fichas y el radar viven en polyedro-editorial; aquí se vuelve al estudio.
   { path: "brands/:brandId/topics/:topicId", redirectTo: "brands/:brandId/estudio" },
