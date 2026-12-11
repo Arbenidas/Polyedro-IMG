@@ -167,60 +167,71 @@
     @if(panel()){
       <aside class="drawer" aria-label="Inspector contextual">
         @if(panel() === 'design'){
-          <section class="drawer-section" aria-label="Estilos y paleta">
+          <section class="drawer-section" aria-label="Ambiente, textura y acabado">
             <header class="drawer-head">
               <div>
                 <span class="eyebrow">DIRECCIÓN VISUAL</span>
-                <h2>Estilos del carrusel</h2>
+                <h2>Estilo y acabado</h2>
               </div>
               <button type="button" class="ghost-icon" (click)="collapsePanel()" aria-label="Ocultar panel" title="Ocultar panel">
                 <poly-icon name="panel-close" [size]="16" />
               </button>
             </header>
 
-            <div class="segmented-bar" role="group" aria-label="Alcance del estilo">
-              <button type="button" [attr.aria-pressed]="applyScope === 'all'" (click)="applyScope = 'all'">Todo el carrusel</button>
+            <div class="segmented-bar" role="group" aria-label="Alcance del cambio">
+              <button type="button" [attr.aria-pressed]="applyScope === 'all'" (click)="applyScope = 'all'">Todo</button>
               <button type="button" [attr.aria-pressed]="applyScope === 'current'" (click)="applyScope = 'current'">Esta lámina</button>
             </div>
 
-            <div class="composition-grid">
-              @for(d of directions; track d.id){
-                <button
-                  type="button"
-                  class="composition-card"
-                  [class.selected]="currentDirection() === d.id"
-                  [attr.aria-pressed]="currentDirection() === d.id"
-                  [disabled]="busy()"
-                  (click)="pickDirection(d.id)"
-                  [title]="d.description">
-                  @if(directionThumbs()[d.id]; as url){
-                    <img [src]="url" [alt]="'Vista previa con ' + d.label">
-                  }@else{
-                    <span class="composition-skeleton" aria-hidden="true"></span>
-                  }
-                  <span class="composition-meta">
-                    <strong>{{d.label}}</strong>
-                    <small>{{d.description}}</small>
-                  </span>
-                  @if(currentDirection() === d.id){<span class="check-badge" aria-hidden="true"><poly-icon name="check" [size]="11" /></span>}
-                </button>
-              }
+            <div class="drawer-block">
+              <span class="eyebrow">AMBIENTE Y PALETA (NO ALTERA EL TEXTO)</span>
+              <div class="ambient-grid">
+                @for(preset of ambientPresets; track preset.id){
+                  <button
+                    type="button"
+                    class="ambient-card"
+                    [class.selected]="activeAmbientId() === preset.id"
+                    (click)="applyAmbientPreset(preset)">
+                    <span class="ambient-preview" [style.background]="preset.background">
+                      <i class="amb-ink" [style.background]="preset.ink"></i>
+                      <i class="amb-acc" [style.background]="preset.accent"></i>
+                      <i class="amb-pan" [style.background]="preset.panel"></i>
+                    </span>
+                    <span class="ambient-meta">
+                      <strong>{{preset.label}}</strong>
+                      <small>{{preset.detail}}</small>
+                    </span>
+                  </button>
+                }
+              </div>
             </div>
 
             <div class="drawer-block">
-              <span class="eyebrow">COLOR Y SUPERFICIE</span>
-              <div class="surface-pills" role="group" aria-label="Tema de superficie">
-                <button type="button" [attr.aria-pressed]="design.theme === 'paper'" (click)="designChanged.emit({theme:'paper'})">Papel claro</button>
-                <button type="button" [attr.aria-pressed]="design.theme === 'ink'" (click)="designChanged.emit({theme:'ink'})">Tinta oscura</button>
-                <button type="button" [attr.aria-pressed]="design.theme === 'blue'" (click)="designChanged.emit({theme:'blue'})">Azul editorial</button>
+              <span class="eyebrow">TEXTURA DE FONDO</span>
+              <div class="surface-pills" role="group" aria-label="Textura de fondo">
+                <button type="button" (click)="applySurfaceTexture('none')">Liso</button>
+                <button type="button" (click)="applySurfaceTexture('paper-cream-grain')">Papel</button>
+                <button type="button" (click)="applySurfaceTexture('cutting-mat-green')">Tapete</button>
               </div>
-              <div class="palette-row" aria-label="Paleta activa">
-                @for(color of palette(); track $index){
-                  <label class="color-chip">
-                    <span class="chip-preview" [style.background]="color"></span>
-                    <small>{{$index < 3 ? ['Tinta', 'Acento', 'Fondo'][$index] : 'Extra'}}</small>
-                    <input type="color" [ngModel]="color" (ngModelChange)="setPalette($event, $index)">
-                  </label>
+            </div>
+
+            <div class="drawer-block">
+              <span class="eyebrow">ACABADO PHOTOSHOP</span>
+              <div class="surface-pills" role="group" aria-label="Acabado global">
+                <button type="button" (click)="applyFinish('none')">Limpio</button>
+                <button type="button" (click)="applyFinish('film-grain')">Grano</button>
+                <button type="button" (click)="applyFinish('folded-poster')">Póster</button>
+              </div>
+            </div>
+
+            <div class="drawer-block">
+              <span class="eyebrow">TIPOGRAFÍA</span>
+              <div class="font-pair-list">
+                @for(pair of fontPairs; track pair.id){
+                  <button type="button" class="font-pair-btn" (click)="applyFontPair(pair.id)">
+                    <strong>{{pair.label}}</strong>
+                    <small [style.fontFamily]="pair.id">{{pair.sample}}</small>
+                  </button>
                 }
               </div>
             </div>
@@ -254,81 +265,49 @@
           </section>
 
         }@else if(panel() === 'image'){
-          <section class="drawer-section" aria-label="Imagen y capas IA">
-            <header class="drawer-head compact-head">
-              <h2>Imagen y Capas</h2>
+          <section class="drawer-section" aria-label="Generar imagen IA">
+            <header class="drawer-head">
+              <div><span class="eyebrow">ARTE CON IA</span><h2>Generar elemento</h2></div>
               <button type="button" class="ghost-icon" (click)="collapsePanel()" aria-label="Ocultar panel" title="Ocultar panel">
                 <poly-icon name="panel-close" [size]="15" />
               </button>
             </header>
 
             <div class="drawer-block">
-              <span class="section-label">Estilos de IA</span>
-              <div class="style-card-grid" role="radiogroup" aria-label="Estilo visual de la imagen">
+              <span class="eyebrow">TÉCNICA VISUAL</span>
+              <div class="ai-style-grid" role="radiogroup" aria-label="Estilo visual de la imagen">
                 @for(card of imageStyleCards; track card.id){
                   <button
                     type="button"
                     role="radio"
-                    class="art-style-card"
+                    class="ai-style-chip"
                     [attr.aria-checked]="imageTechnique === card.id"
+                    [class.selected]="imageTechnique === card.id"
                     (click)="selectImageTechnique(card.id)">
-                    <span class="art-preview" [attr.data-style]="card.preview" aria-hidden="true">
-                      <svg viewBox="0 0 120 76" fill="none">
-                        @if(card.preview === 'editorial'){
-                          <rect width="120" height="76" rx="6" fill="#ebe7df"/>
-                          <ellipse cx="64" cy="56" rx="34" ry="8" fill="#1a1816" opacity=".16"/>
-                          <path d="M18 39h38c10 0 18-6 26-14l20-16" stroke="#d94e24" stroke-width="11" stroke-linecap="round"/>
-                          <rect x="34" y="25" width="32" height="26" rx="7" fill="#e85527"/>
-                          <rect x="20" y="31" width="14" height="4.5" rx="2" fill="#8f8980"/>
-                          <rect x="20" y="40" width="14" height="4.5" rx="2" fill="#6d6861"/>
-                        }@else if(card.preview === 'sticker'){
-                          <rect width="120" height="76" rx="6" fill="#232220"/>
-                          <path d="M18 39h38c10 0 18-6 26-14l20-16" stroke="#ffffff" stroke-width="17" stroke-linecap="round"/>
-                          <rect x="30" y="21" width="40" height="34" rx="10" fill="#ffffff"/>
-                          <path d="M18 39h38c10 0 18-6 26-14l20-16" stroke="#e85527" stroke-width="10" stroke-linecap="round"/>
-                          <rect x="34" y="25" width="32" height="26" rx="7" fill="#f06332"/>
-                          <rect x="19" y="31" width="15" height="4.5" rx="2" fill="#c7c2b9"/>
-                          <rect x="19" y="40" width="15" height="4.5" rx="2" fill="#9e988f"/>
-                        }@else if(card.preview === 'riso'){
-                          <rect width="120" height="76" rx="6" fill="#f2ece1"/>
-                          <path d="M21 41h38c10 0 18-6 26-14l20-16" stroke="#2d5ea8" stroke-width="10" stroke-linecap="round" opacity=".5"/>
-                          <rect x="37" y="28" width="32" height="26" rx="7" fill="#2d5ea8" opacity=".45"/>
-                          <path d="M18 39h38c10 0 18-6 26-14l20-16" stroke="#e05850" stroke-width="10" stroke-linecap="round" opacity=".88"/>
-                          <rect x="34" y="25" width="32" height="26" rx="7" fill="#e05850" opacity=".85"/>
-                          <rect x="20" y="31" width="14" height="4.5" rx="2" fill="#325e9e"/>
-                          <rect x="20" y="40" width="14" height="4.5" rx="2" fill="#325e9e"/>
-                        }@else{
-                          <rect width="120" height="76" rx="6" fill="#eb9b34"/>
-                          <path d="M18 39h38c10 0 18-6 26-14l20-16" stroke="#5b3424" stroke-width="11" stroke-linecap="round"/>
-                          <rect x="34" y="25" width="32" height="26" rx="7" fill="#4d2b1d"/>
-                          <rect x="20" y="31" width="14" height="4.5" rx="2" fill="#7c4731"/>
-                          <rect x="20" y="40" width="14" height="4.5" rx="2" fill="#7c4731"/>
-                        }
-                      </svg>
+                    <span class="ai-style-swatch" [style.background]="card.swatch" aria-hidden="true">
+                      <poly-icon [name]="card.icon" [size]="14" />
                     </span>
-                    <strong>{{card.label}}</strong>
+                    <span class="ai-style-text">
+                      <strong>{{card.label}}</strong>
+                      <small>{{card.tag}}</small>
+                    </span>
                   </button>
                 }
               </div>
             </div>
 
-            <div class="drawer-block prompt-block">
-              <div class="prompt-field">
-                <label class="sr-only" for="wb-ai-prompt">Describe el objeto o escena</label>
-                <textarea
-                  id="wb-ai-prompt"
-                  rows="3"
-                  [(ngModel)]="description"
-                  [disabled]="busy()"
-                  placeholder="Enchufe industrial naranja de perfil, recorte fotográfico limpio…"></textarea>
-                <div class="prompt-foot">
-                  <span class="ia-chip">IA</span>
-                  <div class="mode-mini-toggle" role="group" aria-label="Tipo de capa">
-                    <button type="button" [attr.aria-pressed]="imageMode === 'object'" (click)="imageMode = 'object'">Recorte</button>
-                    <button type="button" [attr.aria-pressed]="imageMode === 'illustration'" (click)="imageMode = 'illustration'">Escena</button>
-                  </div>
-                </div>
+            <div class="drawer-block">
+              <span class="eyebrow">QUÉ QUIERES GENERAR</span>
+              <div class="segmented-bar" role="group" aria-label="Tipo de capa">
+                <button type="button" [attr.aria-pressed]="imageMode === 'object'" (click)="imageMode = 'object'">Recorte PNG</button>
+                <button type="button" [attr.aria-pressed]="imageMode === 'illustration'" (click)="imageMode = 'illustration'">Escena / Foto</button>
               </div>
+              <textarea
+                id="wb-ai-prompt"
+                rows="3"
+                [(ngModel)]="description"
+                [disabled]="busy()"
+                placeholder="Ej. Cronómetro metálico retro de estudio, luz natural…"></textarea>
               @if(checking()){<p class="drawer-hint">Comprobando disponibilidad…</p>}
               <button
                 type="button"
@@ -336,70 +315,25 @@
                 [disabled]="busy() || !description.trim() || (localMode && availability()?.ready !== true)"
                 (click)="addGeneratedImage()">
                 <poly-icon name="sparkles" [size]="15" />
-                <span>{{busy() ? 'Generando capa…' : 'Generar capa IA'}}</span>
+                <span>{{busy() ? 'Generando…' : 'Generar e insertar'}}</span>
               </button>
             </div>
 
-            <div class="drawer-block inline-layers-block">
-              <div class="section-row">
-                <span class="section-label">Capas de la lámina</span>
-                <button type="button" class="text-link-mini" (click)="openPanel('layers')">Ver todas</button>
-              </div>
-              <ol class="layer-list compact-layers">
-                @for(layer of layers(); track layer.id){
-                  <li
-                    class="layer-row"
-                    draggable="true"
-                    [class.selected]="elementId() === layer.id"
-                    [class.muted]="layer.hidden"
-                    [class.drag-over]="layerOverId() === layer.id"
-                    [attr.data-kind]="layer.type"
-                    (dragstart)="onLayerDragStart(layer.id, $event)"
-                    (dragover)="onLayerDragOver(layer.id, $event)"
-                    (drop)="onLayerDrop(layer.id, $event)"
-                    (dragend)="onLayerDragEnd()">
-                    <button type="button" class="layer-main" [disabled]="layer.hidden" (click)="selectLayer(layer)">
-                      <span class="layer-thumb" [attr.data-kind]="layer.type" [style.background]="layer.type === 'rect' || layer.type === 'circle' || layer.type === 'ellipse' ? layerSwatch(layer) : null" aria-hidden="true">
-                        @if(layer.type === 'text'){
-                          <span class="thumb-aa">Aa</span>
-                        }@else if(layer.type === 'image'){
-                          <poly-icon name="image" [size]="13" />
-                        }@else if(layer.type === 'svg' || layer.type === 'line'){
-                          <poly-icon [name]="layerIcon(layer)" [size]="13" />
-                        }
-                      </span>
-                      <span class="layer-name">
-                        {{layerLabel(layer)}}
-                        @if(layerDepthTag(layer); as tag){<em class="depth-inline">({{tag}})</em>}
-                      </span>
-                    </button>
-                    <button type="button" class="layer-btn" [attr.aria-pressed]="!!layer.hidden" [attr.aria-label]="(layer.hidden ? 'Mostrar ' : 'Ocultar ') + layerLabel(layer)" [title]="layer.hidden ? 'Mostrar' : 'Ocultar'" (click)="toggleHidden(layer)">
-                      <poly-icon [name]="layer.hidden ? 'eye-off' : 'eye'" [size]="13" />
-                    </button>
-                    <button type="button" class="layer-btn" [attr.aria-pressed]="locked(layer)" [attr.aria-label]="(locked(layer) ? 'Desbloquear ' : 'Bloquear ') + layerLabel(layer)" [title]="locked(layer) ? 'Desbloquear' : 'Bloquear'" (click)="toggleLock(layer)">
-                      <poly-icon [name]="locked(layer) ? 'lock' : 'lock-open'" [size]="13" />
-                    </button>
-                  </li>
-                }
-              </ol>
+            <div class="drawer-block">
+              <span class="eyebrow">AUTO-DECORAR</span>
+              <p class="drawer-hint">La IA lee tu lámina y crea 2 recortes acordes al tema.</p>
+              <button
+                type="button"
+                class="secondary-btn wide-btn"
+                [disabled]="busy() || (localMode && availability()?.ready !== true)"
+                (click)="fillSlide()">
+                <poly-icon name="wand" [size]="14" />
+                <span>{{busy() ? 'Generando…' : 'Proponer 2 recortes IA'}}</span>
+              </button>
+              @if(fillPlan().length){
+                <ul class="fill-plan">@for(item of fillPlan(); track $index){<li>{{item}}</li>}</ul>
+              }
             </div>
-
-            <details class="auto-fill-details">
-              <summary><poly-icon name="wand" [size]="13" /> Autocompletar con 2 stickers IA</summary>
-              <div class="auto-fill-box">
-                <p>La IA lee tu lámina, propone 2 objetos del tema y los inserta recortados.</p>
-                <button
-                  type="button"
-                  class="secondary-btn wide-btn"
-                  [disabled]="busy() || (localMode && availability()?.ready !== true)"
-                  (click)="fillSlide()">
-                  {{busy() ? 'Rellenando…' : 'Proponer y recortar objetos'}}
-                </button>
-                @if(fillPlan().length){
-                  <ul class="fill-plan">@for(item of fillPlan(); track $index){<li>{{item}}</li>}</ul>
-                }
-              </div>
-            </details>
           </section>
 
         }@else if(panel() === 'element' && element()?.type === 'image'){
@@ -449,17 +383,59 @@
           </section>
 
         }@else if(panel() === 'shapes'){
-          <section class="drawer-section" aria-label="Añadir formas">
+          <section class="drawer-section" aria-label="Añadir elementos editoriales">
             <header class="drawer-head">
-              <div><span class="eyebrow">ELEMENTOS</span><h2>Formas geométricas</h2></div>
+              <div><span class="eyebrow">ELEMENTOS</span><h2>Formas y collage</h2></div>
               <button type="button" class="ghost-icon" (click)="collapsePanel()" aria-label="Ocultar panel"><poly-icon name="panel-close" [size]="16" /></button>
             </header>
-            <div class="shape-grid">
-              <button type="button" class="shape-tile" (click)="addShape('rect')" aria-label="Rectángulo"><span class="shape rect"></span><small>Bloque</small></button>
-              <button type="button" class="shape-tile" (click)="addShape('rounded')" aria-label="Tarjeta redondeada"><span class="shape rounded"></span><small>Tarjeta</small></button>
-              <button type="button" class="shape-tile" (click)="addShape('pill')" aria-label="Píldora"><span class="shape pill"></span><small>Sticker</small></button>
-              <button type="button" class="shape-tile" (click)="addShape('circle')" aria-label="Círculo"><span class="shape circle"></span><small>Círculo</small></button>
-              <button type="button" class="shape-tile wide-tile" (click)="addShape('line')" aria-label="Línea divisora"><span class="shape line"></span><small>Filete divisor</small></button>
+
+            <div class="drawer-block">
+              <span class="eyebrow">COLLAGE &amp; EDITORIAL</span>
+              <div class="editorial-el-grid">
+                <button type="button" class="el-tile" (click)="addEditorialElement('sticky-note')">
+                  <span class="el-icon postit" aria-hidden="true"></span>
+                  <strong>Post-it + cinta</strong>
+                </button>
+                <button type="button" class="el-tile" (click)="addEditorialElement('paper-strip')">
+                  <span class="el-icon strip" aria-hidden="true">Aa</span>
+                  <strong>Tira de papel</strong>
+                </button>
+                <button type="button" class="el-tile" (click)="addEditorialElement('ui-frame')">
+                  <span class="el-icon uiframe" aria-hidden="true"></span>
+                  <strong>Marco UI</strong>
+                </button>
+                <button type="button" class="el-tile" (click)="addEditorialElement('starburst')">
+                  <span class="el-icon burst" aria-hidden="true">✴</span>
+                  <strong>Starburst</strong>
+                </button>
+                <button type="button" class="el-tile" (click)="addEditorialElement('hand-oval')">
+                  <span class="el-icon oval" aria-hidden="true"></span>
+                  <strong>Óvalo a mano</strong>
+                </button>
+                <button type="button" class="el-tile" (click)="addEditorialElement('hand-arrow')">
+                  <span class="el-icon arrow" aria-hidden="true">↝</span>
+                  <strong>Flecha curva</strong>
+                </button>
+                <button type="button" class="el-tile" (click)="addEditorialElement('masking-tape')">
+                  <span class="el-icon tape" aria-hidden="true"></span>
+                  <strong>Cinta adhesiva</strong>
+                </button>
+                <button type="button" class="el-tile" (click)="addEditorialElement('highlighter')">
+                  <span class="el-icon marker" aria-hidden="true"></span>
+                  <strong>Marcador</strong>
+                </button>
+              </div>
+            </div>
+
+            <div class="drawer-block">
+              <span class="eyebrow">FORMAS BÁSICAS</span>
+              <div class="shape-grid">
+                <button type="button" class="shape-tile" (click)="addShape('rect')" aria-label="Rectángulo"><span class="shape rect"></span><small>Bloque</small></button>
+                <button type="button" class="shape-tile" (click)="addShape('rounded')" aria-label="Tarjeta redondeada"><span class="shape rounded"></span><small>Tarjeta</small></button>
+                <button type="button" class="shape-tile" (click)="addShape('pill')" aria-label="Píldora"><span class="shape pill"></span><small>Pill</small></button>
+                <button type="button" class="shape-tile" (click)="addShape('circle')" aria-label="Círculo"><span class="shape circle"></span><small>Círculo</small></button>
+                <button type="button" class="shape-tile wide-tile" (click)="addShape('line')" aria-label="Línea divisora"><span class="shape line"></span><small>Filete divisor</small></button>
+              </div>
             </div>
           </section>
 
@@ -524,17 +500,22 @@
                   (dragover)="onLayerDragOver(layer.id, $event)"
                   (drop)="onLayerDrop(layer.id, $event)"
                   (dragend)="onLayerDragEnd()">
-                  <span class="layer-grip" aria-hidden="true"><poly-icon name="grip" [size]="13" /></span>
+                  <span class="layer-grip" aria-hidden="true"><poly-icon name="grip" [size]="12" /></span>
                   <button type="button" class="layer-main" [disabled]="layer.hidden" (click)="selectLayer(layer)">
-                    <span class="layer-icon" aria-hidden="true"><poly-icon [name]="layerIcon(layer)" [size]="14" /></span>
+                    <span class="layer-thumb" [attr.data-kind]="layer.type" [style.background]="layer.type === 'rect' || layer.type === 'circle' || layer.type === 'ellipse' ? layerSwatch(layer) : null" aria-hidden="true">
+                      @if(layer.type === 'text'){<span class="thumb-aa">Aa</span>}
+                      @else{<poly-icon [name]="layerIcon(layer)" [size]="12" />}
+                    </span>
                     <span class="layer-name">{{layerLabel(layer)}}</span>
-                    @if(layerDepthTag(layer); as tag){<span class="depth-tag">{{tag}}</span>}
                   </button>
                   <button type="button" class="layer-btn" [attr.aria-pressed]="!!layer.hidden" [attr.aria-label]="(layer.hidden ? 'Mostrar ' : 'Ocultar ') + layerLabel(layer)" [title]="layer.hidden ? 'Mostrar' : 'Ocultar'" (click)="toggleHidden(layer)">
-                    <poly-icon [name]="layer.hidden ? 'eye-off' : 'eye'" [size]="14" />
+                    <poly-icon [name]="layer.hidden ? 'eye-off' : 'eye'" [size]="13" />
                   </button>
                   <button type="button" class="layer-btn" [attr.aria-pressed]="locked(layer)" [attr.aria-label]="(locked(layer) ? 'Desbloquear ' : 'Bloquear ') + layerLabel(layer)" [title]="locked(layer) ? 'Desbloquear' : 'Bloquear'" (click)="toggleLock(layer)">
-                    <poly-icon [name]="locked(layer) ? 'lock' : 'lock-open'" [size]="14" />
+                    <poly-icon [name]="locked(layer) ? 'lock' : 'lock-open'" [size]="13" />
+                  </button>
+                  <button type="button" class="layer-btn layer-del" [attr.aria-label]="'Eliminar ' + layerLabel(layer)" title="Eliminar capa" (click)="removeLayerById(layer.id, $event)">
+                    <poly-icon name="trash" [size]="12" />
                   </button>
                 </li>
               }

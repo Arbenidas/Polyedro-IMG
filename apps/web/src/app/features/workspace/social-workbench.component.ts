@@ -10,7 +10,7 @@ import { ART_DIRECTIONS } from './social-layout';
 import { recomposeSlide } from './social-recompose';
 import { withSlideText } from '../carousel/carousel-bridge';
 import { socialPalette } from './output-export';
-import { bringLayerToFront, insertLayerBeforeText, moveLayerBefore, reorderLayer, sendLayerBehindText } from './social-scene.mutations';
+import { bringLayerToFront, insertLayerBeforeText, moveLayerBefore, recolorScene, remapSceneFonts, reorderLayer, sendLayerBehindText } from './social-scene.mutations';
 import { auditCarousel, type CarouselIssue } from './carousel-audit';
 import { IconComponent, type IconName } from '../../shared/icon.component';
 
@@ -27,12 +27,43 @@ export const WORKBENCH_FONTS = [
   { id: 'Caveat', label: 'Caveat' },
 ];
 
-export const IMAGE_STYLE_CARDS: Array<{ id: LocalTechnique; label: string; tag: string; preview: 'editorial' | 'sticker' | 'riso' | 'duotone'; mode: 'object' | 'illustration' }> = [
-  { id: 'editorial-photography', label: 'Foto editorial', tag: 'Luz natural', preview: 'editorial', mode: 'illustration' },
-  { id: 'clay-sculpture', label: 'Sticker recorte', tag: 'Borde limpio', preview: 'sticker', mode: 'object' },
-  { id: 'risograph', label: 'Risografía', tag: 'Grano 2 tintas', preview: 'riso', mode: 'object' },
-  { id: 'photographic-duotone', label: 'Duotono', tag: 'Trama impresa', preview: 'duotone', mode: 'illustration' },
+export const IMAGE_STYLE_CARDS: Array<{ id: LocalTechnique; label: string; tag: string; swatch: string; icon: IconName; mode: 'object' | 'illustration' }> = [
+  { id: 'editorial-photography', label: 'Foto estudio', tag: 'Luz natural', swatch: 'linear-gradient(135deg,#e7e1d5,#8c7a6b)', icon: 'camera', mode: 'illustration' },
+  { id: 'paper-collage', label: 'Recorte collage', tag: 'Sticker PNG', swatch: 'linear-gradient(135deg,#2a2724,#e85527)', icon: 'scissors', mode: 'object' },
+  { id: 'clay-sculpture', label: '3D Arcilla', tag: 'Mate táctil', swatch: 'linear-gradient(135deg,#f3a683,#e05a2b)', icon: 'shapes', mode: 'object' },
+  { id: 'risograph', label: 'Risografía', tag: '2 tintas grano', swatch: 'linear-gradient(135deg,#2563eb,#e84a27)', icon: 'sparkles', mode: 'object' },
+  { id: 'photographic-duotone', label: 'B&N / Duotono', tag: 'Trama impresa', swatch: 'linear-gradient(135deg,#18181b,#f59e0b)', icon: 'image', mode: 'illustration' },
+  { id: 'ink-drawing', label: 'Trazo a mano', tag: 'Tinta y crayón', swatch: 'linear-gradient(135deg,#f5f2eb,#1d4ed8)', icon: 'pen', mode: 'object' },
 ];
+
+export type AmbientPreset = {
+  id: string;
+  label: string;
+  detail: string;
+  background: string;
+  ink: string;
+  muted: string;
+  accent: string;
+  panel: string;
+};
+
+export const AMBIENT_PRESETS: AmbientPreset[] = [
+  { id: 'paper-cream', label: 'Papel Crema', detail: 'Editorial cálido', background: '#F5F2EB', ink: '#161514', muted: '#6B665E', accent: '#E85527', panel: '#FFFFFF' },
+  { id: 'ink-dark', label: 'Tinta Oscura', detail: 'Alto contraste', background: '#141413', ink: '#F5F2EB', muted: '#A8A29E', accent: '#FF5C28', panel: '#22211E' },
+  { id: 'swiss-red', label: 'Suizo Rojo', detail: 'Blanco y bermellón', background: '#F7F5F0', ink: '#141413', muted: '#57534E', accent: '#E63B1F', panel: '#FFFFFF' },
+  { id: 'cutting-mat', label: 'Tapete Verde', detail: 'Collage de estudio', background: '#3F6A3C', ink: '#F5F2EB', muted: '#D1E4CF', accent: '#F2DF3A', panel: '#6B442A' },
+  { id: 'cobalt-zine', label: 'Cobalto Zine', detail: 'Azul y crema', background: '#111827', ink: '#F5F0E4', muted: '#94A3B8', accent: '#2563EB', panel: '#1E293B' },
+  { id: 'sand-teal', label: 'Arena & Teal', detail: 'Minimalista suave', background: '#EFECE4', ink: '#1C1917', muted: '#78716C', accent: '#0F766E', panel: '#FFFFFF' },
+];
+
+export const FONT_PAIRS = [
+  { id: 'Space Grotesk Variable', label: 'Editorial Grotesca', sample: 'Space Grotesk' },
+  { id: 'Instrument Serif', label: 'Revista Serif', sample: 'Instrument Serif' },
+  { id: 'Anton', label: 'Póster Condensado', sample: 'Anton Display' },
+  { id: 'Share Tech Mono', label: 'Técnica Mono', sample: 'Share Tech Mono' },
+] as const;
+
+const GRAIN_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.55 0"/></filter><rect width="1080" height="1350" filter="url(#n)"/></svg>`;
 
 @Component({
   selector: 'poly-social-workbench',
@@ -96,6 +127,9 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
 
   readonly directions = ART_DIRECTIONS;
   readonly imageStyleCards = IMAGE_STYLE_CARDS;
+  readonly ambientPresets = AMBIENT_PRESETS;
+  readonly fontPairs = FONT_PAIRS;
+  readonly activeAmbientId = signal<string>('');
   readonly directionPreview = signal<{ state: 'idle' | 'loading' | 'ready' | 'error'; url?: string }>({ state: 'idle' });
   renewMode: 'text' | 'composition' | 'images' = 'text';
   applyScope: 'current' | 'all' = 'all';
@@ -409,6 +443,148 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
       elements: [...slide.scene.elements, { id, type: 'text', role: 'custom', x: 96, y: Math.round(slide.scene.height / 2 - preset.height / 2), width: slide.scene.width - 192, fill: ink, lineHeight: 1.08, ...preset }],
     });
     setTimeout(() => { this.activeSlide.set(slide.id!); this.canvas()?.select(id); }, 60);
+  }
+
+  applyAmbientPreset(preset: AmbientPreset) {
+    const targets = this.applyScope === 'all' ? this.slides : [this.slide()].filter((s): s is SocialSlide => !!s);
+    for (const slide of targets) {
+      if (!slide.scene) continue;
+      const bg = slide.scene.background || '#F5F2EB';
+      const darkBg = parseInt(bg.slice(1, 3), 16) * 0.299 + parseInt(bg.slice(3, 5), 16) * 0.587 + parseInt(bg.slice(5, 7), 16) * 0.114 < 120;
+      const from = {
+        background: bg,
+        ink: darkBg ? '#F5F2EB' : '#161514',
+        muted: darkBg ? '#A8A29E' : '#6B665E',
+        accent: this.palette()[1] ?? '#E85527',
+        panel: darkBg ? '#22211E' : '#FFFFFF',
+      };
+      const next = recolorScene(slide.scene, from, {
+        background: preset.background,
+        ink: preset.ink,
+        muted: preset.muted,
+        accent: preset.accent,
+        panel: preset.panel,
+      });
+      this.emit(slide, next);
+    }
+    this.activeAmbientId.set(preset.id);
+    this.notice.set(`Ambiente «${preset.label}» aplicado sin alterar el texto.`);
+  }
+
+  applySurfaceTexture(kind: 'none' | 'paper-cream-grain' | 'cutting-mat-green') {
+    const targets = this.applyScope === 'all' ? this.slides : [this.slide()].filter((s): s is SocialSlide => !!s);
+    for (const slide of targets) {
+      if (!slide.scene) continue;
+      const withoutBgTex = slide.scene.elements.filter(e => !(e.role === 'template' && e.type === 'image' && e.assetPath?.startsWith('/textures/')));
+      if (kind === 'none') {
+        this.emit(slide, { ...slide.scene, elements: withoutBgTex });
+        continue;
+      }
+      const texLayer: SocialCanvasElement = {
+        id: crypto.randomUUID(),
+        type: 'image',
+        role: 'template',
+        name: kind === 'cutting-mat-green' ? 'Fondo tapete verde' : 'Fondo papel crema',
+        x: 0,
+        y: 0,
+        width: slide.scene.width,
+        height: slide.scene.height,
+        assetPath: `/textures/${kind}.jpg`,
+        imageFit: 'cover',
+        locked: true,
+      };
+      this.emit(slide, {
+        ...slide.scene,
+        background: kind === 'cutting-mat-green' ? '#3F6A3C' : '#F5F2EB',
+        elements: [texLayer, ...withoutBgTex],
+      });
+    }
+    this.notice.set(kind === 'none' ? 'Textura de fondo retirada.' : 'Textura de fondo aplicada.');
+  }
+
+  applyFinish(kind: 'none' | 'film-grain' | 'folded-poster') {
+    const targets = this.applyScope === 'all' ? this.slides : [this.slide()].filter((s): s is SocialSlide => !!s);
+    for (const slide of targets) {
+      if (!slide.scene) continue;
+      const cleaned = slide.scene.elements.filter(e => e.role !== 'finish');
+      if (kind === 'none') {
+        this.emit(slide, { ...slide.scene, elements: cleaned });
+        continue;
+      }
+      const finishLayer: SocialCanvasElement = kind === 'folded-poster'
+        ? { id: crypto.randomUUID(), type: 'image', role: 'finish', name: 'Acabado póster doblado', x: 0, y: 0, width: slide.scene.width, height: slide.scene.height, assetPath: '/textures/folded-poster.jpg', imageFit: 'cover', blendMode: 'multiply', opacity: 0.42, locked: true }
+        : { id: crypto.randomUUID(), type: 'svg', role: 'finish', name: 'Acabado grano analógico', x: 0, y: 0, width: slide.scene.width, height: slide.scene.height, svg: GRAIN_SVG, blendMode: 'overlay', opacity: 0.24, locked: true };
+      this.emit(slide, { ...slide.scene, elements: [...cleaned, finishLayer] });
+    }
+    this.notice.set(kind === 'none' ? 'Acabado retirado.' : `Acabado ${kind === 'folded-poster' ? 'póster doblado' : 'grano analógico'} aplicado.`);
+  }
+
+  applyFontPair(family: string) {
+    const targets = this.applyScope === 'all' ? this.slides : [this.slide()].filter((s): s is SocialSlide => !!s);
+    for (const slide of targets) {
+      if (!slide.scene) continue;
+      this.emit(slide, remapSceneFonts(slide.scene, family));
+    }
+    this.notice.set(`Tipografía «${family}» aplicada.`);
+  }
+
+  removeLayerById(id: string, event: Event) {
+    event.stopPropagation();
+    const slide = this.slide();
+    if (!slide?.scene) return;
+    if (this.elementId() === id) this.closeSelection();
+    this.emit(slide, { ...slide.scene, elements: slide.scene.elements.filter(e => e.id !== id && e.anchor !== id) });
+  }
+
+  addEditorialElement(kind: 'sticky-note' | 'paper-strip' | 'ui-frame' | 'starburst' | 'hand-oval' | 'hand-arrow' | 'masking-tape' | 'highlighter') {
+    const slide = this.slide() ?? this.slides[0];
+    if (!slide?.scene) return;
+    const [, accent] = this.palette();
+    const color = accent ?? '#E85527';
+    const cx = Math.round(slide.scene.width / 2);
+    const cy = Math.round(slide.scene.height / 2);
+    const added: SocialCanvasElement[] = [];
+    let selectId = crypto.randomUUID();
+
+    if (kind === 'sticky-note') {
+      const noteId = selectId;
+      added.push(
+        { id: noteId, type: 'rect', role: 'custom', name: 'Post-it', x: cx - 150, y: cy - 125, width: 300, height: 250, fill: '#F7DF64', radius: 3, rotation: -3, shadowPreset: 'sticky-note' },
+        { id: crypto.randomUUID(), type: 'image', role: 'custom', anchor: noteId, name: 'Cinta adhesiva', x: cx - 64, y: cy - 144, width: 128, height: 36, rotation: -5, assetPath: '/textures/masking-tape.jpg', imageFit: 'cover', blendMode: 'multiply', opacity: 0.78 },
+        { id: crypto.randomUUID(), type: 'text', role: 'custom', anchor: noteId, name: 'Texto post-it', text: 'Dato clave aquí', x: cx - 126, y: cy - 40, width: 252, height: 90, rotation: -3, fontSize: 38, fontWeight: 700, fontFamily: 'Caveat', fill: '#1B1917', lineHeight: 1.15, textAlign: 'center' },
+      );
+    } else if (kind === 'paper-strip') {
+      const stripId = selectId;
+      added.push(
+        { id: stripId, type: 'rect', role: 'custom', name: 'Tira de papel', x: cx - 260, y: cy - 58, width: 520, height: 116, fill: color, radius: 2, rotation: -2, shadowPreset: 'sticky-note' },
+        { id: crypto.randomUUID(), type: 'text', role: 'custom', anchor: stripId, name: 'Texto tira', text: 'TITULAR', x: cx - 236, y: cy - 38, width: 472, height: 76, rotation: -2, fontSize: 64, fontWeight: 800, fontFamily: 'Space Grotesk Variable', fill: '#FFFFFF', lineHeight: 1.02, textAlign: 'center', charSpacing: -35 },
+      );
+    } else if (kind === 'ui-frame') {
+      const w = 420, h = 280;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><rect x="6" y="6" width="${w - 12}" height="${h - 12}" fill="none" stroke="${color}" stroke-width="2.5"/><rect x="1" y="1" width="10" height="10" fill="#fff" stroke="${color}" stroke-width="2"/><rect x="${w / 2 - 5}" y="1" width="10" height="10" fill="#fff" stroke="${color}" stroke-width="2"/><rect x="${w - 11}" y="1" width="10" height="10" fill="#fff" stroke="${color}" stroke-width="2"/><rect x="1" y="${h / 2 - 5}" width="10" height="10" fill="#fff" stroke="${color}" stroke-width="2"/><rect x="${w - 11}" y="${h / 2 - 5}" width="10" height="10" fill="#fff" stroke="${color}" stroke-width="2"/><rect x="1" y="${h - 11}" width="10" height="10" fill="#fff" stroke="${color}" stroke-width="2"/><rect x="${w / 2 - 5}" y="${h - 11}" width="10" height="10" fill="#fff" stroke="${color}" stroke-width="2"/><rect x="${w - 11}" y="${h - 11}" width="10" height="10" fill="#fff" stroke="${color}" stroke-width="2"/></svg>`;
+      added.push({ id: selectId, type: 'svg', role: 'custom', name: 'Marco selección UI', x: cx - w / 2, y: cy - h / 2, width: w, height: h, svg });
+    } else if (kind === 'starburst') {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><polygon points="100,8 118,60 172,34 142,84 194,104 140,122 168,172 116,144 98,194 82,142 30,168 58,118 6,98 60,82 34,30 84,58" fill="#F2DF3A" stroke="#161514" stroke-width="3" stroke-linejoin="round"/></svg>`;
+      added.push({ id: selectId, type: 'svg', role: 'custom', name: 'Starburst', x: cx - 110, y: cy - 110, width: 220, height: 220, svg, shadowPreset: 'soft-card' });
+    } else if (kind === 'hand-oval') {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 140"><path d="M36 74 C22 28, 128 10, 212 16 C308 22, 346 54, 332 92 C316 128, 198 134, 114 124 C44 116, 16 86, 48 54" fill="none" stroke="${color}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      added.push({ id: selectId, type: 'svg', role: 'custom', name: 'Óvalo a mano', x: cx - 190, y: cy - 75, width: 380, height: 150, svg });
+    } else if (kind === 'hand-arrow') {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 140"><path d="M20 112 C62 38, 134 26, 192 52" fill="none" stroke="${color}" stroke-width="8" stroke-linecap="round"/><path d="M168 24 L198 54 L162 72" fill="none" stroke="${color}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      added.push({ id: selectId, type: 'svg', role: 'custom', name: 'Flecha a mano', x: cx - 120, y: cy - 75, width: 240, height: 150, svg });
+    } else if (kind === 'masking-tape') {
+      added.push({ id: selectId, type: 'image', role: 'custom', name: 'Cinta adhesiva', x: cx - 110, y: cy - 32, width: 220, height: 64, rotation: -6, assetPath: '/textures/masking-tape.jpg', imageFit: 'cover', blendMode: 'multiply', opacity: 0.82 });
+    } else if (kind === 'highlighter') {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 80"><path d="M12 52 Q95 28 180 44 T348 34" fill="none" stroke="#F7DF34" stroke-width="26" stroke-linecap="round" opacity="0.88"/></svg>`;
+      added.push({ id: selectId, type: 'svg', role: 'custom', name: 'Trazo marcador', x: cx - 190, y: cy - 45, width: 380, height: 90, svg, blendMode: 'multiply' });
+    }
+
+    const elements = [...slide.scene.elements];
+    const finishIdx = elements.findIndex(e => e.role === 'finish');
+    if (finishIdx >= 0) elements.splice(finishIdx, 0, ...added);
+    else elements.push(...added);
+    this.emit(slide, { ...slide.scene, elements });
+    setTimeout(() => { this.activeSlide.set(slide.id!); this.canvas()?.select(selectId); }, 60);
   }
 
   addShape(kind: 'rect' | 'rounded' | 'pill' | 'circle' | 'line') {
