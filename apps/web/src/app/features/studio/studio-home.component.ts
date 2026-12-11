@@ -2,7 +2,7 @@ import { DatePipe } from "@angular/common";
 import { Component, OnDestroy, OnInit, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
-import type { CarouselStyleId, EditorialOutput } from "@polyedro/contracts";
+import type { EditorialOutput } from "@polyedro/contracts";
 import { AppHeaderComponent } from "../../shared/app-header.component";
 import { IconComponent } from "../../shared/icon.component";
 import { RemoteAssetService } from "../editor/remote-asset.service";
@@ -11,7 +11,7 @@ import { renderSocialScene } from "../workspace/social-canvas";
 import { WorkspaceService } from "../workspace/workspace.service";
 import { ensureFonts, sceneFamilies } from "./director-compose";
 import { OpenAiImagesService } from "./openai-images.service";
-import { CAROUSEL_STYLES, StudioService, type IdeaFormat } from "./studio.service";
+import { CAROUSEL_STYLES, StudioService, type IdeaFormat, type StudioStyleId } from "./studio.service";
 
 type Usage = { images: number; ideas: number; limits: { images: number; ideas: number } };
 export type CreationApproach = "editorial" | "full-ai";
@@ -50,7 +50,7 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
   idea = "";
   format: IdeaFormat = "carousel";
   approach: CreationApproach = "full-ai";
-  style: CarouselStyleId | "" = "";
+  style: StudioStyleId | "" = "";
   ownColors = false;
   palette = { primary: "#171613", secondary: "#e85527", tertiary: "#f2c94c" };
   private controller?: AbortController;

@@ -26,15 +26,18 @@ export const CREATIVE_STYLES: Array<{ id: string; label: string; prompt: string;
 
 export type IdeaFormat = "carousel" | "single";
 export type IdeaApproach = "editorial" | "full-ai";
-export type IdeaRequest = { idea: string; format: IdeaFormat; approach?: IdeaApproach; style?: CarouselStyleId; palette?: CarouselPalette; instruction?: string };
+export type StudioStyleId = "editorial-paper" | "photo-editorial" | "swiss-editorial" | "data-editorial" | "anatomy-grid" | "clay-editorial";
+export type IdeaRequest = { idea: string; format: IdeaFormat; approach?: IdeaApproach; style?: StudioStyleId; palette?: CarouselPalette; instruction?: string };
 /** Contenido de una pieza dirigida por la IA: imágenes por generar y su estilo común. */
 export type DirectedContent = EditorialOutputContent & { directorArt?: PendingArt[]; directorDesign?: DirectorDesign };
 
-export const CAROUSEL_STYLES: Array<{ id: CarouselStyleId; label: string; detail: string; swatch: string }> = [
-  { id: "grid-stickers", label: "Stickers", detail: "Cercano y didáctico", swatch: "linear-gradient(135deg,#f6f1e4 50%,#ffcf3f 50%)" },
-  { id: "bento-dark", label: "Bento oscuro", detail: "Tecnología e IA", swatch: "linear-gradient(135deg,#111318 55%,#7cf0c5 55%)" },
-  { id: "neo-brutal", label: "Neo brutal", detail: "Enérgico", swatch: "linear-gradient(135deg,#ff6b4a 50%,#4ad7ff 50%)" },
-  { id: "swiss-orange", label: "Suizo", detail: "Sobrio, con autoridad", swatch: "linear-gradient(135deg,#ffffff 60%,#ff5a1f 60%)" },
+export const CAROUSEL_STYLES: Array<{ id: StudioStyleId; label: string; detail: string; swatch: string }> = [
+  { id: "editorial-paper", label: "Editorial papel", detail: "Papel crema, naranja y stickers", swatch: "linear-gradient(135deg,#f5f2eb 55%,#e85527 55%)" },
+  { id: "photo-editorial", label: "Foto editorial", detail: "Foto a sangre + aire superior", swatch: "linear-gradient(180deg,#5d768d 55%,#3b4f3a 55%)" },
+  { id: "swiss-editorial", label: "Suizo / Checklist", detail: "Blanco puro y retícula 8pt", swatch: "linear-gradient(135deg,#ffffff 62%,#ff4f00 62%)" },
+  { id: "data-editorial", label: "Periodismo datos", detail: "Cifra monumental + barra", swatch: "linear-gradient(135deg,#f7f5f0 55%,#141413 55%)" },
+  { id: "anatomy-grid", label: "Anatomía técnica", detail: "Papel milimetrado + callouts", swatch: "linear-gradient(135deg,#f6f4ee 50%,#2563eb 50%)" },
+  { id: "clay-editorial", label: "3D Clay cálido", detail: "Arcilla mate sobre crema", swatch: "linear-gradient(135deg,#faf4ea 50%,#e05a2b 50%)" },
 ];
 
 export type CreativeRequest = { title: string; prompt: string; style: string; format: CanvasFormat; palette: string[]; quality: ImageQuality };
