@@ -230,80 +230,103 @@ function palette(value: unknown): Palette | undefined {
 }
 
 /** Idea → carrusel (o imagen única): GPT investiga en la web y escribe el documento v2 de Polyedro. */
-/** Modelo de texto: fijado por variable o el más capaz de la cuenta (gpt-N más alto, sin mini/nano). */
-let textModel = TEXT_MODEL;
-let textChecked = !!Deno.env.get("OPENAI_TEXT_MODEL");
-async function bestTextModel() {
-  if (textChecked) return textModel;
-  textChecked = true;
-  const response = await fetch("https://api.openai.com/v1/models", { headers: { "Authorization": `Bearer ${OPENAI_API_KEY}` } }).catch(() => null);
-  const ids = ((await response?.json().catch(() => null) as { data?: Array<{ id: string }> } | null)?.data ?? []).map(m => m.id);
-  const version = (id: string) => parseFloat(/^gpt-(\d+(?:\.\d+)?)$/.exec(id)?.[1] ?? "0");
-  const best = ids.filter(id => version(id) >= 4.1).sort((a, b) => version(b) - version(a))[0];
-  console.log(JSON.stringify({ event: "img_openai_text_model", chosen: best ?? textModel, available: ids.filter(id => /^(gpt-\d|o\d)/.test(id)).slice(0, 40) }));
-  if (best) textModel = best;
-  return textModel;
+/**
+ * Modelos de texto: el más nuevo de la cuenta. Para dirigir, la variante de
+ * más razonamiento (astra > sol > estándar > terra > luna); para investigar,
+ * la eficiente (sol). Se detecta una sola vez aunque lleguen varias peticiones.
+ */
+const PINNED_TEXT = Deno.env.get("OPENAI_TEXT_MODEL");
+let modelsPromise: Promise<string[]> | null = null;
+function accountModels() {
+  modelsPromise ??= fetch("https://api.openai.com/v1/models", { headers: { "Authorization": `Bearer ${OPENAI_API_KEY}` } })
+    .then(r => r.json()).then((d: { data?: Array<{ id: string }> }) => (d.data ?? []).map(m => m.id)).catch(() => []);
+  return modelsPromise;
+}
+async function bestTextModel(role: "research" | "direct") {
+  if (PINNED_TEXT) return PINNED_TEXT;
+  const ids = await accountModels();
+  const score = (id: string) => {
+    const m = /^gpt-(\d+(?:\.\d+)?)(?:-(astra|sol|terra|luna))?$/.exec(id);
+    if (!m) return 0;
+    const variant = role === "direct" ? { astra: 0.4, sol: 0.3, terra: 0.2, luna: 0.1 } : { sol: 0.4, astra: 0.3, terra: 0.2, luna: 0.1 };
+    return parseFloat(m[1]!) * 10 + (m[2] ? variant[m[2] as keyof typeof variant] : 0.25);
+  };
+  const best = ids.filter(id => score(id) >= 41).sort((a, b) => score(b) - score(a))[0] ?? TEXT_MODEL;
+  return best;
 }
 
-type ResponsesOutput = { output?: Array<{ type: string; content?: Array<{ type: string; text?: string; annotations?: Array<{ type: string; url?: string; title?: string }> }> }>; error?: { message?: string } };
+type ResponsesOutput = { id?: string; status?: string; output?: Array<{ type: string; content?: Array<{ type: string; text?: string; annotations?: Array<{ type: string; url?: string; title?: string }> }> }>; error?: { message?: string } | null; incomplete_details?: { reason?: string } | null };
 
-/** Llamada a la Responses API con el mejor modelo; razonamiento solo en modelos que lo admiten. */
-async function respond(payload: Record<string, unknown>, effort: "low" | "medium" | "high") {
-  const model = await bestTextModel();
+const openaiHeaders = () => ({ "Authorization": `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" });
+function readOutput(data: ResponsesOutput) {
+  const parts = (data.output ?? []).filter(item => item.type === "message").flatMap(item => item.content ?? []).filter(part => part.type === "output_text");
+  return { text: parts.map(part => part.text ?? "").join(""), citations: parts.flatMap(part => part.annotations ?? []).filter(a => a.type === "url_citation" && a.url?.startsWith("https://")).map(a => ({ title: a.title || a.url!, url: a.url! })) };
+}
+
+/**
+ * Lanza la petición en modo background de OpenAI: responde al instante con un
+ * id y la web consulta el resultado, así ninguna dirección larga choca con el
+ * tiempo máximo de la función.
+ */
+async function startResponse(role: "research" | "direct", payload: Record<string, unknown>, effort: "low" | "medium" | "high") {
+  const model = await bestTextModel(role);
   const reasoning = parseFloat(/^gpt-(\d+(?:\.\d+)?)/.exec(model)?.[1] ?? "0") >= 5 ? { reasoning: { effort } } : {};
-  const response = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    headers: { "Authorization": `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model, ...reasoning, ...payload }),
-  });
+  const response = await fetch("https://api.openai.com/v1/responses", { method: "POST", headers: openaiHeaders(), body: JSON.stringify({ model, ...reasoning, ...payload, background: true, store: true }) });
   const data = await response.json().catch(() => null) as ResponsesOutput | null;
-  if (!response.ok) {
+  if (!response.ok || !data?.id) {
     if (response.status === 429) throw new HttpError(429, "rate_limited", "OpenAI está limitando las peticiones o se agotó el crédito. Reintenta en un momento.");
     throw new HttpError(502, "provider_error", data?.error?.message ?? `OpenAI respondió ${response.status}.`);
   }
-  const parts = (data?.output ?? []).filter(item => item.type === "message").flatMap(item => item.content ?? []).filter(part => part.type === "output_text");
-  return { model, text: parts.map(part => part.text ?? "").join(""), citations: parts.flatMap(part => part.annotations ?? []).filter(a => a.type === "url_citation" && a.url?.startsWith("https://")).map(a => ({ title: a.title || a.url!, url: a.url! })) };
+  return { job: data.id, model };
+}
+
+async function pollResponse(job: string) {
+  if (!/^resp_[A-Za-z0-9]+$/.test(job)) throw new HttpError(400, "invalid_request", "Trabajo no válido.");
+  const response = await fetch(`https://api.openai.com/v1/responses/${job}`, { headers: openaiHeaders() });
+  const data = await response.json().catch(() => null) as (ResponsesOutput & { model?: string }) | null;
+  if (!response.ok || !data) throw new HttpError(502, "provider_error", data?.error?.message ?? `OpenAI respondió ${response.status}.`);
+  if (data.status === "queued" || data.status === "in_progress") return { status: "running" as const };
+  if (data.status !== "completed") throw new HttpError(502, "provider_error", data.error?.message ?? `La IA no terminó (${data.incomplete_details?.reason ?? data.status}). Reintenta.`);
+  return { status: "done" as const, model: data.model ?? "", ...readOutput(data) };
 }
 
 const field = (value: unknown, max: number) => typeof value === "string" ? value.trim().slice(0, max) : "";
 
-/** Paso 1: investigar la idea en la web y devolver un brief con fuentes. */
-async function research(body: Record<string, unknown>) {
+/** Paso 1: lanzar la investigación de la idea en la web. */
+async function startResearch(body: Record<string, unknown>) {
   const material = field(body.idea, 4000);
   if (!material) throw new HttpError(400, "invalid_request", "Escribe la idea.");
-  const instructions = researchPrompt(field(body.instruction, 600) || undefined);
-  let result;
-  try { result = await respond({ instructions, input: material, tools: [{ type: "web_search" }] }, "low"); }
+  const payload = { instructions: researchPrompt(field(body.instruction, 600) || undefined), input: material };
+  try { return await startResponse("research", { ...payload, tools: [{ type: "web_search" }] }, "low"); }
   catch (error) {
     if (!(error instanceof HttpError) || error.status !== 502) throw error;
-    result = await respond({ instructions, input: material, tools: [{ type: "web_search_preview" }] }, "low");
+    return await startResponse("research", { ...payload, tools: [{ type: "web_search_preview" }] }, "low");
   }
-  const seen = new Set<string>();
-  const sources = result.citations.filter(s => !seen.has(s.url) && seen.add(s.url)).slice(0, 10);
-  return { brief: result.text.slice(0, 14000), sources, model: result.model };
 }
 
-/** Paso 2: dirigir la pieza con el brief: concepto, paleta, tipografía y capas de cada lámina. */
-async function direct(body: Record<string, unknown>) {
+function finishResearch(result: { text: string; citations: Array<{ title: string; url: string }>; model: string }) {
+  const seen = new Set<string>();
+  return { brief: result.text.slice(0, 14000), sources: result.citations.filter(s => !seen.has(s.url) && seen.add(s.url)).slice(0, 10), model: result.model };
+}
+
+/** Paso 2: lanzar la dirección de arte con el brief. */
+async function startDirect(body: Record<string, unknown>) {
   const material = field(body.idea, 4000), brief = field(body.brief, 14000);
   if (!material) throw new HttpError(400, "invalid_request", "Escribe la idea.");
   const format = body.format === "single" ? "single" : "carousel";
-  const chosen = palette(body.palette);
-  const sources = (Array.isArray(body.sources) ? body.sources : []).map(s => s as Record<string, unknown>).filter(s => typeof s.url === "string" && s.url.startsWith("https://")).slice(0, 10).map(s => ({ title: field(s.title, 160) || String(s.url), url: String(s.url) }));
-  const instructions = directorPrompt(format, chosen, field(body.style, 200) || undefined);
+  const instructions = directorPrompt(format, palette(body.palette), field(body.style, 200) || undefined);
   const input = `Devuelve el objeto json de la pieza.\nIDEA DE LA PERSONA: ${material}\n\nBRIEF DE INVESTIGACIÓN:\n${brief || "(sin investigación: usa solo conocimiento general seguro, sin cifras)"}`;
-  const readJson = (text: string): unknown => {
-    const clean = text.replace(/```(?:json)?/g, "");
-    try { return JSON.parse(clean.slice(clean.indexOf("{"), clean.lastIndexOf("}") + 1)); } catch { return null; }
-  };
-  let result = await respond({ instructions, input, text: { format: { type: "json_object" } } }, "medium");
-  let parsed = readJson(result.text);
-  if (!parsed) {
-    result = await respond({ instructions, input, text: { format: { type: "json_object" } } }, "low");
-    parsed = readJson(result.text);
-  }
+  return await startResponse("direct", { instructions, input, text: { format: { type: "json_object" } } }, "medium");
+}
+
+function finishDirect(body: Record<string, unknown>, result: { text: string; model: string }) {
+  const format = body.format === "single" ? "single" : "carousel";
+  const sources = (Array.isArray(body.sources) ? body.sources : []).map(s => s as Record<string, unknown>).filter(s => typeof s.url === "string" && s.url.startsWith("https://")).slice(0, 10).map(s => ({ title: field(s.title, 160) || String(s.url), url: String(s.url) }));
+  const clean = result.text.replace(/```(?:json)?/g, "");
+  let parsed: unknown = null;
+  try { parsed = JSON.parse(clean.slice(clean.indexOf("{"), clean.lastIndexOf("}") + 1)); } catch { /* abajo */ }
   if (!parsed) throw new HttpError(502, "invalid_provider_output", "La IA no devolvió un diseño legible. Reintenta.");
-  try { return { ...direction(parsed, format, sources, chosen), format, model: result.model }; }
+  try { return { ...direction(parsed, format, sources, palette(body.palette)), format, model: result.model }; }
   catch (error) {
     console.warn(JSON.stringify({ event: "img_openai_direct_invalid", head: JSON.stringify(parsed).slice(0, 1500) }));
     throw new HttpError(502, "invalid_provider_output", error instanceof Error ? error.message : "Diseño incompleto.");
@@ -337,9 +360,16 @@ Deno.serve(async request => {
     const started = Date.now();
     if (body.operation === "research" || body.operation === "direct") {
       await reserve(admin, request, "ideas");
-      const result = body.operation === "research" ? await research(body) : await direct(body);
-      console.log(JSON.stringify({ event: `img_openai_${body.operation}`, user, model: result.model, ms: Date.now() - started }));
-      return new Response(JSON.stringify(result), { headers });
+      const started_ = body.operation === "research" ? await startResearch(body) : await startDirect(body);
+      console.log(JSON.stringify({ event: `img_openai_${body.operation}_start`, user, model: started_.model }));
+      return new Response(JSON.stringify(started_), { headers });
+    }
+    if (body.operation === "job") {
+      const polled = await pollResponse(String(body.job ?? ""));
+      if (polled.status === "running") return new Response(JSON.stringify({ status: "running" }), { headers });
+      const result = body.step === "direct" ? finishDirect(body, polled) : finishResearch(polled);
+      console.log(JSON.stringify({ event: `img_openai_${body.step === "direct" ? "direct" : "research"}_done`, user, model: polled.model }));
+      return new Response(JSON.stringify({ status: "done", result }), { headers });
     }
     if (!["image", "carousel-art", "creative", "edit"].includes(String(body.operation))) throw new HttpError(400, "invalid_request", "Operación no válida.");
     await reserve(admin, request, "images");

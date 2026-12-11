@@ -61,10 +61,10 @@ export class StudioService {
   async createFromIdea(brandId: string, request: IdeaRequest, signal?: AbortSignal, onStage?: (stage: "research" | "direct" | "compose") => void): Promise<EditorialOutput> {
     // 1. Investigar: brief con datos, ángulo y referencias visuales.
     onStage?.("research");
-    const research = await this.openai.invoke<{ brief: string; sources: Array<{ title: string; url: string }> }>({ operation: "research", idea: request.idea, instruction: request.instruction }, signal, 240_000);
+    const research = await this.job<{ brief: string; sources: Array<{ title: string; url: string }> }>("research", { idea: request.idea, instruction: request.instruction }, signal);
     // 2. Dirigir: concepto, paleta, tipografía y capas de cada lámina.
     onStage?.("direct");
-    const piece = await this.openai.invoke<DirectedPiece>({ operation: "direct", ...request, brief: research.brief, sources: research.sources }, signal, 240_000);
+    const piece = await this.job<DirectedPiece>("direct", { ...request, brief: research.brief, sources: research.sources }, signal);
     // 3. Componer las capas; las imágenes quedan pendientes para el editor.
     onStage?.("compose");
     await ensureFonts([piece.fonts.display, piece.fonts.text, piece.fonts.accent]);
@@ -89,6 +89,24 @@ export class StudioService {
       directorDesign: { colors: piece.colors, fonts: piece.fonts, imageStyle: piece.imageStyle, concept: piece.concept },
     };
     return this.insert(brandId, piece.title, dossier, content);
+  }
+
+  /**
+   * Las llamadas largas de la IA corren en segundo plano en OpenAI: se lanza el
+   * trabajo y se consulta cada pocos segundos hasta que termina (máx. 8 min).
+   */
+  private async job<T>(step: "research" | "direct", body: Record<string, unknown>, signal?: AbortSignal): Promise<T> {
+    const { job } = await this.openai.invoke<{ job: string }>({ operation: step, ...body }, signal, 60_000);
+    const deadline = Date.now() + 8 * 60_000;
+    while (Date.now() < deadline) {
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(resolve, 4000);
+        signal?.addEventListener("abort", () => { clearTimeout(timer); reject(new DOMException("Cancelado", "AbortError")); }, { once: true });
+      });
+      const polled = await this.openai.invoke<{ status: "running" | "done"; result?: T }>({ operation: "job", job, step, ...body }, signal, 60_000);
+      if (polled.status === "done" && polled.result) return polled.result;
+    }
+    throw new Error("La IA tardó demasiado. Reintenta.");
   }
 
   /** Lienzo con una imagen creativa de fondo y un titular editable encima. */

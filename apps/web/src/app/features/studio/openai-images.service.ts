@@ -34,6 +34,8 @@ export class OpenAiImagesService {
       if (signal?.aborted) throw new DOMException("Cancelado", "AbortError");
       const context = (error as { context?: Response }).context;
       const detail = context ? await context.json().catch(() => null) as { error?: { message?: string } } | null : null;
+      const status = context?.status ?? 0;
+      if (!detail && (status === 546 || status === 504 || status >= 500)) throw new Error("El servidor tardó demasiado en responder. Reintenta.");
       throw new Error(detail?.error?.message ?? error.message ?? "No se pudo completar la petición.");
     }
     if (!data) throw new Error("La función no devolvió datos.");
