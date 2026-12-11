@@ -175,17 +175,17 @@ CAPAS (en orden de abajo hacia arriba; lo último queda encima — usa librement
 - sticker-text: {"type":"sticker-text","text","x","y","w","h","color","strokeColor","strokeWidth","rotate","size","font":"display|accent"}
   Titular gigante con contorno grueso tipo sticker die-cut detrás de las letras (ej. strokeWidth 18–34, estilo Zine & Process / music poster).
 - sticky-note: {"type":"sticky-note","text","x","y","w","h","bg","color","rotate","size","tape":true|false}
-  Nota adhesiva Post-it con tipografía manuscrita Caveat, sombra realista de papel y cinta masking-tape opcional arriba (`tape: true`).
+  Nota adhesiva Post-it con tipografía manuscrita Caveat, sombra realista de papel y cinta masking-tape opcional arriba ("tape": true).
 - ui-frame: {"type":"ui-frame","x","y","w","h","color","label","rotate"}
   Marco de selección editorial con borde fino y 8 cuadraditos de control en esquinas y lados (estilo Editorial Design) + etiqueta opcional tipo archivo.
 - svg: {"type":"svg","name","svg":"<svg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'>...</svg>","x","y","w","h","rotate","opacity","blendMode":"normal|multiply|screen|overlay","shadowPreset":"none|soft-card|studio-cutout|hard-offset"}
-  ¡ÚSALO ACTIVAMENTE! Dibuja gráficos vectoriales a medida: óvalos a mano rodeando palabras clave, flechas curvas manuscritas, estrellas irregulares, starbursts dentados, subrayados zig-zag de marcador, marcos punteados (`stroke-dasharray`), retículas suizas o formas de papel rasgado. Usa viewBox explícito y paths limpios.
+  ¡ÚSALO ACTIVAMENTE! Dibuja gráficos vectoriales a medida: óvalos a mano rodeando palabras clave, flechas curvas manuscritas, estrellas irregulares, starbursts dentados, subrayados zig-zag de marcador, marcos punteados (stroke-dasharray), retículas suizas o formas de papel rasgado. Usa viewBox explícito y paths limpios.
 - pill: {"type":"pill","text","x","y","w","h","bg","color","rotate","size"}
   Etiqueta tipo sticker o cinta redondeada con texto breve (2–4 palabras).
 - card: {"type":"card","x","y","w","h","bg","border","accentBar","radius","shadow"}
   Tarjeta editorial limpia con borde sutil y sombra ligera.
 - image: {"type":"image","kind":"cutout|photo|illustration","prompt","x","y","w","h","rotate","imageFilter":"none|bw-contrast|halftone-bw|duotone","duotoneColors":["#161514","#E85527"],"dieCutBorder":{"color":"#FFFFFF","width":14},"maskSvg":"<svg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'><path d='...' fill='#000'/></svg>","blendMode":"normal|multiply|screen|overlay","shadowPreset":"none|studio-cutout|soft-card|hard-offset"}
-  cutout = objeto aislado sin fondo (añade sombra de estudio automática, o borde blanco de sticker con `dieCutBorder`). `maskSvg` recorta una foto dentro de una forma orgánica fluida (Fluid Design) o papel rasgado. prompt EN INGLÉS y SIN texto/letras/logos.
+  cutout = objeto aislado sin fondo (añade sombra de estudio automática, o borde blanco de sticker con dieCutBorder). maskSvg recorta una foto dentro de una forma orgánica fluida (Fluid Design) o papel rasgado. prompt EN INGLÉS y SIN texto/letras/logos.
 - shape: {"type":"shape","shape":"rect|circle|line|arrow","x","y","w","h","color","opacity","radius","stroke","blendMode":"normal|multiply|screen|overlay"}
 - icon: {"type":"icon","icon","x","y","w","h","color"}  icon entre: ${ICONS.join(", ")}.
 
