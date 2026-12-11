@@ -86,9 +86,24 @@ function side(raw: unknown): Json {
   return out;
 }
 
-function slide(raw: unknown): Json | null {
+/** La receta declarada o, si falta o no existe, la que delatan sus campos. */
+function recipeOf(r: Json, first: boolean): string {
+  const declared = String(r.recipe ?? r.type ?? "").toLowerCase();
+  if (RECIPES.has(declared)) return declared;
+  if (r.left && r.right) return "versus";
+  if (r.center && Array.isArray(r.nodes)) return "hub";
+  if (Array.isArray(r.nodes)) return "chain";
+  if (Array.isArray(r.steps)) return "steps";
+  if (r.myth && r.fact) return "myth";
+  if (r.value) return "stat";
+  if (Array.isArray(r.points) || r.action) return "cta";
+  return first ? "hero" : "";
+}
+
+function slide(raw: unknown, index = 1): Json | null {
   const r = obj(raw);
-  const recipe = String(r.recipe ?? "");
+  r.title ??= r.heading ?? r.headline;
+  const recipe = recipeOf(r, index === 0);
   if (!RECIPES.has(recipe)) return null;
   const title = words(r.title, recipe === "hero" ? L.HERO_TITLE + 8 : L.TITLE + 8);
   if (!title) return null;
@@ -117,7 +132,7 @@ function slide(raw: unknown): Json | null {
 }
 
 /** Documento v2 validado: estilo, ficha de arte y láminas que el motor sabe dibujar. */
-export function normalize(raw: unknown, format: "carousel" | "single"): Json {
+export function normalize(raw: unknown, format: "carousel" | "single", fallbackTitle = "", fallbackSubtitle = ""): Json {
   const r = obj(raw);
   const style = STYLES.includes(r.style as typeof STYLES[number]) ? r.style : "grid-stickers";
   const a = obj(r.art);
@@ -125,15 +140,23 @@ export function normalize(raw: unknown, format: "carousel" | "single"): Json {
   const scene = words(a.scene, L.ART), object = words(a.object, L.ART);
   if (kind === "object" && !object) kind = scene ? "photo" : "none";
   if (kind === "photo" && !scene) kind = "none";
-  const slides = arr(r.slides).map(slide).filter((s): s is Json => !!s).slice(0, format === "single" ? 1 : 8);
-  if (!slides.length || slides[0]!.recipe !== "hero") throw new Error("La IA no devolvió una portada válida. Reintenta.");
+  let slides = arr(r.slides).map((s, i) => slide(s, i)).filter((s): s is Json => !!s);
+  const hero = slides.findIndex(s => s.recipe === "hero");
+  if (hero > 0) slides.unshift(...slides.splice(hero, 1));
+  if (hero < 0 && fallbackTitle) slides.unshift(slide({ recipe: "hero", title: fallbackTitle, subtitle: fallbackSubtitle })!);
+  slides = slides.slice(0, format === "single" ? 1 : 8);
+  if (!slides.length) throw new Error("La IA no devolvió láminas. Reintenta.");
   if (format === "carousel" && slides.length < 3) throw new Error("La IA devolvió muy pocas láminas. Reintenta.");
   return { version: 2, style, art: { kind, scene, object }, slides };
 }
 
 export function piece(raw: unknown, format: "carousel" | "single", citations: Array<{ title: string; url: string }>) {
   const r = obj(raw);
-  const carousel = normalize(r.carousel ?? r, format);
+  const doc = obj(r.carousel);
+  if (!Array.isArray(doc.slides)) doc.slides = r.slides ?? r.slides_ ?? [];
+  if (!doc.art && r.art) doc.art = r.art;
+  if (!doc.style && r.style) doc.style = r.style;
+  const carousel = normalize(doc, format, words(r.title, 40), words(r.hook, 100));
   const listed = arr(r.sources).map(s => obj(s)).filter(s => /^https:\/\//.test(String(s.url ?? ""))).map(s => ({ title: words(s.title, 160) || String(s.url), url: String(s.url) }));
   const seen = new Set<string>();
   const sources = [...citations, ...listed].filter(s => !seen.has(s.url) && seen.add(s.url)).slice(0, 8);
