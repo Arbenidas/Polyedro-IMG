@@ -11,3 +11,4 @@ apps/web/public/runtime-config.js
 supabase/.temp/
 supabase/.branches/
 .pnpm-store/
+design-showroom*/
