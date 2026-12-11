@@ -1,0 +1,92 @@
+<poly-app-header section="Estudio" [brandId]="brandId" />
+<main id="main-content" tabindex="-1" class="workspace-shell studio-shell">
+  <header class="studio-hero">
+    <p class="eyebrow">Polyedro IMG · Estudio de imágenes</p>
+    <h1>Imágenes para redes, editables capa por capa.</h1>
+    <p class="intro">Parte de una idea (investigamos y armamos el carrusel como en Polyedro) o crea una imagen libre con IA. Todo se guarda en tu espacio de Polyedro.</p>
+  </header>
+
+  <section class="studio-starts" aria-label="Empezar una pieza">
+    <a class="start-card start-idea" [routerLink]="['/brands',brandId,'ideas','new']" [queryParams]="{kind:'social',format:'carousel'}">
+      <span class="start-tag">Desde una idea</span>
+      <strong>Carrusel investigado</strong>
+      <span class="muted">Escribe una pregunta o pega un enlace: buscamos fuentes, escribimos las láminas y abrimos el editor.</span>
+      <span class="start-go" aria-hidden="true">→</span>
+    </a>
+    <a class="start-card" [routerLink]="['/brands',brandId,'ideas','new']" [queryParams]="{kind:'social',format:'single'}">
+      <span class="start-tag">Desde una idea</span>
+      <strong>Una sola imagen</strong>
+      <span class="muted">El mismo flujo, en una pieza única con portada generada.</span>
+      <span class="start-go" aria-hidden="true">→</span>
+    </a>
+  </section>
+
+  <form class="creative-panel" (ngSubmit)="createCreative()" aria-labelledby="creative-title">
+    <div class="creative-head">
+      <div><p class="eyebrow">Lienzo creativo · OpenAI</p><h2 id="creative-title">Imagen libre con IA</h2></div>
+      <span class="cost-pill" title="Costo aproximado de la imagen en la API de OpenAI">≈ US$ {{cost().toFixed(3)}} por imagen</span>
+    </div>
+    <fieldset class="creative-grid" [disabled]="busy()">
+      <div class="creative-main">
+        <label for="creative-prompt">Qué quieres ver</label>
+        <textarea id="creative-prompt" name="prompt" rows="4" maxlength="1500" [(ngModel)]="prompt" required placeholder="Un astronauta regando una planta que crece de un teclado mecánico, luz de atardecer"></textarea>
+        <label for="creative-title-input">Titular (capa de texto editable, opcional)</label>
+        <input id="creative-title-input" name="title" maxlength="120" [(ngModel)]="title" placeholder="El código también se cultiva">
+        <p class="label">Estilo</p>
+        <div class="style-grid" role="radiogroup" aria-label="Estilo de la imagen">
+          @for(item of styles;track item.id){
+            <button type="button" role="radio" [attr.aria-checked]="style===item.id" [class.selected]="style===item.id" (click)="style=item.id">
+              <span class="swatch" [style.background]="item.swatch" aria-hidden="true"></span>{{item.label}}
+            </button>
+          }
+        </div>
+      </div>
+      <aside class="creative-side">
+        <p class="label">Formato</p>
+        <div class="format-list">
+          @for(item of formats;track item.id){
+            <button type="button" [attr.aria-pressed]="format.id===item.id" [class.selected]="format.id===item.id" (click)="format=item">
+              <span class="format-shape" [style.aspect-ratio]="item.width+'/'+item.height" aria-hidden="true"></span>
+              <span><strong>{{item.label}}</strong><small>{{item.detail}}</small></span>
+            </button>
+          }
+        </div>
+        <p class="label">Paleta</p>
+        <div class="palette-row">
+          @for(color of palette;track $index){
+            <input type="color" [value]="color" (input)="setColor($index,$any($event.target).value)" [attr.aria-label]="'Color '+($index+1)">
+          }
+        </div>
+        <p class="label">Calidad</p>
+        <div class="segmented" role="group" aria-label="Calidad de la imagen">
+          @for(item of qualities;track item.id){
+            <button type="button" [attr.aria-pressed]="quality===item.id" [class.selected]="quality===item.id" (click)="quality=item.id">{{item.label}}</button>
+          }
+        </div>
+      </aside>
+    </fieldset>
+    <div class="action-row">
+      @if(busy()){
+        <p role="status" class="muted creating">Dibujando con OpenAI… suele tardar entre 20 y 60 segundos.</p>
+        <button type="button" class="text-link" (click)="cancel()">Cancelar</button>
+      } @else {
+        <button class="primary" type="submit" [disabled]="!prompt.trim()">Crear imagen y abrir editor →</button>
+        <button class="text-link" type="button" (click)="createBlank()">O empezar con un lienzo en blanco</button>
+      }
+    </div>
+    @if(error()){<p class="error" role="alert">{{error()}}</p>}
+  </form>
+
+  <section class="studio-pieces" aria-labelledby="pieces-title">
+    <h2 id="pieces-title">Tus piezas visuales</h2>
+    @if(loading()){<p class="muted" role="status">Cargando…</p>}
+    @else if(!pieces().length){<p class="muted">Aún no hay carruseles ni imágenes en este espacio.</p>}
+    @else{
+      <ul class="piece-grid">
+        @for(piece of pieces();track piece.id){
+          <li><a [routerLink]="['/brands',brandId,'outputs',piece.id]"><strong>{{piece.title || 'Sin título'}}</strong><small>Editada {{piece.updated_at | date:'d MMM, HH:mm'}}</small></a></li>
+        }
+      </ul>
+    }
+  </section>
+</main>

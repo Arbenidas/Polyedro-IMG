@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <title>Polyedro IMG — Estudio de imágenes</title>
+    <base href="/">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Convierte ideas en imágenes y carruseles editables por capas para redes sociales.">
+    <meta name="theme-color" content="#f5f2eb">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400..700&amp;display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:FILL@0..1&display=swap">
+    <script src="/runtime-config.js"></script>
+    <script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("polyedro-theme");
+          document.documentElement.dataset.theme = saved === "dark" ? "dark" : "light";
+        } catch {
+          document.documentElement.dataset.theme = "light";
+        }
+      })();
+    </script>
+  </head>
+  <body><poly-root></poly-root></body>
+</html>

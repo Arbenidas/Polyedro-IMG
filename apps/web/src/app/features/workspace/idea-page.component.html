@@ -1,0 +1,37 @@
+<poly-app-header section="Una nueva idea" [brandId]="brandId" />
+<main id="main-content" tabindex="-1" class="workspace-shell idea-shell">
+  <header class="idea-heading"><p class="eyebrow">De una idea a algo que quieras compartir</p><h1>¿Qué quieres contar?</h1><p class="intro">Escribe una pregunta, pega un enlace o trae tus notas. Te ayudaremos a investigarlo y convertirlo en una pieza.</p></header>
+  @if(local){<p class="notice">Vista local: la investigación se guarda en este navegador y usa los servicios configurados en este Mac.</p>}
+
+  @if(phase()==='research'){
+    <section class="research-progress-panel" aria-labelledby="research-progress-title">
+      <div class="research-progress-copy"><p class="eyebrow">Investigación en curso</p><h2 id="research-progress-title">Investigando antes de crear</h2><p class="muted">{{input()}}</p></div>
+      <poly-work-progress [progress]="work" [indeterminate]="!verifiedProgress()" />
+      <button class="text-link" type="button" (click)="cancel()">Cancelar investigación</button>
+    </section>
+  } @else {
+    <form (ngSubmit)="research()" class="idea-form">
+      <div class="idea-columns">
+        <section class="idea-main">
+          <label for="idea">Tu idea o tu borrador</label>
+          <textarea id="idea" name="idea" rows="6" maxlength="12000" [ngModel]="input()" (ngModelChange)="setInput($event)" [disabled]="busy()" placeholder="¿Qué son los artifacts en programación?&#10;&#10;También puedes pegar tus notas y las organizaremos." required></textarea>
+          @if(local){<fieldset class="creation-options local-options" [disabled]="busy()"><legend>Investigación en este Mac</legend><label for="local-model">Modelo de texto</label><select id="local-model" name="local-model" [ngModel]="localModel()" (ngModelChange)="selectLocalModel($event)">@if(!localModels().length){<option [value]="localModel()">{{localModel()}}</option>}@for(model of localModels();track model){<option [value]="model">{{model}}</option>}</select><label><input type="checkbox" name="thinking" [ngModel]="thinking()" (ngModelChange)="thinking.set($event);savedTopic.set(null)"> Analizar las fuentes antes del resumen</label></fieldset>}
+          <p class="input-hint">No necesitas traer fuentes ni escribir un brief.</p>
+          <div class="action-row create-actions"><button class="primary" type="submit" [disabled]="busy() || !input().trim()">Crear {{kindLabel().toLocaleLowerCase('es')}} <span aria-hidden="true">→</span></button><button class="text-link" type="button" [disabled]="busy() || !input().trim()" (click)="research('topic')">Solo investigar</button></div>
+          @if(launched()){<p class="notice" role="status">Preparando «{{launched()}}». El editor se abre al terminar; puedes seguir aquí o volver al radar.</p>}
+          @if(error()){<div class="error" role="alert"><p>{{error()}}</p>@if(savedTopic();as topic){<a [routerLink]="['/brands',brandId,'topics',topic.id]">La investigación está guardada. Abrir la ficha ↗</a>}</div>}
+        </section>
+        <aside class="idea-aside">
+          <fieldset class="creation-options" [disabled]="busy()"><legend>¿Qué quieres crear?</legend><div class="format-options">@for(choice of choices;track choice.kind){<button type="button" [attr.aria-pressed]="kind()===choice.kind" [class.selected]="kind()===choice.kind" (click)="chooseKind(choice.kind)"><span>{{choice.label}}</span><small>{{choice.detail}}</small></button>}</div>
+            @if(kind()==='social'){<div class="segmented" role="group" aria-label="Formato del carrusel"><button type="button" [attr.aria-pressed]="format()==='carousel'" [class.selected]="format()==='carousel'" (click)="format.set('carousel');persistFormat()">Varias láminas</button><button type="button" [attr.aria-pressed]="format()==='single'" [class.selected]="format()==='single'" (click)="format.set('single');persistFormat()">Una imagen</button></div>}
+            @if(kind()==='social'){<poly-palette-picker [palette]="palette()" [disabled]="busy()" (paletteChange)="setPalette($event)"/>}
+            @if(kind()==='script'){<poly-video-length-picker [depth]="depth()" [disabled]="busy()" (depthChange)="depth.set($event);persistFormat()" />}
+            @if(kind()==='blog'){<div class="segmented" role="group" aria-label="Formato de artículo"><button type="button" [attr.aria-pressed]="articleMode()==='article'" [class.selected]="articleMode()==='article'" (click)="articleMode.set('article');persistFormat()">Artículo</button><button type="button" [attr.aria-pressed]="articleMode()==='guide'" [class.selected]="articleMode()==='guide'" (click)="articleMode.set('guide');persistFormat()">Guía</button></div>}
+          </fieldset>
+          <details class="optional-direction"><summary>Enfoque <span class="muted">opcional</span></summary><label for="direction">Cómo quieres contarlo</label><input id="direction" name="direction" maxlength="1000" [ngModel]="instruction()" (ngModelChange)="instruction.set($event)" [disabled]="busy()" placeholder="Por ejemplo: para principiantes, con una comparación"></details>
+        </aside>
+      </div>
+    </form>
+  }
+  <footer class="idea-footnote"><span aria-hidden="true">↳</span><p>Investigamos la idea, la guardamos en tu biblioteca y creamos la pieza. Desde la biblioteca puedes crear otros formatos con la misma ficha.</p></footer>
+</main>

@@ -1,0 +1,16 @@
+packages:
+  - apps/*
+  - packages/*
+
+allowBuilds:
+  canvas: false
+  esbuild: true
+  lmdb: true
+  msgpackr-extract: true
+  onnxruntime-node: true
+  protobufjs: true
+  sharp: true
+  '@parcel/watcher': true
+
+overrides:
+  '@huggingface/transformers>sharp': 0.35.4

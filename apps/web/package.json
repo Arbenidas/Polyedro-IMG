@@ -1,0 +1,45 @@
+{
+  "name": "@polyedro-img/web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "ng serve",
+    "build": "ng build",
+    "check-types": "tsc -p tsconfig.app.json --noEmit",
+    "start": "ng serve"
+  },
+  "dependencies": {
+    "@angular/common": "20.3.28",
+    "@angular/compiler": "20.3.28",
+    "@angular/core": "20.3.28",
+    "@angular/forms": "20.3.28",
+    "@angular/platform-browser": "20.3.28",
+    "@angular/router": "20.3.28",
+    "@fontsource-variable/caveat": "^5.3.0",
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/inter-tight": "^5.3.0",
+    "@fontsource-variable/space-grotesk": "^5.2.10",
+    "@fontsource/anton": "^5.3.0",
+    "@fontsource/instrument-serif": "^5.3.0",
+    "@fontsource/merriweather": "^5.2.11",
+    "@fontsource/share-tech-mono": "^5.2.7",
+    "@huggingface/transformers": "3.8.1",
+    "@polyedro/contracts": "workspace:*",
+    "@supabase/supabase-js": "2.110.0",
+    "dexie": "^4.4.4",
+    "fabric": "^7.4.0",
+    "fflate": "^0.8.3",
+    "lucide": "^1.35.0",
+    "rxjs": "^7.8.2",
+    "tslib": "^2.8.1",
+    "zod": "4.1.13",
+    "zone.js": "^0.15.1"
+  },
+  "devDependencies": {
+    "@angular/build": "^20.3.0",
+    "@angular/cli": "^20.3.0",
+    "@angular/compiler-cli": "20.3.28",
+    "@types/node": "^22.13.14",
+    "typescript": "~5.9.3"
+  }
+}

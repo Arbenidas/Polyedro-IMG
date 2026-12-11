@@ -1,0 +1,116 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "newProjectRoot": "projects",
+  "projects": {
+    "web": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "prefix": "poly",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "index": "src/index.html",
+            "browser": "src/main.ts",
+            "tsConfig": "tsconfig.app.json",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "public"
+              },
+              {
+                "glob": "space-grotesk-latin-wght-normal.woff2",
+                "input": "node_modules/@fontsource-variable/space-grotesk/files",
+                "output": "fonts"
+              },
+              {
+                "glob": "share-tech-mono-latin-400-normal.woff2",
+                "input": "node_modules/@fontsource/share-tech-mono/files",
+                "output": "fonts"
+              },
+              {
+                "glob": "merriweather-latin-400-normal.woff2",
+                "input": "node_modules/@fontsource/merriweather/files",
+                "output": "fonts"
+              },
+              {
+                "glob": "merriweather-latin-700-normal.woff2",
+                "input": "node_modules/@fontsource/merriweather/files",
+                "output": "fonts"
+              },
+              {
+                "glob": "anton-latin-400-normal.woff2",
+                "input": "node_modules/@fontsource/anton/files",
+                "output": "fonts"
+              },
+              {
+                "glob": "inter-latin-wght-normal.woff2",
+                "input": "node_modules/@fontsource-variable/inter/files",
+                "output": "fonts"
+              },
+              {
+                "glob": "inter-tight-latin-wght-normal.woff2",
+                "input": "node_modules/@fontsource-variable/inter-tight/files",
+                "output": "fonts"
+              },
+              {
+                "glob": "instrument-serif-latin-400-*.woff2",
+                "input": "node_modules/@fontsource/instrument-serif/files",
+                "output": "fonts"
+              },
+              {
+                "glob": "caveat-latin-wght-normal.woff2",
+                "input": "node_modules/@fontsource-variable/caveat/files",
+                "output": "fonts"
+              }
+            ],
+            "allowedCommonJsDependencies": [
+              "pako"
+            ],
+            "styles": [
+              "src/styles.css"
+            ],
+            "outputPath": "dist/web"
+          },
+          "configurations": {
+            "production": {
+              "optimization": true,
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "sourceMap": true
+            }
+          }
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "port": 3002,
+            "proxyConfig": "proxy.conf.js"
+          },
+          "configurations": {
+            "production": {
+              "buildTarget": "web:build:production"
+            },
+            "development": {
+              "buildTarget": "web:build:development"
+            },
+            "local": {
+              "buildTarget": "web:build:development",
+              "proxyConfig": "proxy.conf.js"
+            }
+          },
+          "defaultConfiguration": "local"
+        }
+      }
+    }
+  },
+  "cli": {
+    "cache": {
+      "enabled": true
+    }
+  }
+}

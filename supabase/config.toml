@@ -1,0 +1,8 @@
+# Solo las Edge Functions de Polyedro IMG. El esquema de la base (tablas, RLS,
+# storage) es de polyedro-editorial: este repo NO trae migraciones.
+project_id = "polyedro-img"
+
+[functions.img-openai]
+# La función valida la sesión de Supabase ella misma (ver index.ts), así puede
+# aceptar también las claves publicables nuevas, que no son JWT.
+verify_jwt = false

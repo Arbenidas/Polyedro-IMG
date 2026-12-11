@@ -1,0 +1,24 @@
+{
+  "name": "polyedro-img",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Estudio de imágenes y carruseles de Polyedro: misma base (Supabase + API) que polyedro-editorial.",
+  "scripts": {
+    "dev": "pnpm run config:web && pnpm --filter @polyedro-img/web dev",
+    "config:web": "node scripts/generate-runtime-config.mjs",
+    "build": "pnpm run config:web && pnpm --filter @polyedro-img/web build",
+    "check-types": "pnpm -r check-types",
+    "sync:editorial": "bash scripts/sync-from-editorial.sh",
+    "functions:serve": "supabase functions serve img-openai --env-file .env",
+    "functions:deploy": "supabase functions deploy img-openai"
+  },
+  "devDependencies": {
+    "@types/node": "22.18.0",
+    "typescript": "5.9.3"
+  },
+  "packageManager": "pnpm@11.5.2",
+  "engines": {
+    "node": ">=22.22.0 <23"
+  }
+}

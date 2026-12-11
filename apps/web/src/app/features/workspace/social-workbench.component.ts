@@ -1,0 +1,1125 @@
+import { AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, OnDestroy, Output, QueryList, SimpleChanges, ViewChild, ViewChildren, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import type { Dossier, LocalTechnique, LocalVisualPrompt, ResearchSource, SocialArtDirection, SocialCanvasElement, SocialCanvasScene, SocialDesign, SocialSlide } from '@polyedro/contracts';
+import { SocialCanvasComponent } from './social-canvas.component';
+import { isLocked, renderSocialScene, type AssetResolver } from './social-canvas';
+import { CutoutEditorComponent, type CutoutEditorSource, type CutoutSaveEvent } from '../editor/cutout-editor.component';
+import { WorkbenchVisualsService, assetReference } from './workbench-visuals.service';
+import { ART_DIRECTIONS } from './social-layout';
+import { recomposeSlide } from './social-recompose';
+import { withSlideText } from '../carousel/carousel-bridge';
+import { socialPalette } from './output-export';
+import { bringLayerToFront, insertLayerBeforeText, moveLayerBefore, reorderLayer, sendLayerBehindText } from './social-scene.mutations';
+import { auditCarousel, type CarouselIssue } from './carousel-audit';
+import { IconComponent, type IconName } from '../../shared/icon.component';
+
+export type WorkbenchPanel = 'design' | 'text' | 'shapes' | 'image' | 'background' | 'layers' | 'slide' | 'element';
+
+export const WORKBENCH_FONTS = [
+  { id: 'Inter', label: 'Inter' },
+  { id: 'Inter Tight', label: 'Inter Tight' },
+  { id: 'Instrument Serif', label: 'Instrument Serif' },
+  { id: 'Space Grotesk Variable', label: 'Space Grotesk' },
+  { id: 'Anton', label: 'Anton' },
+  { id: 'Merriweather', label: 'Merriweather' },
+  { id: 'Share Tech Mono', label: 'Share Tech Mono' },
+  { id: 'Caveat', label: 'Caveat' },
+];
+
+export const IMAGE_STYLE_CARDS: Array<{ id: LocalTechnique; label: string; tag: string; swatch: string }> = [
+  { id: 'editorial-photography', label: 'Foto editorial', tag: 'Luz natural', swatch: 'linear-gradient(135deg,#dfd8cc,#8c7a6b)' },
+  { id: 'clay-sculpture', label: 'Sticker 3D', tag: 'Volumen mate', swatch: 'linear-gradient(135deg,#f3a683,#e64b22)' },
+  { id: 'risograph', label: 'Risografía', tag: 'Grano 2 tintas', swatch: 'linear-gradient(135deg,#ff5e7e,#2b4c9b)' },
+  { id: 'screenprint', label: 'Serigrafía', tag: 'Bloque plano', swatch: 'linear-gradient(135deg,#ffe500,#171613)' },
+  { id: 'photographic-duotone', label: 'Duotono', tag: 'Trama impresa', swatch: 'linear-gradient(135deg,#e64b22,#241f1c)' },
+  { id: 'vector-editorial', label: 'Gráfico limpio', tag: 'Vector nítido', swatch: 'linear-gradient(135deg,#22d3ee,#312e81)' },
+];
+
+@Component({
+  selector: 'poly-social-workbench',
+  standalone: true,
+  providers: [WorkbenchVisualsService],
+  imports: [FormsModule, RouterLink, SocialCanvasComponent, CutoutEditorComponent, IconComponent],
+  templateUrl: './social-workbench.component.html',
+  styleUrl: './social-workbench.component.css',
+})
+export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDestroy {
+  @Input({ required: true }) slides!: SocialSlide[];
+  @Input({ required: true }) design!: SocialDesign;
+  @Input({ required: true }) resolveAsset!: AssetResolver;
+  @Input() localMode = false;
+  @Input() brandId = '';
+  @Input() pieceTitle = '';
+  @Input() topicLink: string | unknown[] | null = null;
+  @Input() sources: ResearchSource[] = [];
+  @Input() dossier: Dossier | null = null;
+  @Input() dirty = false;
+  @Input() saving = false;
+  @Input() exporting = false;
+  @Input() canUndo = false;
+  @Input() canRedo = false;
+  @Input() externalNotice = '';
+  @Input() externalError = '';
+  @Output() titleChanged = new EventEmitter<string>();
+  @Output() slideAction = new EventEmitter<{ slideId: string; action: 'duplicate' | 'remove' | 'previous' | 'next' }>();
+  @Output() slideReorder = new EventEmitter<{ from: number; to: number }>();
+  @Output() sceneChanged = new EventEmitter<{ slideId: string; scene: SocialCanvasScene }>();
+  @Output() designChanged = new EventEmitter<Partial<SocialDesign>>();
+  @Output() save = new EventEmitter<void>();
+  @Output() export = new EventEmitter<void>();
+  @Output() publish = new EventEmitter<void>();
+  @Output() undo = new EventEmitter<void>();
+  @Output() redo = new EventEmitter<void>();
+  @Output() addSlide = new EventEmitter<void>();
+  @ViewChild('desk', { static: true }) desk!: ElementRef<HTMLElement>;
+  @ViewChildren(SocialCanvasComponent) canvases!: QueryList<SocialCanvasComponent>;
+
+  readonly checking = signal(false);
+  readonly availability = signal<{ ready: boolean; busy: boolean; runtime?: boolean; qwen?: boolean; weights?: boolean; metal?: boolean; reason?: string } | null>(null);
+  readonly zoom = signal(0.45);
+  readonly activeSlide = signal('');
+  readonly viewAll = signal(false);
+  readonly elementId = signal<string | null>(null);
+  readonly panel = signal<WorkbenchPanel | null>('image');
+  readonly hint = signal(localStorage.getItem('polyedro-workbench-edited') !== '1');
+  readonly busy = signal(false);
+  readonly stage = signal('');
+  readonly progress = signal({ done: 0, total: 0 });
+  readonly error = signal('');
+  readonly notice = signal('');
+  readonly review = signal<CutoutEditorSource | null>(null);
+  readonly auditOpen = signal(false);
+  readonly sourcesOpen = signal(false);
+  readonly showAllLayers = signal(false);
+  readonly layerDragId = signal<string | null>(null);
+  readonly layerOverId = signal<string | null>(null);
+
+  readonly directions = ART_DIRECTIONS;
+  readonly imageStyleCards = IMAGE_STYLE_CARDS;
+  readonly directionPreview = signal<{ state: 'idle' | 'loading' | 'ready' | 'error'; url?: string }>({ state: 'idle' });
+  renewMode: 'text' | 'composition' | 'images' = 'text';
+  applyScope: 'current' | 'all' = 'all';
+  directionId: SocialArtDirection = 'grid-stickers';
+  readonly slideDraft = signal<{ slideId: string; revision: number; slide: SocialSlide } | null>(null);
+  slideDirection: SocialArtDirection = 'grid-stickers';
+  slideInstruction = 'Explica una idea concreta con un ejemplo útil; conserva los hechos y evita generalizaciones.';
+  readonly selectionStyle = signal<Record<string, unknown>>({});
+
+  imageTechnique: LocalTechnique = 'screenprint';
+  imageMode: 'object' | 'illustration' = 'illustration';
+  description = '';
+  fillTechnique: LocalTechnique = 'clay-sculpture';
+  readonly fillPlan = signal<string[]>([]);
+
+  private readonly imagePending = new Map<string, string[]>();
+  private readonly sceneRevisions = new Map<string, number>();
+  private reviewAbort?: AbortController;
+  private controller?: AbortController;
+  private layout?: ResizeObserver;
+  private reviewLockRelease?: () => void;
+  private reviewTarget?: { slideId: string; elementId: string; assetId?: string };
+  private directionPreviewRevision = 0;
+  private directionPreviewUrl?: string;
+  private thumbKeys = new Map<string, string>();
+  private thumbTimer?: ReturnType<typeof setTimeout>;
+  private clipboard?: SocialCanvasElement;
+  private previewKey = '';
+  private directionThumbsKey = '';
+  private directionThumbsTimer?: ReturnType<typeof setTimeout>;
+  private directionThumbsRun = 0;
+
+  constructor(readonly visuals: WorkbenchVisualsService) {}
+
+  readonly fonts = WORKBENCH_FONTS;
+  readonly tools: Array<{ id: WorkbenchPanel; label: string; icon: IconName }> = [
+    { id: 'design', label: 'Estilos', icon: 'palette' },
+    { id: 'text', label: 'Texto', icon: 'type' },
+    { id: 'image', label: 'Imagen IA', icon: 'sparkles' },
+    { id: 'shapes', label: 'Formas', icon: 'shapes' },
+    { id: 'background', label: 'Fondo', icon: 'paint' },
+    { id: 'layers', label: 'Capas', icon: 'layers' },
+    { id: 'slide', label: 'Renovar', icon: 'refresh' },
+  ];
+
+  readonly toolbar = signal<{ left: number; top: number; below: boolean } | null>(null);
+  readonly dragging = signal(false);
+  readonly dragFrom = signal<number | null>(null);
+  readonly dragOver = signal<number | null>(null);
+  readonly thumbs = signal<Record<string, string>>({});
+  readonly directionThumbs = signal<Record<string, string>>({});
+
+  audit(): CarouselIssue[] {
+    const scenes = (this.slides ?? []).map(slide => slide.scene).filter((scene): scene is SocialCanvasScene => !!scene);
+    return scenes.length === this.slides?.length ? auditCarousel(scenes) : [];
+  }
+
+  goToIssue(issue: CarouselIssue) {
+    const slide = this.slides[issue.slide - 1];
+    if (slide) this.activeSlide.set(slide.id ?? '');
+    this.auditOpen.set(false);
+  }
+
+  selectImageTechnique(id: LocalTechnique) {
+    this.imageTechnique = id;
+    this.fillTechnique = id;
+  }
+
+  onFilmDragStart(index: number, event: DragEvent) {
+    this.dragFrom.set(index);
+    if (event.dataTransfer) { event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', String(index)); }
+  }
+  onFilmDragOver(index: number, event: DragEvent) {
+    if (this.dragFrom() === null) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+    if (this.dragOver() !== index) this.dragOver.set(index);
+  }
+  onFilmDrop(index: number, event: DragEvent) {
+    event.preventDefault();
+    const from = this.dragFrom();
+    this.dragFrom.set(null); this.dragOver.set(null);
+    if (from === null || from === index) return;
+    this.slideReorder.emit({ from, to: index });
+  }
+  onFilmDragEnd() { this.dragFrom.set(null); this.dragOver.set(null); }
+
+  onLayerDragStart(id: string, event: DragEvent) {
+    this.layerDragId.set(id);
+    if (event.dataTransfer) { event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', id); }
+  }
+  onLayerDragOver(id: string, event: DragEvent) {
+    if (!this.layerDragId() || this.layerDragId() === id) return;
+    event.preventDefault();
+    this.layerOverId.set(id);
+  }
+  onLayerDrop(targetId: string, event: DragEvent) {
+    event.preventDefault();
+    const draggedId = this.layerDragId();
+    this.layerDragId.set(null); this.layerOverId.set(null);
+    const slide = this.slide();
+    if (!draggedId || draggedId === targetId || !slide?.scene) return;
+    this.emit(slide, moveLayerBefore(slide.scene, draggedId, targetId));
+  }
+  onLayerDragEnd() { this.layerDragId.set(null); this.layerOverId.set(null); }
+
+  scheduleThumbs() { clearTimeout(this.thumbTimer); this.thumbTimer = setTimeout(() => void this.renderThumbs(), 400); }
+  private async renderThumbs() {
+    for (const slide of [...(this.slides ?? [])]) {
+      if (!slide.id || !slide.scene) continue;
+      const key = JSON.stringify(slide.scene);
+      if (this.thumbKeys.get(slide.id) === key) continue;
+      try {
+        const blob = await renderSocialScene(slide.scene, this.resolveAsset, 0.22);
+        const url = URL.createObjectURL(blob);
+        const previous = this.thumbs()[slide.id];
+        if (previous) URL.revokeObjectURL(previous);
+        this.thumbKeys.set(slide.id, key);
+        this.thumbs.update(all => ({ ...all, [slide.id!]: url }));
+      } catch { /* la miniatura es opcional */ }
+    }
+  }
+
+  placeToolbar() {
+    const bounds = this.elementId() && !this.dragging() ? this.canvas()?.bounds() : null;
+    const desk = this.desk?.nativeElement;
+    if (!bounds || !desk) { this.toolbar.set(null); return; }
+    const area = desk.getBoundingClientRect();
+    const left = bounds.left + bounds.width / 2 - area.left + desk.scrollLeft;
+    const above = bounds.top - area.top - 54;
+    const below = above < 10;
+    this.toolbar.set({
+      left: Math.max(180, Math.min(desk.scrollWidth - 180, left)),
+      top: (below ? bounds.top + bounds.height - area.top + 12 : above) + desk.scrollTop,
+      below,
+    });
+  }
+
+  setDragging(value: boolean) {
+    this.dragging.set(value);
+    if (value) this.toolbar.set(null);
+    else requestAnimationFrame(() => this.placeToolbar());
+  }
+
+  private isDecorativeLayer(layer: SocialCanvasElement): boolean {
+    if (layer.type === 'image' || layer.type === 'text') return false;
+    if (layer.role?.startsWith('custom')) return false;
+    return this.locked(layer) || /^(background|deco:|rule|versus:rule|versus:divider|step:rule|myth:rule|node:link|hub:link)/.test(layer.role ?? '');
+  }
+
+  layers() {
+    const all = [...(this.slide()?.scene?.elements ?? [])].reverse();
+    return this.showAllLayers() ? all : all.filter(layer => !this.isDecorativeLayer(layer));
+  }
+
+  hiddenDecorativeCount() {
+    return (this.slide()?.scene?.elements ?? []).filter(layer => this.isDecorativeLayer(layer)).length;
+  }
+
+  locked(layer: SocialCanvasElement) { return isLocked(layer); }
+
+  isInFrontOfText(layer: SocialCanvasElement): boolean {
+    const elements = this.slide()?.scene?.elements ?? [];
+    const idx = elements.findIndex(e => e.id === layer.id);
+    const lastMainText = elements.reduce((acc, el, i) => (el.type === 'text' && !/^(folio|brand|swipe|meta:)/.test(el.role ?? '') ? i : acc), -1);
+    return idx >= 0 && lastMainText >= 0 && idx > lastMainText;
+  }
+
+  toggleImageDepth(layer = this.element()) {
+    const slide = this.slide();
+    if (!slide?.scene || !layer) return;
+    const next = this.isInFrontOfText(layer)
+      ? sendLayerBehindText(slide.scene, layer.id)
+      : bringLayerToFront(slide.scene, layer.id);
+    this.emit(slide, next);
+    requestAnimationFrame(() => this.placeToolbar());
+  }
+
+  toggleImageShadow(layer = this.element()) {
+    if (!layer || layer.type !== 'image') return;
+    const nextShadow = layer.shadow ? undefined : { color: 'rgba(20,16,12,0.34)', blur: 36, offsetX: 0, offsetY: 20 };
+    this.patchLayer(layer.id, { shadow: nextShadow });
+  }
+
+  setLayerOpacity(percent: number) {
+    const el = this.element();
+    if (!el) return;
+    this.patchElement({ opacity: Math.max(0.15, Math.min(1, Math.round(percent) / 100)) });
+  }
+
+  opacityPercent(el = this.element()): number {
+    return Math.round(((el?.opacity ?? 1) * 100));
+  }
+
+  layerDepthTag(layer: SocialCanvasElement): string {
+    if (layer.type !== 'image') return '';
+    if (layer.role === 'plate') return 'Fondo';
+    return this.isInFrontOfText(layer) ? 'Frente' : 'Detrás';
+  }
+
+  layerLabel(layer: SocialCanvasElement) {
+    if (layer.name) return layer.name;
+    if (layer.type === 'text') return (layer.text || 'Texto vacío').replace(/\s+/g, ' ').slice(0, 38);
+    if (layer.role === 'template') return 'Fondo de plantilla';
+    if (layer.type === 'image') return layer.generation?.description?.slice(0, 36) || (layer.role === 'custom-image' ? 'Imagen subida' : layer.role === 'cutout' ? 'Objeto recortado' : layer.role === 'plate' ? 'Imagen de fondo' : 'Imagen');
+    if (layer.type === 'rect' && layer.width >= (this.slide()?.scene?.width ?? 1080)) return 'Fondo papel';
+    return ({ rect: 'Bloque', circle: 'Círculo', ellipse: 'Elipse', line: 'Conector', svg: 'Gráfico SVG' } as Record<string, string>)[layer.type] ?? 'Elemento';
+  }
+
+  layerIcon(layer: SocialCanvasElement): IconName {
+    return layer.type === 'text' ? 'type' : layer.type === 'image' ? 'image' : layer.type === 'line' ? 'minus' : layer.type === 'circle' || layer.type === 'ellipse' ? 'circle' : layer.type === 'svg' ? 'pen' : 'square';
+  }
+
+  alignIcon(): IconName {
+    const v = this.value('textAlign', 'left');
+    return v === 'center' ? 'align-center' : v === 'right' ? 'align-right' : 'align-left';
+  }
+
+  patchLayer(id: string, patch: Partial<SocialCanvasElement>) {
+    const slide = this.slide();
+    if (!slide?.scene) return;
+    this.emit(slide, { ...slide.scene, elements: slide.scene.elements.map(e => e.id === id ? { ...e, ...patch } : e) });
+  }
+  toggleHidden(layer: SocialCanvasElement) {
+    if (!layer.hidden && this.elementId() === layer.id) this.closeSelection();
+    this.patchLayer(layer.id, { hidden: !layer.hidden });
+  }
+  toggleLock(layer: SocialCanvasElement) {
+    const lock = !this.locked(layer);
+    if (lock && this.elementId() === layer.id) this.closeSelection();
+    this.patchLayer(layer.id, { locked: lock });
+  }
+  selectLayer(layer: SocialCanvasElement) {
+    if (layer.hidden) return;
+    if (this.locked(layer)) this.patchLayer(layer.id, { locked: false });
+    setTimeout(() => this.canvas()?.select(layer.id), 20);
+  }
+  moveLayer(id: string, delta: number) {
+    const slide = this.slide();
+    if (!slide?.scene) return;
+    this.emit(slide, reorderLayer(slide.scene, id, delta));
+    requestAnimationFrame(() => this.placeToolbar());
+  }
+  lockSelected() { const layer = this.element(); if (layer) this.toggleLock(layer); }
+  cycleAlign() {
+    const current = String(this.value('textAlign', 'left'));
+    this.format({ textAlign: current === 'left' ? 'center' : current === 'center' ? 'right' : 'left' });
+  }
+  setFont(fontFamily: string) { this.format({ fontFamily }); }
+
+  addTextPreset(kind: 'title' | 'subtitle' | 'body' | 'kicker') {
+    const slide = this.slide() ?? this.slides[0];
+    if (!slide?.scene) return;
+    const id = crypto.randomUUID();
+    const preset = {
+      title: { text: 'Añade un titular', fontSize: 96, fontWeight: 800, height: 116, fontFamily: 'Inter' },
+      subtitle: { text: 'Añade un subtítulo', fontSize: 52, fontWeight: 600, height: 74, fontFamily: 'Inter' },
+      body: { text: 'Añade un párrafo breve', fontSize: 34, fontWeight: 400, height: 56, fontFamily: 'Inter' },
+      kicker: { text: 'ETIQUETA · NOTA', fontSize: 24, fontWeight: 700, height: 38, fontFamily: 'Share Tech Mono', charSpacing: 60 },
+    }[kind];
+    const ink = this.palette()[0] ?? '#171613';
+    this.emit(slide, {
+      ...slide.scene,
+      elements: [...slide.scene.elements, { id, type: 'text', role: 'custom', x: 96, y: Math.round(slide.scene.height / 2 - preset.height / 2), width: slide.scene.width - 192, fill: ink, lineHeight: 1.08, ...preset }],
+    });
+    setTimeout(() => { this.activeSlide.set(slide.id!); this.canvas()?.select(id); }, 60);
+  }
+
+  addShape(kind: 'rect' | 'rounded' | 'pill' | 'circle' | 'line') {
+    const slide = this.slide() ?? this.slides[0];
+    if (!slide?.scene) return;
+    const id = crypto.randomUUID();
+    const [ink, accent] = this.palette();
+    const cx = slide.scene.width / 2, cy = slide.scene.height / 2;
+    const layer: SocialCanvasElement = kind === 'line'
+      ? { id, type: 'line', role: 'custom-shape', x: cx - 220, y: cy, width: 440, height: 0, stroke: ink ?? '#171613', strokeWidth: 6 }
+      : kind === 'circle'
+        ? { id, type: 'circle', role: 'custom-shape', x: cx - 150, y: cy - 150, width: 300, height: 300, fill: accent ?? '#e64b22' }
+        : kind === 'pill'
+          ? { id, type: 'rect', role: 'custom-shape', x: cx - 180, y: cy - 56, width: 360, height: 112, fill: accent ?? '#e64b22', radius: 56 }
+          : { id, type: 'rect', role: 'custom-shape', x: cx - 200, y: cy - 150, width: 400, height: 300, fill: accent ?? '#e64b22', radius: kind === 'rounded' ? 36 : 0 };
+    this.emit(slide, insertLayerBeforeText(slide.scene, layer));
+    setTimeout(() => { this.activeSlide.set(slide.id!); this.canvas()?.select(id); }, 60);
+  }
+
+  fillValue() { const el = this.element(); return (el?.type === 'line' ? el.stroke : el?.fill) ?? '#171613'; }
+  setFill(color: string) { const el = this.element(); if (!el) return; this.patchElement(el.type === 'line' ? { stroke: color } : { fill: color }); }
+
+  stickerSlots(scene: SocialCanvasScene) {
+    const frame = scene.artFrame;
+    let main = { x: scene.width - 390, y: scene.height - 450, width: 310, height: 310, rotation: 4 };
+    if (frame && frame.height >= 120) {
+      const size = Math.min(frame.width, Math.max(frame.height, Math.min(320, frame.width)));
+      main = { x: frame.x + frame.width - size, y: Math.min(frame.y, scene.height - size - 90), width: size, height: size, rotation: frame.width > frame.height * 1.6 ? 4 : 0 };
+    }
+    return [main, { x: 70, y: 128, width: 210, height: 210, rotation: -8 }];
+  }
+
+  async fillSlide() {
+    const slide = this.slide();
+    if (!slide?.scene || this.busy()) return;
+    const slideId = slide.id!;
+    this.busy.set(true); this.error.set(''); this.fillPlan.set([]);
+    this.controller = new AbortController();
+    this.stage.set('preparar'); this.progress.set({ done: 0, total: 2 });
+    try {
+      const proposal = await this.visuals.proposal(this.context(slide).slice(0, 1000), 'vector-editorial', this.palette(), this.controller.signal, 'stickers');
+      const objects = proposal.objects.slice(0, 2);
+      this.fillPlan.set(objects.map(object => object.description));
+      this.progress.set({ done: 0, total: objects.length });
+      const slots = this.stickerSlots(slide.scene);
+      for (const [index, object] of objects.entries()) {
+        const slot = slots[index];
+        if (!slot) break;
+        const id = crypto.randomUUID();
+        const subject = proposal.prompt.objects?.[index]?.trim() || object.description;
+        const generated = await this.visuals.image({
+          slideId, elementId: id,
+          prompt: { ...proposal.prompt, scene: subject, objects: [subject], relation: 'A single isolated object, complete and centered.', technique: this.fillTechnique },
+          description: object.description, mode: 'object', aspectRatio: slot.width / slot.height,
+        }, stage => this.stage.set(stage), this.controller.signal);
+        const current = this.slides.find(item => item.id === slideId);
+        if (!current?.scene) throw new Error('La lámina ya no existe; los recortes quedaron en la biblioteca.');
+        const layer: SocialCanvasElement = { id, type: 'image', role: 'generated', name: index === 0 ? 'Sticker principal' : 'Sticker secundario', x: slot.x, y: slot.y, width: slot.width, height: slot.height, rotation: slot.rotation, imageFit: 'contain', ...generated };
+        this.emit(current, insertLayerBeforeText(current.scene, layer));
+        this.progress.update(value => ({ ...value, done: value.done + 1 }));
+      }
+      this.notice.set('Stickers añadidos como capas independientes. Arrástralos o pásalos al frente.');
+    } catch (e) { this.fail(e); }
+    finally { this.busy.set(false); this.stage.set(''); }
+  }
+
+  copySelected() { const el = this.element(); if (el) this.clipboard = structuredClone(el); }
+  paste() {
+    const slide = this.slide(), source = this.clipboard;
+    if (!slide?.scene || !source) return;
+    const copy = { ...structuredClone(source), id: crypto.randomUUID(), x: source.x + 32, y: source.y + 32, locked: undefined };
+    this.clipboard = copy;
+    this.emit(slide, { ...slide.scene, elements: [...slide.scene.elements, copy] });
+    setTimeout(() => this.canvas()?.select(copy.id), 60);
+  }
+
+  ngOnChanges(changes: SimpleChanges) {
+    this.visuals.localMode = this.localMode;
+    this.visuals.brandId = this.brandId;
+    if (changes['design']) {
+      this.imageTechnique = this.design?.localTechnique ?? 'screenprint';
+      const change = changes['design'];
+      if (change.firstChange || change.previousValue?.direction !== change.currentValue?.direction) {
+        this.directionId = this.slide()?.scene?.direction ?? this.design?.direction ?? 'grid-stickers';
+      }
+    }
+    if (changes['slides']) {
+      this.scheduleThumbs();
+      requestAnimationFrame(() => this.placeToolbar());
+    }
+    if (changes['slides'] && this.slides?.length && !this.slides.some(s => s.id === this.activeSlide())) {
+      this.activeSlide.set(this.slides[0]?.id ?? '');
+    }
+    if ((changes['design'] || changes['slides']) && this.previewInputsChanged()) {
+      if (this.panel() === 'slide' && this.renewMode === 'composition') void this.refreshDirectionPreview();
+      if (this.panel() === 'design') this.scheduleDirectionThumbs();
+    }
+  }
+
+  private previewInputsChanged() {
+    const slide = this.slide();
+    const key = JSON.stringify([slide?.id, slide?.scene, socialPalette({ design: this.design })]);
+    if (key === this.previewKey) return false;
+    this.previewKey = key;
+    return true;
+  }
+
+  currentDirection() { return this.slide()?.scene?.direction ?? this.design?.direction ?? 'grid-stickers'; }
+  scheduleDirectionThumbs() { clearTimeout(this.directionThumbsTimer); this.directionThumbsTimer = setTimeout(() => void this.renderDirectionThumbs(), 150); }
+  private async renderDirectionThumbs() {
+    const slide = this.slide();
+    if (!slide?.scene) return;
+    const palette = socialPalette({ design: this.design });
+    const key = JSON.stringify([slide.id, slide.heading, slide.body, slide.kicker, slide.example, palette]);
+    if (key === this.directionThumbsKey && Object.keys(this.directionThumbs()).length === this.directions.length) return;
+    const run = ++this.directionThumbsRun;
+    this.directionThumbsKey = key;
+    const index = this.slides.findIndex(item => item.id === slide.id);
+    const next: Record<string, string> = {};
+    for (const direction of this.directions) {
+      try {
+        const blob = await renderSocialScene(recomposeSlide(slide, index, this.slides.length, palette, direction.id, this.slides, this.design.brand), this.resolveAsset, 0.28);
+        if (run !== this.directionThumbsRun) return;
+        next[direction.id] = URL.createObjectURL(blob);
+      } catch { /* sin miniatura */ }
+    }
+    for (const url of Object.values(this.directionThumbs())) URL.revokeObjectURL(url);
+    this.directionThumbs.set(next);
+  }
+
+  pickDirection(direction: SocialArtDirection) {
+    this.directionId = direction;
+    this.applyDirection(this.applyScope);
+    this.panel.set('design');
+    this.directionThumbsKey = '';
+    this.scheduleDirectionThumbs();
+  }
+
+  ngAfterViewInit() {
+    this.scheduleThumbs();
+    this.activeSlide.set(this.slides[0]?.id ?? '');
+    this.imageTechnique = this.design.localTechnique ?? 'screenprint';
+    this.directionId = this.slide()?.scene?.direction ?? this.design.direction ?? 'grid-stickers';
+    requestAnimationFrame(() => this.fit());
+    this.layout = new ResizeObserver(() => this.fit());
+    this.layout.observe(this.desk.nativeElement);
+  }
+
+  slide() { return this.slides.find(s => s.id === this.activeSlide()); }
+  element() { return this.slide()?.scene?.elements.find(e => e.id === this.elementId()); }
+  canvas() {
+    const index = this.slides.findIndex(s => s.id === this.activeSlide());
+    return this.canvases?.get(this.viewAll() ? index : 0);
+  }
+  visibleSlides() { return this.viewAll() ? this.slides : this.slides.filter(s => s.id === this.activeSlide()); }
+  slideNumber(slide?: SocialSlide) { return slide ? this.slides.indexOf(slide) + 1 : 1; }
+  slideLabel(slide?: SocialSlide) { return slide?.heading?.trim() || slide?.kicker?.trim() || 'Sin título'; }
+
+  selected(slideId: string, id: string | null) {
+    if (id) {
+      if (this.activeSlide() !== slideId) this.canvas()?.clear();
+      this.activeSlide.set(slideId);
+      this.elementId.set(id);
+      const selected = this.element();
+      this.description = selected?.generation?.description ?? '';
+      this.imageTechnique = selected?.generation?.prompt.technique ?? this.design.localTechnique ?? 'screenprint';
+      if (this.panel() === 'element' && selected?.type !== 'image') this.panel.set('layers');
+    } else if (this.activeSlide() === slideId) {
+      this.elementId.set(null);
+      if (this.panel() === 'element') this.panel.set('image');
+    }
+    requestAnimationFrame(() => this.placeToolbar());
+  }
+
+  interaction() {
+    const selection = this.canvas()?.selection();
+    this.selectionStyle.set(selection?.style as Record<string, unknown> ?? {});
+    this.placeToolbar();
+  }
+
+  update(slideId: string, scene: SocialCanvasScene) {
+    this.sceneRevisions.set(slideId, (this.sceneRevisions.get(slideId) ?? 0) + 1);
+    this.sceneChanged.emit({ slideId, scene });
+    this.hint.set(false);
+    localStorage.setItem('polyedro-workbench-edited', '1');
+  }
+  emit(slide: SocialSlide, scene: SocialCanvasScene) { this.update(slide.id!, scene); }
+
+  closeSelection() {
+    this.elementId.set(null);
+    this.canvas()?.clear();
+    this.toolbar.set(null);
+  }
+
+  close() {
+    this.closeSelection();
+    this.panel.set(null);
+    this.auditOpen.set(false);
+    this.sourcesOpen.set(false);
+    this.releaseDirectionPreview();
+    requestAnimationFrame(() => this.fit());
+  }
+
+  @HostListener('document:keydown', ['$event']) key(event: KeyboardEvent) {
+    if (event.key === 'Escape') {
+      if (this.auditOpen() || this.sourcesOpen()) { this.auditOpen.set(false); this.sourcesOpen.set(false); return; }
+      if (this.elementId()) { this.closeSelection(); return; }
+      this.close();
+      return;
+    }
+    if ((event.target as HTMLElement)?.closest('input,textarea,select') || this.canvas()?.selection()?.editing) return;
+    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key) && this.elementId()) {
+      const layer = this.element();
+      if (layer) {
+        event.preventDefault();
+        const amount = event.shiftKey ? 10 : 1;
+        this.patchElement({
+          x: layer.x + (event.key === 'ArrowLeft' ? -amount : event.key === 'ArrowRight' ? amount : 0),
+          y: layer.y + (event.key === 'ArrowUp' ? -amount : event.key === 'ArrowDown' ? amount : 0),
+        });
+      }
+      return;
+    }
+    if (event.key === 'Delete' || event.key === 'Backspace') { if (this.elementId()) { event.preventDefault(); this.remove(); } return; }
+    if (!(event.metaKey || event.ctrlKey)) return;
+    const key = event.key.toLowerCase();
+    if (key === 'd' && this.elementId()) { event.preventDefault(); this.duplicate(); }
+    else if (key === 'c' && this.elementId()) { this.copySelected(); }
+    else if (key === 'v' && this.clipboard) { event.preventDefault(); this.paste(); }
+    else if ((event.key === ']' || event.key === '[') && this.elementId()) { event.preventDefault(); this.moveLayer(this.elementId()!, event.key === ']' ? 1 : -1); }
+  }
+
+  @HostListener('document:pointerdown', ['$event']) outside(event: PointerEvent) {
+    const target = event.target as HTMLElement;
+    if (!target.closest('.audit')) this.auditOpen.set(false);
+    if (!target.closest('.sources-popover-wrap')) this.sourcesOpen.set(false);
+    if (this.elementId() && !target.closest('.flyout,.float-bar,.tool-rail,.upper-canvas,.cutout-shell')) {
+      this.closeSelection();
+    }
+  }
+
+  @HostListener('window:resize') resized() { this.fit(); }
+
+  fit(all = this.viewAll()) {
+    const desk = this.desk?.nativeElement;
+    if (!desk) return;
+    const boards = (all ? this.slides : [this.slide() ?? this.slides[0]]).filter((s): s is SocialSlide => !!s?.scene);
+    if (!boards.length) return;
+    const maxWidth = Math.max(...boards.map(s => s.scene!.width));
+    const maxHeight = Math.max(...boards.map(s => s.scene!.height));
+    if (all) {
+      const cols = Math.min(boards.length, desk.clientWidth >= 1200 ? 4 : desk.clientWidth >= 820 ? 3 : 2);
+      const rows = Math.ceil(boards.length / cols);
+      const wScale = (desk.clientWidth - 72 - (cols - 1) * 24) / (maxWidth * cols);
+      const hScale = (desk.clientHeight - 96 - (rows - 1) * 32) / (maxHeight * rows);
+      this.zoom.set(Math.max(0.14, Math.min(0.45, Math.max(wScale, 0.2), hScale > 0.16 ? Math.min(wScale, Math.max(hScale, 0.22)) : wScale)));
+    } else {
+      const width = (desk.clientWidth - 96) / maxWidth;
+      const height = (desk.clientHeight - 88) / maxHeight;
+      this.zoom.set(Math.max(0.12, Math.min(0.88, width, height)));
+    }
+    requestAnimationFrame(() => desk.scrollTo({ left: 0, top: 0 }));
+  }
+
+  zoomTo(value: number) {
+    this.zoom.set(Math.max(0.1, Math.min(1.5, value)));
+    requestAnimationFrame(() => requestAnimationFrame(() => this.placeToolbar()));
+  }
+  toggleView() {
+    this.closeSelection();
+    this.viewAll.update(value => !value);
+    requestAnimationFrame(() => this.fit());
+  }
+
+  openPanel(value: WorkbenchPanel) {
+    if (value === 'image' && this.panel() !== 'image') {
+      this.openImagePrompt();
+      requestAnimationFrame(() => this.fit());
+      return;
+    }
+    if (value === 'slide' && this.panel() !== 'slide') {
+      this.openSlide();
+      requestAnimationFrame(() => this.fit());
+      return;
+    }
+    if (value === 'layers') {
+      this.panel.set(this.panel() === 'layers' ? null : 'layers');
+      this.releaseDirectionPreview();
+      requestAnimationFrame(() => this.fit());
+      return;
+    }
+    if (value === 'element') {
+      const current = this.element();
+      if (current?.generation?.description) this.description = current.generation.description;
+      this.panel.set('element');
+      requestAnimationFrame(() => this.fit());
+      return;
+    }
+    const opening = this.panel() !== value;
+    this.panel.set(opening ? value : null);
+    if (value === 'design' && opening) {
+      this.directionId = this.currentDirection();
+      this.releaseDirectionPreview();
+      this.scheduleDirectionThumbs();
+    } else {
+      this.releaseDirectionPreview();
+    }
+    requestAnimationFrame(() => this.fit());
+  }
+
+  collapsePanel() {
+    this.panel.set(null);
+    this.releaseDirectionPreview();
+    requestAnimationFrame(() => this.fit());
+  }
+
+  setRenewMode(mode: 'text' | 'composition' | 'images') {
+    this.renewMode = mode;
+    if (mode === 'composition') {
+      this.directionId = this.slideDirection;
+      void this.refreshDirectionPreview();
+    } else {
+      this.releaseDirectionPreview();
+    }
+  }
+  setSlideDirection(direction: SocialArtDirection) {
+    this.slideDirection = direction;
+    this.directionId = direction;
+    void this.refreshDirectionPreview();
+  }
+
+  openImagePrompt() {
+    this.closeSelection();
+    this.description = '';
+    this.imageTechnique = this.design.localTechnique ?? 'screenprint';
+    this.panel.set('image');
+    if (this.localMode && !this.availability()) void this.refreshStatus();
+  }
+
+  supportImages() { return this.slide()?.scene?.elements.filter(e => e.type === 'image' && e.role !== 'template' && e.role !== 'logo') ?? []; }
+  imageLabel(element: SocialCanvasElement) {
+    const prompt = element.generation?.description?.trim();
+    if (prompt) return prompt.length > 48 ? prompt.slice(0, 45) + '…' : prompt;
+    return element.role === 'plate' ? 'Imagen de fondo' : element.role === 'cutout' ? 'Objeto recortado' : element.role === 'custom-image' ? 'Imagen subida' : 'Capa de imagen';
+  }
+  selectImageLayer(id: string) {
+    const layer = this.slide()?.scene?.elements.find(e => e.id === id);
+    if (layer && this.locked(layer)) this.patchLayer(id, { locked: false });
+    setTimeout(() => { this.canvas()?.select(id); this.openPanel('element'); }, 25);
+  }
+
+  async refreshStatus() {
+    if (this.checking()) return;
+    this.checking.set(true); this.availability.set(null);
+    try { this.availability.set(await this.visuals.status()); }
+    catch (e) {
+      const message = e instanceof Error ? e.message : 'No se pudo comprobar la generación.';
+      this.availability.set({ ready: false, busy: false, reason: message });
+      this.error.set(message);
+    } finally { this.checking.set(false); }
+  }
+
+  format(patch: Record<string, unknown>) { this.canvas()?.format(patch); }
+  value(key: string, fallback: unknown) { return this.selectionStyle()[key] ?? (this.element() as unknown as Record<string, unknown> | undefined)?.[key] ?? fallback; }
+  numberValue(key: string, fallback: number) { return Number(this.value(key, fallback)); }
+  adjustFontSize(delta: number) { const fontSize = Math.max(8, Math.min(360, this.numberValue('fontSize', 32) + delta)); this.format({ fontSize }); }
+  toggle(key: 'fontWeight' | 'fontStyle' | 'underline') {
+    const v = this.value(key, key === 'fontWeight' ? 400 : key === 'fontStyle' ? 'normal' : false);
+    this.format({ [key]: key === 'fontWeight' ? (Number(v) >= 600 ? 400 : 700) : key === 'fontStyle' ? (v === 'italic' ? 'normal' : 'italic') : !v });
+  }
+
+  async addGeneratedImage() {
+    const slide = this.slide(), description = this.description.trim();
+    if (!slide?.scene || !description || this.busy()) return;
+    const slideId = slide.id!, id = crypto.randomUUID(), sourceScene = slide.scene;
+    if (sourceScene.artFrame && sourceScene.artFrame.height <= 0) {
+      this.error.set('Esta lámina reserva el espacio para texto. Elige otra lámina para añadir una imagen.');
+      return;
+    }
+    const mode = this.imageMode;
+    const slot = mode === 'object'
+      ? { x: Math.round(sourceScene.width / 2 - 220), y: Math.round(sourceScene.height / 2 - 220), width: 440, height: 440 }
+      : (sourceScene.artFrame?.height ? sourceScene.artFrame : { x: 76, y: 760, width: 928, height: 420 });
+    this.busy.set(true); this.error.set(''); this.progress.set({ done: 0, total: 1 });
+    this.controller = new AbortController();
+    try {
+      const generated = await this.visuals.image({
+        slideId, elementId: id,
+        prompt: this.imagePrompt(slide, description),
+        description, mode,
+        aspectRatio: this.imageAspectRatio(slot.width, slot.height),
+      }, stage => this.stage.set(stage), this.controller.signal);
+      const current = this.slides.find(item => item.id === slideId);
+      if (!current?.scene) throw new Error('La lámina ya no existe. La imagen se conservó en la biblioteca.');
+      const area = mode === 'object' ? slot : (current.scene.artFrame?.height ? current.scene.artFrame : { x: 76, y: 760, width: 928, height: 420 });
+      const layer: SocialCanvasElement = {
+        id, type: 'image', role: 'generated',
+        name: mode === 'object' ? 'Recorte IA' : 'Imagen IA',
+        x: area.x, y: area.y, width: area.width, height: area.height,
+        imageFit: 'contain',
+        ...(mode === 'object' ? { shadow: { color: 'rgba(20,16,12,0.28)', blur: 32, offsetX: 0, offsetY: 18 } } : {}),
+        ...generated,
+      };
+      this.activeSlide.set(slideId);
+      const nextScene = mode === 'object' ? bringLayerToFront(insertLayerBeforeText(current.scene, layer), id) : insertLayerBeforeText(current.scene, layer);
+      this.emit(current, nextScene);
+      this.elementId.set(id);
+      this.notice.set(mode === 'object' ? 'Recorte añadido al frente. Puedes moverlo o enviarlo detrás del texto.' : 'Imagen añadida como capa editable.');
+      this.progress.set({ done: 1, total: 1 });
+      setTimeout(() => this.canvas()?.select(id), 80);
+    } catch (e) { this.fail(e); }
+    finally { this.busy.set(false); this.stage.set(''); }
+  }
+
+  updateSlideDraft(patch: Partial<SocialSlide>) {
+    const draft = this.slideDraft();
+    if (!draft) return;
+    this.slideDraft.set({ ...draft, slide: { ...draft.slide, ...patch } });
+  }
+
+  async upload(event: Event) {
+    const input = event.target as HTMLInputElement, file = input.files?.[0], slide = this.slide() ?? this.slides[0];
+    if (!file || !slide?.scene) return;
+    try {
+      if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) {
+        throw new Error('Usa PNG, JPG o WebP de menos de 8 MB.');
+      }
+      const asset = await this.visuals.store(file, file.name);
+      if (!this.slides.includes(slide)) return;
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, 560 / bitmap.width, 520 / bitmap.height);
+      const width = Math.round(bitmap.width * scale), height = Math.round(bitmap.height * scale);
+      bitmap.close();
+      const id = crypto.randomUUID();
+      this.emit(slide, insertLayerBeforeText(slide.scene, {
+        id, type: 'image', role: 'custom-image', name: file.name.replace(/\.(png|jpe?g|webp)$/i, '').slice(0, 32) || 'Imagen subida',
+        x: Math.round((slide.scene.width - width) / 2), y: Math.round((slide.scene.height - height) / 2),
+        width, height, imageFit: 'contain', ...asset,
+      }));
+      setTimeout(() => this.canvas()?.select(id), 60);
+    } catch (e) { this.fail(e); }
+    finally { input.value = ''; }
+  }
+
+  patchElement(patch: Partial<SocialCanvasElement>) {
+    const slide = this.slide(), element = this.element();
+    if (!slide?.scene || !element) return;
+    this.emit(slide, { ...slide.scene, elements: slide.scene.elements.map(e => e.id === element.id ? { ...e, ...patch } : e) });
+  }
+  duplicate() {
+    const slide = this.slide(), element = this.element();
+    if (!slide?.scene || !element) return;
+    const copy = { ...structuredClone(element), id: crypto.randomUUID(), x: element.x + 32, y: element.y + 32 };
+    this.emit(slide, { ...slide.scene, elements: [...slide.scene.elements, copy] });
+    setTimeout(() => this.canvas()?.select(copy.id), 40);
+  }
+  remove() {
+    const slide = this.slide(), element = this.element();
+    if (!slide?.scene || !element) return;
+    if (this.busy()) this.cancel();
+    this.emit(slide, { ...slide.scene, elements: slide.scene.elements.filter(e => e.id !== element.id) });
+    this.closeSelection();
+  }
+  background(color: string) {
+    const slide = this.slide();
+    if (!slide?.scene) return;
+    this.emit(slide, {
+      ...slide.scene, background: color,
+      elements: slide.scene.elements.map(e => e.type === 'rect' && e.width === slide.scene!.width && e.height === slide.scene!.height ? { ...e, fill: color } : e),
+    });
+  }
+  palette() {
+    const p = socialPalette({ design: this.design });
+    return this.design.localPalette ?? [p.ink, p.accent, p.background];
+  }
+  private imageAspectRatio(width: number, height: number) { return Math.max(0.5, Math.min(2.5, width / Math.max(1, height))); }
+  private imagePrompt(slide: SocialSlide, description: string): LocalVisualPrompt {
+    return {
+      scene: this.context(slide).slice(0, 1000),
+      objects: [description.slice(0, 500)],
+      relation: 'Una imagen de apoyo para esta lámina; no diseñes una publicación completa.',
+      composition: 'Un sujeto principal claro, completo y fácil de reconocer, centrado y sin elementos que toquen los bordes.',
+      light: 'Iluminación clara y uniforme, con contraste suficiente para distinguir el sujeto.',
+      technique: this.imageTechnique,
+      palette: this.palette(),
+      mood: 'Editorial, didáctico y preciso.',
+    };
+  }
+  setPalette(value: string, index: number) {
+    const palette = [...this.palette()];
+    palette[index] = value;
+    this.designChanged.emit({ localPalette: palette });
+  }
+  directionLabel() { return this.directions.find(direction => direction.id === this.directionId)?.label ?? 'Estilo visual'; }
+
+  async refreshDirectionPreview() {
+    const revision = ++this.directionPreviewRevision;
+    const slide = this.slide();
+    if (!slide?.scene) { this.directionPreview.set({ state: 'idle' }); return; }
+    this.directionPreview.set({ state: 'loading' });
+    try {
+      await new Promise<void>(resolve => setTimeout(resolve, 110));
+      if (revision !== this.directionPreviewRevision) return;
+      const index = this.slides.findIndex(item => item.id === slide.id);
+      const previewSlide = recomposeSlide(slide, index, this.slides.length, socialPalette({ design: this.design }), this.directionId, this.slides, this.design.brand);
+      const blob = await renderSocialScene(previewSlide, this.resolveAsset);
+      if (revision !== this.directionPreviewRevision) return;
+      const url = URL.createObjectURL(blob);
+      if (this.directionPreviewUrl) URL.revokeObjectURL(this.directionPreviewUrl);
+      this.directionPreviewUrl = url;
+      this.directionPreview.set({ state: 'ready', url });
+    } catch {
+      if (revision === this.directionPreviewRevision) this.directionPreview.set({ state: 'error' });
+    }
+  }
+  private releaseDirectionPreview() {
+    this.directionPreviewRevision++;
+    if (this.directionPreviewUrl) URL.revokeObjectURL(this.directionPreviewUrl);
+    this.directionPreviewUrl = undefined;
+    this.directionPreview.set({ state: 'idle' });
+  }
+
+  applyDirection(scope: 'current' | 'all') {
+    if (this.busy()) return;
+    const selected = this.slide(), targets = scope === 'all' ? this.slides : selected ? [selected] : [];
+    if (!targets.length) return;
+    this.designChanged.emit({ direction: this.directionId });
+    for (const slide of targets) {
+      const index = this.slides.findIndex(item => item.id === slide.id);
+      if (slide.scene) this.emit(slide, recomposeSlide(slide, index, this.slides.length, socialPalette({ design: this.design }), this.directionId, this.slides, this.design.brand));
+    }
+    this.closeSelection();
+    this.releaseDirectionPreview();
+    this.notice.set(scope === 'all' ? 'Estilo aplicado a todo el carrusel. ⌘Z para deshacer.' : 'Estilo aplicado a esta lámina. ⌘Z para deshacer.');
+  }
+
+  chooseSlide(id: string) {
+    const keepPanel = this.panel();
+    this.closeSelection();
+    this.activeSlide.set(id);
+    if (keepPanel && keepPanel !== 'element') {
+      this.panel.set(keepPanel);
+      if (keepPanel === 'design') this.scheduleDirectionThumbs();
+    } else if (keepPanel === 'element') {
+      this.panel.set('image');
+    }
+    requestAnimationFrame(() => {
+      if (this.viewAll()) document.getElementById('slide-' + id)?.scrollIntoView({ block: 'nearest', inline: 'center' });
+      else this.fit(false);
+    });
+  }
+
+  stepSlide(delta: number) {
+    const index = this.slides.findIndex(s => s.id === this.activeSlide());
+    const next = this.slides[Math.max(0, Math.min(this.slides.length - 1, index + delta))];
+    if (next?.id) this.chooseSlide(next.id);
+  }
+
+  openSlide() {
+    this.closeSelection();
+    this.slideDirection = this.slide()?.scene?.direction ?? this.design.direction ?? 'grid-stickers';
+    this.directionId = this.slideDirection;
+    this.renewMode = 'text';
+    this.slideDraft.set(null);
+    this.panel.set('slide');
+  }
+  actOnSlide(action: 'duplicate' | 'remove' | 'previous' | 'next') {
+    const slide = this.slide();
+    if (!slide?.id) return;
+    this.cancel();
+    this.closeSelection();
+    this.slideAction.emit({ slideId: slide.id, action });
+  }
+  recomposeCurrent() {
+    const slide = this.slide(), index = this.slides.findIndex(s => s.id === slide?.id);
+    if (!slide?.scene || this.busy()) return;
+    this.closeSelection();
+    this.emit(slide, recomposeSlide(slide, index, this.slides.length, socialPalette({ design: this.design }), this.slideDirection, this.slides, this.design.brand));
+    this.notice.set('Composición renovada en esta lámina.');
+  }
+
+  generatedImages() { return this.slide()?.scene?.elements.filter(e => e.type === 'image' && e.generation) ?? []; }
+  pendingImageCount() { return this.imagePending.get(this.activeSlide())?.length ?? 0; }
+
+  async regenerateSlideImages() {
+    const slide = this.slide();
+    if (!slide?.scene || this.busy()) return;
+    const all = this.generatedImages(), pending = this.imagePending.get(slide.id!);
+    const targets = pending?.length ? all.filter(e => pending.includes(e.id)) : all;
+    if (!targets.length) return;
+    this.imagePending.set(slide.id!, targets.map(e => e.id));
+    const slideId = slide.id!, context = this.context(slide);
+    this.busy.set(true); this.error.set('');
+    this.controller = new AbortController();
+    this.progress.set({ done: 0, total: targets.length });
+    try {
+      for (const original of targets) {
+        this.controller.signal.throwIfAborted();
+        const id = original.id;
+        try {
+          const generated = await this.visuals.image({
+            slideId, elementId: id,
+            prompt: { ...original.generation!.prompt, palette: this.palette() },
+            description: original.generation!.description,
+            mode: original.generation!.mode ?? (original.generation!.width === original.generation!.height ? 'object' : 'illustration'),
+            aspectRatio: this.imageAspectRatio(original.generation!.width, original.generation!.height),
+          }, stage => this.stage.set(stage), this.controller.signal);
+          const owner = this.slides.find(s => s.id === slideId), current = owner?.scene?.elements.find(e => e.id === id);
+          if (!owner?.scene || !current || assetReference(current) !== assetReference(original) || JSON.stringify(current.generation?.prompt) !== JSON.stringify(original.generation!.prompt) || current.generation?.description !== original.generation!.description || this.context(owner) !== context) {
+            throw new Error('La lámina cambió; el resultado quedó en la biblioteca y conservamos tus ediciones.');
+          }
+          this.emit(owner, { ...owner.scene, elements: owner.scene.elements.map(e => e.id === id ? { ...e, ...generated } : e) });
+          this.imagePending.set(slideId, (this.imagePending.get(slideId) ?? []).filter(target => target !== id));
+          this.progress.update(p => ({ ...p, done: p.done + 1 }));
+        } catch (e) {
+          if (this.controller.signal.aborted) throw e;
+          this.error.set(e instanceof Error ? e.message : 'No se pudo renovar una imagen.');
+        }
+      }
+      this.notice.set(`${this.progress().done} de ${targets.length} imágenes renovadas.`);
+    } catch (e) { this.fail(e); }
+    finally { this.busy.set(false); this.stage.set(''); }
+  }
+
+  async regenerateSlide() {
+    const slide = this.slide();
+    if (!slide?.scene || this.busy()) return;
+    const slideId = slide.id!, revision = this.sceneRevisions.get(slideId) ?? 0;
+    this.busy.set(true); this.error.set(''); this.stage.set('preparar'); this.progress.set({ done: 0, total: 0 });
+    this.controller = new AbortController();
+    this.slideDraft.set(null);
+    try {
+      const result = await this.visuals.draft<{ slides: SocialSlide[] }>('carousel', {
+        format: 'single',
+        currentSlide: { heading: slide.heading, body: slide.body, kicker: slide.kicker, type: slide.type },
+        dossier: this.dossier,
+        slides: this.slides.map(s => ({ heading: s.heading, body: s.body })),
+        instruction: this.slideInstruction,
+      }, this.controller.signal);
+      const candidate = result.slides?.[0];
+      if (!candidate?.heading?.trim() || !candidate.body?.trim()) throw new Error('La nueva versión está incompleta.');
+      if (!this.slides.some(s => s.id === slideId) || (this.sceneRevisions.get(slideId) ?? 0) !== revision) {
+        throw new Error('La lámina cambió durante la generación. Conservamos tu edición.');
+      }
+      this.slideDraft.set({ slideId, revision, slide: { ...slide, ...candidate, id: slideId, type: slide.type } });
+    } catch (e) { this.fail(e); }
+    finally { this.busy.set(false); this.stage.set(''); }
+  }
+
+  applySlideDraft() {
+    const draft = this.slideDraft();
+    if (!draft) return;
+    const index = this.slides.findIndex(s => s.id === draft.slideId), slide = this.slides[index];
+    if (!slide || (this.sceneRevisions.get(draft.slideId) ?? 0) !== draft.revision) {
+      this.error.set('La lámina cambió. Genera otra propuesta para conservar tus ediciones.');
+      return;
+    }
+    this.emit(slide, recomposeSlide(withSlideText(slide, { heading: draft.slide.heading, body: draft.slide.body, kicker: draft.slide.kicker }), index, this.slides.length, socialPalette({ design: this.design }), this.slideDirection, this.slides, this.design.brand));
+    this.slideDraft.set(null); this.panel.set(null);
+    this.notice.set('Nueva redacción aplicada. Puedes deshacer con ⌘Z.');
+  }
+
+  private context(slide = this.slide()) {
+    return [slide?.heading, slide?.body, ...(slide?.scene?.elements.filter(e => e.type === 'text').map(e => e.text) ?? [])].filter(Boolean).join('\n');
+  }
+
+  stageLabel() {
+    return this.stage() === 'dibujar' ? (this.localMode ? 'Dibujando con Klein' : 'Generando imagen con IA')
+      : this.stage() === 'recortar' ? 'Recortando fondo'
+      : this.stage() === 'guardar' ? (this.localMode ? 'Guardando en este navegador' : 'Guardando en tu biblioteca')
+      : 'Preparando…';
+  }
+
+  async regenerate() {
+    const slide = this.slide(), element = this.element();
+    if (!slide?.scene || element?.type !== 'image' || this.busy()) return;
+    const slideId = slide.id!, id = element.id;
+    this.progress.set({ done: 0, total: 1 });
+    this.busy.set(true); this.error.set('');
+    this.controller = new AbortController();
+    try {
+      const description = this.description.trim() || element.generation?.description.trim() || '';
+      if (!description) throw new Error('Describe la imagen que quieres generar.');
+      const previousAsset = assetReference(element), previousDataUrl = element.dataUrl, previousPrompt = JSON.stringify(element.generation?.prompt), previousDescription = element.generation?.description;
+      const prompt = { ...(element.generation?.prompt ?? this.imagePrompt(slide, description)), objects: [description.slice(0, 500)], technique: element.generation?.prompt.technique ?? this.imageTechnique, palette: this.palette() };
+      const generated = await this.visuals.image({
+        slideId, elementId: id, prompt, description,
+        mode: element.generation?.mode ?? (element.height > element.width * 1.1 ? 'illustration' : 'object'),
+        aspectRatio: this.imageAspectRatio(element.width, element.height),
+      }, stage => this.stage.set(stage), this.controller.signal);
+      const targetSlide = this.slides.find(s => s.id === slideId), target = targetSlide?.scene?.elements.find(e => e.id === id);
+      if (!targetSlide?.scene || !target || target.type !== 'image' || assetReference(target) !== previousAsset || target.dataUrl !== previousDataUrl || JSON.stringify(target.generation?.prompt) !== previousPrompt || target.generation?.description !== previousDescription) {
+        throw new Error('La imagen cambió o fue eliminada. El resultado quedó en la biblioteca.');
+      }
+      const replacement = { ...target, ...generated, imageFit: 'contain' as const, dataUrl: undefined };
+      this.emit(targetSlide, { ...targetSlide.scene, elements: targetSlide.scene.elements.map(e => e.id === id ? replacement : e) });
+      this.progress.set({ done: 1, total: 1 });
+      this.notice.set('Imagen regenerada conservando su posición y escala.');
+    } catch (e) { this.fail(e); }
+    finally { this.busy.set(false); this.stage.set(''); }
+  }
+
+  async reviewCutout() {
+    const element = this.element(), slide = this.slide();
+    if (!element?.generation || !slide || this.busy()) return;
+    this.busy.set(true); this.error.set('');
+    try {
+      const controller = this.reviewAbort = new AbortController();
+      const reviewed = await this.visuals.review(element, slide.id!, controller.signal);
+      const current = this.slides.find(s => s.id === slide.id)?.scene?.elements.find(e => e.id === element.id);
+      if (!current || assetReference(current) !== assetReference(element)) { reviewed.release(); throw new Error('La capa cambió durante la apertura.'); }
+      this.reviewTarget = { slideId: slide.id!, elementId: element.id, assetId: assetReference(element) };
+      this.reviewLockRelease = reviewed.release;
+      this.review.set(reviewed.source);
+    } catch (e) { this.fail(e); this.busy.set(false); }
+  }
+
+  async saveCutout(event: CutoutSaveEvent) {
+    try {
+      const target = this.reviewTarget;
+      if (!target) return;
+      const result = await this.visuals.saveCutout(event);
+      if (this.reviewTarget !== target || !this.review()) { this.notice.set('Recorte guardado en la biblioteca; la revisión ya se cerró.'); return; }
+      if (!event.replace) { this.notice.set('Recorte guardado en la biblioteca.'); this.closeReview(); return; }
+      const slide = this.slides.find(s => s.id === target.slideId), element = slide?.scene?.elements.find(e => e.id === target.elementId);
+      if (!slide?.scene || !element?.generation || assetReference(element) !== target.assetId) throw new Error('La capa cambió; el recorte se conservó en la biblioteca.');
+      this.emit(slide, {
+        ...slide.scene,
+        elements: slide.scene.elements.map(e => e.id === element.id ? {
+          ...e, ...result.image,
+          generation: { ...element.generation!, maskAssetId: result.mask.localAssetId, maskAssetPath: result.mask.assetPath, cutoutStyle: { outlineColor: event.outlineColor, outlineWidth: event.outlineWidth, shadowBlur: event.shadowBlur }, cutoutFailed: false, cutoutError: undefined },
+        } : e),
+      });
+      this.closeReview();
+    } catch (e) { this.fail(e); }
+  }
+
+  closeReview() {
+    this.reviewTarget = undefined;
+    this.review.set(null);
+    this.reviewLockRelease?.();
+    this.reviewLockRelease = undefined;
+    this.reviewAbort?.abort();
+    this.busy.set(false);
+  }
+  cancel() { this.controller?.abort(); this.reviewAbort?.abort(); this.closeReview(); }
+  private fail(error: unknown) {
+    if (error instanceof DOMException && error.name === 'AbortError') { this.notice.set('Cancelado. Los cambios terminados se conservaron.'); return; }
+    this.error.set(error instanceof Error ? error.message : 'No se pudo completar la acción.');
+  }
+  ngOnDestroy() {
+    this.cancel();
+    this.layout?.disconnect();
+    this.releaseDirectionPreview();
+    clearTimeout(this.thumbTimer);
+    clearTimeout(this.directionThumbsTimer);
+    this.directionThumbsRun++;
+    for (const url of [...Object.values(this.thumbs()), ...Object.values(this.directionThumbs())]) URL.revokeObjectURL(url);
+  }
+}

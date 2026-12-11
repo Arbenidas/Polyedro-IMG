@@ -1,0 +1,845 @@
+@font-face {
+  font-family: "Space Grotesk Variable";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("/fonts/space-grotesk-latin-wght-normal.woff2") format("woff2-variations");
+}
+
+/* Fabric scenes persist the non-variable family name for pack compatibility. */
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("/fonts/space-grotesk-latin-wght-normal.woff2") format("woff2-variations");
+}
+
+@font-face {
+  font-family: "Share Tech Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/share-tech-mono-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Merriweather";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/merriweather-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Merriweather";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/merriweather-latin-700-normal.woff2") format("woff2");
+}
+
+/* Caras de las direcciones de arte. Solo se usan dentro del lienzo Fabric,
+   nunca en la UI, así que el navegador no las pide por su cuenta: hay que
+   cargarlas a mano antes de rasterizar (SceneRendererService). */
+@font-face {
+  font-family: "Anton";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/anton-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Caveat";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/caveat-latin-wght-normal.woff2") format("woff2-variations");
+}
+/* Hallmark · genre: modern-minimal · macrostructure: Workbench
+ * design-system: design.md · designed-as-app
+ * Neobrutalismo minimalista: bloque plano, filo duro, sombra sólida, una tinta
+ * de acento. La decoración que sobrevive es la que hace legible la jerarquía.
+ */
+
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: oklch(17% 0.004 60);
+  --paper-raised: oklch(22% 0.005 60);
+  --surface: oklch(25% 0.006 60);
+  --surface-muted: oklch(20% 0.005 60);
+  --surface-strong: oklch(14% 0.004 60);
+  --ink: oklch(96% 0.004 92);
+  --ink-soft: oklch(89% 0.004 92);
+  --muted: oklch(74% 0.006 92);
+  /* Borde moderno y refinado, sin vibración visual */
+  --line: oklch(38% 0.008 60);
+  --line-strong: oklch(55% 0.01 60);
+  --accent-cool: oklch(72% 0.11 197);
+  --accent-warm: oklch(66% 0.176 38);
+  --accent-warm-ink: #ffffff;
+  --accent-warm-soft: oklch(30% 0.07 38);
+  --success: oklch(72% 0.12 155);
+  --danger: oklch(70% 0.16 25);
+  --grid-color: oklch(96% 0.004 92 / 2.5%);
+  --shadow-color: rgba(0, 0, 0, 0.4);
+  --shadow-hard: 0 8px 24px -4px rgba(0, 0, 0, 0.35), 0 2px 6px -1px rgba(0, 0, 0, 0.2);
+  --shadow-hard-sm: 0 1px 3px rgba(0, 0, 0, 0.2), 0 1px 2px rgba(0, 0, 0, 0.12);
+  --blue: var(--accent-cool);
+  --blue-soft: oklch(30% 0.06 197);
+  --green: var(--accent-warm);
+  --green-strong: var(--success);
+  /* Teselas destacadas: oscuras sobre papel, claras sobre fondo oscuro. */
+  --inverse-bg: #efe9dd;
+  --inverse-ink: #171613;
+  --inverse-muted: rgb(23 22 19 / 64%);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --paper: #f5f2eb;
+  --paper-raised: #ffffff;
+  --surface: #ffffff;
+  --surface-muted: #ebe5d8;
+  --surface-strong: oklch(21% 0.006 60);
+  --ink: #171613;
+  --ink-soft: #3d3c37;
+  --muted: #66635b;
+  --line: #d6d0c4;
+  --line-strong: #a9a49a;
+  --accent-cool: #314986;
+  --accent-warm: #e64b22;
+  --accent-warm-ink: #ffffff;
+  --accent-warm-soft: oklch(88% 0.05 38);
+  --success: oklch(52% 0.11 155);
+  --danger: oklch(52% 0.17 25);
+  --grid-color: oklch(21% 0.006 60 / 3%);
+  --shadow-color: rgba(0, 0, 0, 0.08);
+  --shadow-hard: 0 8px 24px -4px rgba(0, 0, 0, 0.08), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
+  --shadow-hard-sm: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --blue-soft: oklch(90% 0.03 197);
+  --inverse-bg: oklch(21% 0.006 60);
+  --inverse-ink: #f5f2eb;
+  --inverse-muted: rgb(245 242 235 / 68%);
+}
+
+:root {
+  --font-display: "Space Grotesk Variable", "Space Grotesk", sans-serif;
+  --font-body: "Space Grotesk Variable", "Space Grotesk", sans-serif;
+  --font-mono: "Share Tech Mono", ui-monospace, monospace;
+  --font-reading: "Merriweather", Georgia, serif;
+  --font-editorial: "Newsreader", "Merriweather", Georgia, serif;
+  --app-rail-width: 78px;
+
+  /* Radios modernos y sutiles */
+  --radius-small: 6px;
+  --radius-medium: 10px;
+  --radius-large: 14px;
+  --rule-w: 1px;
+
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+
+  /* Escala densa: el titular de 116px del dashboard viejo se comía la pantalla. */
+  --text-2xs: 10px;
+  --text-xs: 11px;
+  --text-sm: 13px;
+  --text-md: 15px;
+  --text-lg: 18px;
+  --text-xl: 24px;
+  --text-2xl: 34px;
+
+  /* Escala de tiempo. Lo que responde al dedo va en instant/fast; lo que
+     entra en pantalla, en slow. Un solo --dur para todo hacía que el botón
+     se sintiera lento y que la entrada de un panel se sintiera un parpadeo. */
+  --dur-instant: 80ms;
+  --dur-fast: 130ms;
+  --dur: 190ms;
+  --dur-slow: 300ms;
+  --dur-slower: 480ms;
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ease-in: cubic-bezier(.5, 0, .9, .3);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  /* Salida seca, sin rebote: el bloque llega y se planta. */
+  --ease-snap: cubic-bezier(.2, .85, .25, 1);
+  --stagger: 45ms;
+  /* La cabecera real mide 60px (app-header.component.ts). Cuando este token
+     decía 56, `calc(100dvh - var(--bar-h))` sobraba 4px y la página entera
+     scrolleaba: justo lo que design.md prohíbe en una pantalla de trabajo. */
+  --bar-h: 60px;
+  --z-header: 20;
+  --z-drawer: 60;
+  font-family: var(--font-body);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+html {
+  min-height: 100%;
+  overflow-x: clip;
+  scroll-behavior: smooth;
+  background: var(--paper);
+}
+
+body {
+  min-height: 100dvh;
+  margin: 0;
+  overflow-x: clip;
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+body::before {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--grid-color) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+  background-size: 32px 32px;
+  content: "";
+  mask-image: radial-gradient(ellipse at 50% 15%, black 40%, transparent 85%);
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+
+input,
+textarea,
+select {
+  border-radius: var(--radius-small);
+  border: var(--rule-w) solid var(--line);
+  transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--accent-warm);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-warm) 20%, transparent);
+}
+
+button,
+a {
+  transition:
+    color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-snap);
+}
+
+button:active:not(:disabled),
+a:active { transform: translateY(1px); }
+
+/* Bloque accionable moderno con bordes suaves y elevación sutil */
+.block,
+.btn {
+  display: inline-flex;
+  gap: var(--space-xs);
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 var(--space-md);
+  border: var(--rule-w) solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--paper-raised);
+  box-shadow: var(--shadow-hard-sm);
+  color: var(--ink);
+  font: 500 var(--text-sm)/1 var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+  position: relative;
+  transition:
+    box-shadow var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.btn:hover:not(:disabled) {
+  box-shadow: var(--shadow-hard);
+  transform: translateY(-1px);
+  border-color: var(--line-strong);
+}
+.btn:active:not(:disabled) {
+  box-shadow: var(--shadow-hard-sm);
+  transform: translateY(0);
+  transition-duration: var(--dur-instant);
+}
+
+.btn-primary {
+  background: var(--accent-warm);
+  color: var(--accent-warm-ink);
+  border-color: var(--accent-warm);
+}
+.btn-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent-warm) 90%, black);
+  border-color: color-mix(in srgb, var(--accent-warm) 90%, black);
+}
+.btn-ghost { box-shadow: none; background: transparent; border-color: transparent; }
+.btn-ghost:hover:not(:disabled) { background: var(--surface-muted); border-color: var(--line); }
+.btn-danger { border-color: var(--danger); color: var(--danger); box-shadow: none; }
+
+/* Panel moderno con bordes redondeados y sombra suave */
+.panel {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  border: var(--rule-w) solid var(--line);
+  border-radius: var(--radius-medium);
+  background: var(--paper-raised);
+  box-shadow: var(--shadow-hard);
+  overflow: hidden;
+}
+.panel-head {
+  display: flex;
+  min-height: 48px;
+  flex: 0 0 auto;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 0 var(--space-md);
+  border-bottom: var(--rule-w) solid var(--line);
+  background: var(--surface-muted);
+}
+.panel-head h2,
+.panel-head h3 {
+  margin: 0;
+  font: 600 var(--text-md)/1 var(--font-display);
+  letter-spacing: -.02em;
+}
+.panel-body {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+/* Bento (design.md · Macrostructure families). `.bento-page` es la pantalla
+   —alto fijo, sin scroll de página—; `.bento` es solo la rejilla. Separados
+   porque el dashboard mete una barra de comandos entre las dos y el archivo no.
+
+   `minmax(0, 1fr)` en filas y columnas no es adorno: sin el 0, una celda con una
+   lista larga empuja la rejilla y reaparece el scroll de página que design.md
+   prohíbe. */
+.bento-page {
+  box-sizing: border-box;
+  display: flex;
+  height: calc(100dvh - var(--bar-h));
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding-block: var(--space-sm) var(--space-md);
+  overflow: hidden;
+}
+.bento {
+  display: grid;
+  min-height: 0;
+  flex: 1 1 auto;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: var(--space-sm);
+}
+.bento > * { min-width: 0; min-height: 0; }
+
+/* Cuántas columnas ocupa una celda. Cuatro columnas visuales = 3, 6, 9, 12. */
+.cell-1 { grid-column: span 3; }
+.cell-2 { grid-column: span 6; }
+.cell-3 { grid-column: span 9; }
+.cell-4 { grid-column: span 12; }
+.row-2 { grid-row: span 2; }
+.row-3 { grid-row: span 3; }
+.row-4 { grid-row: span 4; }
+
+/* Filas de trabajo. La fila entera no es un enlace: dentro hay botones, y un
+   <button> dentro de un <a> no es HTML válido. El enlace del título se estira
+   sobre la fila y las acciones se levantan por encima. */
+.work-list { display: flex; flex-direction: column; }
+.work-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: var(--space-xs);
+  align-items: center;
+  padding: var(--space-xs) var(--space-sm);
+  border-bottom: var(--rule-w) solid var(--line);
+}
+.work-row:last-child { border-bottom: 0; }
+.work-row:hover { background: var(--surface-muted); }
+.work-row.is-quiet { opacity: .62; }
+
+.work-index {
+  align-self: start;
+  padding-top: 2px;
+  color: var(--muted);
+  font: var(--text-2xs) var(--font-mono);
+  letter-spacing: .06em;
+}
+.work-row:hover .work-index { color: var(--accent-warm); }
+
+.work-copy { display: grid; gap: 3px; min-width: 0; }
+.row-link {
+  color: var(--ink);
+  font: 600 var(--text-sm)/1.25 var(--font-display);
+  letter-spacing: -.015em;
+  text-decoration: none;
+  /* Dos líneas: recortar un titular de radar a una lo vuelve ilegible. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.row-link::after { position: absolute; inset: 0; content: ""; }
+.row-link:focus-visible { outline: 2px solid var(--accent-warm); outline-offset: 2px; }
+/* La razón para abrirlo, que antes había que adivinar por el titular. */
+.row-lede {
+  margin: 0;
+  color: var(--ink-soft);
+  font: 400 var(--text-xs)/1.4 var(--font-body);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.work-sub {
+  display: flex;
+  gap: var(--space-2xs);
+  align-items: center;
+  color: var(--muted);
+  font: var(--text-2xs) var(--font-mono);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tag-pill {
+  padding: 1px 5px;
+  border: var(--rule-w) solid var(--line);
+  color: var(--ink-soft);
+  font: var(--text-2xs) var(--font-mono);
+}
+.tag-pill.script-pill { border-color: var(--accent-cool); color: var(--accent-cool); }
+
+.row-actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: var(--space-2xs);
+  align-items: center;
+}
+.row-actions button {
+  min-height: 26px;
+  padding: 0 var(--space-xs);
+  border: var(--rule-w) solid var(--line);
+  background: var(--paper-raised);
+  color: var(--ink);
+  font: 500 var(--text-2xs)/1 var(--font-body);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.row-actions button:hover:not(:disabled) { background: var(--accent-warm); color: var(--accent-warm-ink); border-color: var(--accent-warm); }
+.row-actions button.quiet { border-color: var(--line); color: var(--muted); }
+.row-actions button.quiet:hover:not(:disabled) { background: var(--paper-raised); border-color: var(--danger); color: var(--danger); }
+.row-actions button:disabled { opacity: .5; cursor: progress; }
+/* Las acciones aparecen al pasar o al tabular; el estado guardado se ve siempre. */
+@media (hover: hover) {
+  .work-row .row-actions button { opacity: 0; }
+  .work-row:hover .row-actions button,
+  .work-row:focus-within .row-actions button { opacity: 1; }
+}
+
+.state-chip {
+  padding: 2px 6px;
+  border: var(--rule-w) solid var(--line);
+  color: var(--muted);
+  font: var(--text-2xs) var(--font-mono);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.state-chip[data-tone="ready"] { border-color: var(--accent-cool); color: var(--accent-cool); }
+.state-chip[data-tone="done"] { border-color: var(--accent-warm); color: var(--accent-warm); }
+
+/* Celda de un solo dato: etiqueta mono arriba, número grande, pie opcional.
+   design.md la limita a UN dato — si necesita dos, es otra celda. */
+.stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-2xs);
+  padding: var(--space-sm);
+}
+.stat-value {
+  font: 400 var(--text-2xl)/1 var(--font-mono);
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+}
+.stat-value.is-accent { color: var(--accent-warm); }
+.stat-foot { font: 400 var(--text-2xs)/1.3 var(--font-mono); color: var(--muted); }
+
+/* Una celda que es un enlace entero se comporta como bloque accionable. */
+a.panel {
+  color: inherit;
+  text-decoration: none;
+  transition: box-shadow var(--dur) var(--ease-out), transform var(--dur) var(--ease-out);
+}
+a.panel:hover { box-shadow: var(--shadow-hard-sm); transform: translate(2px, 2px); }
+a.panel:active { box-shadow: 0 0 0 var(--line); transform: translate(4px, 4px); }
+
+/* Fila de tema. La compartían dashboard, radar y archivo copiada tres veces con
+   tres nombres (.work-row, .radar-card); aquí es una sola para que las tres
+   pantallas se muevan igual. Índice mono, copia, y estado a la derecha. */
+.topic-list { display: flex; flex-direction: column; }
+.topic-row {
+  position: relative;
+  display: grid;
+  align-items: center;
+  gap: var(--space-sm);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding: var(--space-xs) var(--space-sm);
+  border-bottom: var(--rule-w) solid var(--line);
+  color: inherit;
+  text-decoration: none;
+  transition: background var(--dur) var(--ease-out);
+}
+.topic-row:last-child { border-bottom: 0; }
+/* El riel de acento marca dónde está el ratón sin mover la fila: en una lista
+   densa, desplazar la fila entera al pasar por encima marea. */
+.topic-row::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--rule-w);
+  transform: scaleY(0);
+  background: var(--accent-warm);
+  transition: transform var(--dur) var(--ease-out);
+  content: "";
+}
+.topic-row:hover { background: var(--surface-muted); }
+.topic-row:hover::before { transform: scaleY(1); }
+.topic-row:focus-visible { outline: 2px solid var(--accent-warm); outline-offset: -2px; }
+.topic-index {
+  font: 400 var(--text-xs)/1 var(--font-mono);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.topic-row:hover .topic-index { color: var(--accent-warm); }
+.topic-copy { min-width: 0; }
+.topic-copy h3 {
+  overflow: hidden;
+  margin: 0;
+  font: 650 var(--text-sm)/1.3 var(--font-display);
+  letter-spacing: -.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.topic-meta {
+  display: block;
+  overflow: hidden;
+  margin-top: var(--space-3xs);
+  font: 400 var(--text-2xs)/1 var(--font-mono);
+  color: var(--muted);
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.topic-tag {
+  padding: var(--space-3xs) var(--space-2xs);
+  border: var(--rule-w) solid var(--line);
+  font: 400 var(--text-2xs)/1 var(--font-mono);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.topic-tag.is-new { border-color: var(--accent-warm); color: var(--accent-warm); }
+.topic-tag.is-saved { border-color: var(--accent-cool); color: var(--accent-cool); }
+
+/* Piezas de panel que dashboard, radar y archivo copiaban cada uno en su CSS.
+   Aquí una sola vez: si la cabecera cambia, cambia en las tres a la vez. */
+.panel-title { display: flex; gap: var(--space-xs); align-items: baseline; }
+/* El número invertido es el ancla del panel: se ve antes que el título. */
+.panel-num {
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  margin: 0 var(--space-2xs) 0 calc(var(--space-sm) * -1);
+  padding: 0 var(--space-2xs);
+  background: var(--ink);
+  color: var(--paper);
+  font: 700 var(--text-2xs) var(--font-mono);
+  letter-spacing: .06em;
+}
+.panel-actions { display: flex; gap: var(--space-sm); align-items: center; }
+.panel-count {
+  color: var(--muted);
+  font: var(--text-2xs) var(--font-mono);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.empty-state { padding: var(--space-xl) var(--space-md); }
+.empty-state > span {
+  color: var(--accent-cool);
+  font: var(--text-2xs) var(--font-mono);
+  letter-spacing: .14em;
+}
+.empty-state h3 {
+  max-width: 34ch;
+  margin: var(--space-sm) 0 var(--space-md);
+  font: 500 var(--text-lg)/1.15 var(--font-display);
+  letter-spacing: -.03em;
+}
+.library-error { padding: var(--space-md); color: var(--danger); }
+
+/* Carga: rayado diagonal de tinta, no un spinner que gira sin decir nada. */
+.library-loading { display: grid; }
+.library-loading i {
+  display: block;
+  height: 56px;
+  border-bottom: var(--rule-w) solid var(--line);
+}
+
+/* Campo de formulario en la voz del sistema: filo duro, borde de tinta. */
+.field {
+  box-sizing: border-box;
+  width: 100%;
+  height: 34px;
+  padding: 0 var(--space-xs);
+  border: var(--rule-w) solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 var(--text-xs) var(--font-mono);
+}
+.field:focus-visible { outline: 2px solid var(--accent-warm); outline-offset: 2px; }
+
+@media (max-width: 900px) {
+  /* Una columna y manda el orden del DOM: la celda que manda va primera. */
+  .bento-page { height: auto; overflow: visible; }
+  .bento {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+  }
+  .bento > * { grid-column: 1 / -1 !important; grid-row: auto !important; }
+  .bento .panel { max-height: 70dvh; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a.panel:hover,
+  a.panel:active { transform: none; }
+}
+
+button:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+a:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent-warm);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--accent-warm);
+  color: #fff;
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 200;
+  top: 8px;
+  left: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  transform: translateY(-160%);
+}
+.skip-link:focus { transform: translateY(0); }
+
+poly-brand-dashboard,
+poly-content-editor-page,
+poly-reference-template-creator {
+  display: block;
+  min-height: 100dvh;
+  color: var(--ink);
+}
+
+poly-content-composer {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  color: var(--ink);
+}
+
+poly-brand-dashboard *,
+poly-content-composer *,
+poly-content-editor-page *,
+poly-reference-template-creator *,
+poly-short-video-studio *,
+poly-topic-review * { box-sizing: border-box; }
+
+.page-shell { width: min(100% - 32px, 1520px); margin: auto; }
+/* Tres columnas de trabajo no caben en 1520: la tercera se quedaba en 320px y
+   cortaba los títulos de las fuentes a media palabra. El header ya sabía ser
+   ancho (`[wide]`), la página no. */
+.page-shell.is-wide { width: min(100% - 32px, 1780px); }
+/* Pantalla de trabajo: la página no scrollea, scrollean los paneles. */
+.work-shell {
+  display: flex;
+  height: 100dvh;
+  flex-direction: column;
+  overflow: hidden;
+}
+.eyebrow {
+  color: var(--accent-cool);
+  font: 400 var(--text-2xs)/1 var(--font-mono);
+  letter-spacing: .15em;
+  text-transform: uppercase;
+}
+
+
+/* ── Movimiento ────────────────────────────────────────────────────────────
+   Cuatro gestos y nada más: entrar (rise), barrer (sweep), latir (pulse) y
+   rayar la espera (hatch). Todo lo demás se resuelve con transiciones.
+   Solo se anima transform y opacity; nunca layout. */
+
+@keyframes poly-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes poly-slide-right {
+  from { opacity: 0; transform: translateX(-12px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes poly-sweep {
+  from { transform: translateX(-101%); }
+  to   { transform: translateX(101%); }
+}
+@keyframes poly-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: .25; }
+}
+@keyframes poly-hatch { to { background-position: 22px 0; } }
+@keyframes poly-pop {
+  0%   { transform: scale(.7); }
+  60%  { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+/* Entrada escalonada. El índice sale del orden en el DOM, así que funciona con
+   *ngFor sin tener que pasar el índice a CSS desde la plantilla. */
+.stagger > * {
+  animation: poly-rise var(--dur-slow) var(--ease-out) both;
+}
+.stagger > *:nth-child(1)  { animation-delay: calc(var(--stagger) * 0); }
+.stagger > *:nth-child(2)  { animation-delay: calc(var(--stagger) * 1); }
+.stagger > *:nth-child(3)  { animation-delay: calc(var(--stagger) * 2); }
+.stagger > *:nth-child(4)  { animation-delay: calc(var(--stagger) * 3); }
+.stagger > *:nth-child(5)  { animation-delay: calc(var(--stagger) * 4); }
+.stagger > *:nth-child(6)  { animation-delay: calc(var(--stagger) * 5); }
+.stagger > *:nth-child(7)  { animation-delay: calc(var(--stagger) * 6); }
+.stagger > *:nth-child(8)  { animation-delay: calc(var(--stagger) * 7); }
+.stagger > *:nth-child(n+9) { animation-delay: calc(var(--stagger) * 8); }
+
+.reveal { animation: poly-rise var(--dur-slow) var(--ease-out) both; }
+
+/* Punto vivo: marca que el dato es de hoy sin gastar una palabra. */
+.live-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: var(--accent-warm);
+  animation: poly-pulse 1.8s var(--ease-in-out) infinite;
+}
+
+/* Espera: rayado de tinta que corre. Un spinner no dice cuánto falta, y esto
+   tampoco, pero al menos pertenece al sistema. */
+.hatch {
+  background: repeating-linear-gradient(
+    -45deg, transparent 0 8px, var(--surface-muted) 8px 16px);
+  animation: poly-hatch 900ms linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+@media (max-width: 620px) {
+  .page-shell,
+  .page-shell.is-wide { width: min(100% - 16px, 1520px); }
+}
+
+:root[data-theme="light"] body::before { display: none; }
+
+/* La navegación acompaña al espacio de trabajo sin ocupar el área de edición. */
+@media (min-width: 901px) {
+  body:has(poly-app-header) { margin-left: 236px; transition: margin-left .18s ease; }
+  body:has(poly-app-header) .skip-link { left: 248px; }
+  body.sidebar-collapsed:has(poly-app-header) { margin-left: 68px; }
+  body.sidebar-collapsed:has(poly-app-header) .skip-link { left: 80px; }
+}
+
+/* Carrusel v2: caras de los cuatro sistemas visuales. */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/inter-latin-wght-normal.woff2") format("woff2-variations");
+}
+
+@font-face {
+  font-family: "Inter Tight";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/inter-tight-latin-wght-normal.woff2") format("woff2-variations");
+}
+
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/instrument-serif-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/instrument-serif-latin-400-italic.woff2") format("woff2");
+}

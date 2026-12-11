@@ -1,0 +1,69 @@
+<main id="main-content" tabindex="-1" class="studio-editor">
+  @if(loading()){<p class="studio-status" role="status">Abriendo la pieza…</p>}
+  @if(!loading() && !output()){
+    <section class="studio-status">
+      <p role="alert" class="error">{{error() || 'No se encontró esta pieza.'}}</p>
+      <a class="secondary" [routerLink]="['/brands',brandId,'estudio']">← Volver a mis piezas</a>
+    </section>
+  }
+  @if(output();as o){
+    @if(canvasWorkbench()){
+      <poly-social-workbench
+        [localMode]="workspace.local"
+        [brandId]="brandId"
+        [pieceTitle]="o.title"
+        [topicLink]="['/brands',brandId,'estudio']"
+        [sources]="o.content.sources ?? []"
+        [slides]="visuals()"
+        [dossier]="explanation()"
+        [design]="design()"
+        [resolveAsset]="resolveAsset"
+        [dirty]="dirty()"
+        [saving]="busy() || coverArtBusy()"
+        [exporting]="exporting()"
+        [canUndo]="canUndo()"
+        [canRedo]="canRedo()"
+        [externalNotice]="notice()"
+        [externalError]="error()"
+        (titleChanged)="setPieceTitle($event)"
+        (slideAction)="onWorkbenchSlide($event)"
+        (slideReorder)="reorderSlide($event.from,$event.to)"
+        (sceneChanged)="onWorkbenchScene($event)"
+        (designChanged)="setDesign($event)"
+        (save)="save()"
+        (export)="exportImages()"
+        (publish)="openPublishDrawer()"
+        (undo)="undo()"
+        (redo)="redo()"
+        (addSlide)="addSlide()" />
+    } @else {
+      <p class="studio-status" role="status">Preparando las capas…</p>
+    }
+
+    <dialog #publishDialog class="publish-dialog" aria-labelledby="publish-title" (cancel)="closePublishDrawer()">
+      <header class="publish-dialog-head">
+        <div><p class="eyebrow">Listo para redes</p><h1 id="publish-title">Texto y descarga</h1></div>
+        <button type="button" class="secondary publish-close" (click)="closePublishDrawer()" aria-label="Cerrar">✕</button>
+      </header>
+      <div class="publish-dialog-body">
+        <section class="publish-dialog-section">
+          <div class="publish-copy-head"><h2>Texto de la publicación</h2><button type="button" class="text-link" (click)="copyCaption()">Copiar</button></div>
+          <label for="pub-hook">Gancho</label>
+          <input id="pub-hook" [ngModel]="o.content.hook ?? ''" (ngModelChange)="setCaption('hook',$event)">
+          <label for="pub-caption">Descripción</label>
+          <textarea id="pub-caption" rows="7" [ngModel]="o.content.caption ?? ''" (ngModelChange)="setCaption('caption',$event)"></textarea>
+          <label for="pub-cta">Llamada a la acción</label>
+          <input id="pub-cta" [ngModel]="o.content.cta ?? ''" (ngModelChange)="setCaption('cta',$event)">
+        </section>
+        <section class="publish-dialog-section">
+          <h2>Imágenes</h2>
+          <p class="muted">Se exportan a doble resolución ({{(o.content.slides?.length ?? 0) > 1 ? 'ZIP con ' + (o.content.slides?.length ?? 0) + ' láminas' : 'un PNG'}}), listas para Instagram o LinkedIn.</p>
+        </section>
+      </div>
+      <footer class="publish-dialog-foot">
+        <button type="button" class="secondary" [disabled]="busy()" (click)="save()">{{busy() ? 'Guardando…' : 'Guardar'}}</button>
+        <button type="button" class="primary" [disabled]="exporting()" (click)="exportImages()">{{exporting() ? 'Exportando…' : 'Descargar ↓'}}</button>
+      </footer>
+    </dialog>
+  }
+</main>
