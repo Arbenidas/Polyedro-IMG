@@ -25,7 +25,8 @@ export const CREATIVE_STYLES: Array<{ id: string; label: string; prompt: string;
 ];
 
 export type IdeaFormat = "carousel" | "single";
-export type IdeaRequest = { idea: string; format: IdeaFormat; style?: CarouselStyleId; palette?: CarouselPalette; instruction?: string };
+export type IdeaApproach = "editorial" | "full-ai";
+export type IdeaRequest = { idea: string; format: IdeaFormat; approach?: IdeaApproach; style?: CarouselStyleId; palette?: CarouselPalette; instruction?: string };
 /** Contenido de una pieza dirigida por la IA: imágenes por generar y su estilo común. */
 export type DirectedContent = EditorialOutputContent & { directorArt?: PendingArt[]; directorDesign?: DirectorDesign };
 
@@ -81,12 +82,12 @@ export class StudioService {
       const id = crypto.randomUUID();
       const scene = await composeDirectedSlide(slide, index, piece.slides.length, piece, id, pending);
       const words = slide.layers.flatMap(l => l.type === "text" ? [l.text] : []);
-      slides.push({ id, heading: words[0] ?? piece.title, body: words.slice(1).join(" "), kicker: "", type: (index === 0 ? "cover" : index === piece.slides.length - 1 ? "closing" : "explain") as "cover" | "explain" | "closing", scene });
+      slides.push({ id, heading: slide.heading || words[0] || piece.title, body: words.slice(1).join(" "), kicker: "", type: (index === 0 ? "cover" : index === piece.slides.length - 1 ? "closing" : "explain") as "cover" | "explain" | "closing", scene });
     }
     const content: DirectedContent = {
       format: request.format, hook: piece.hook, caption: piece.caption, cta: piece.cta,
       design: { ...DEFAULT_DESIGN, typography: "sans" }, slides, directorArt: pending,
-      directorDesign: { colors: piece.colors, fonts: piece.fonts, imageStyle: piece.imageStyle, concept: piece.concept },
+      directorDesign: { approach: piece.approach ?? request.approach ?? "editorial", colors: piece.colors, fonts: piece.fonts, imageStyle: piece.imageStyle, concept: piece.concept },
     };
     return this.insert(brandId, piece.title, dossier, content);
   }

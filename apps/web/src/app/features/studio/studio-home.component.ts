@@ -2,13 +2,19 @@ import { DatePipe } from "@angular/common";
 import { Component, OnDestroy, OnInit, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
-import type { CarouselStyleId } from "@polyedro/contracts";
+import type { CarouselStyleId, EditorialOutput } from "@polyedro/contracts";
 import { AppHeaderComponent } from "../../shared/app-header.component";
-import { WorkspaceService, type OutputSummary } from "../workspace/workspace.service";
+import { IconComponent } from "../../shared/icon.component";
+import { RemoteAssetService } from "../editor/remote-asset.service";
+import { LocalVisualsService } from "../workspace/local-visuals.service";
+import { renderSocialScene } from "../workspace/social-canvas";
+import { WorkspaceService } from "../workspace/workspace.service";
+import { ensureFonts, sceneFamilies } from "./director-compose";
 import { OpenAiImagesService } from "./openai-images.service";
 import { CAROUSEL_STYLES, StudioService, type IdeaFormat } from "./studio.service";
 
 type Usage = { images: number; ideas: number; limits: { images: number; ideas: number } };
+export type CreationApproach = "editorial" | "full-ai";
 
 /** Mensajes mientras GPT investiga y escribe: el proceso real tarda 30–90 s. */
 const STAGES = {
@@ -16,18 +22,24 @@ const STAGES = {
   direct: ["Definiendo el concepto visual…", "Eligiendo paleta y tipografías…", "Componiendo cada lámina…", "Dirigiendo las imágenes…"],
   compose: ["Armando las capas…"],
 };
-const EXAMPLES = ["Qué es MCP y por qué importa para los agentes de IA", "5 errores comunes al pedir un préstamo", "Cómo funciona la fotosíntesis, explicado simple", "Pomodoro vs. time blocking: cuál te conviene"];
+const EXAMPLES = [
+  "API REST vs MCP: por qué cambia cómo conectamos servicios",
+  "Supabase, Firebase o una BD convencional: cuál elegir",
+  "5 errores comunes al pedir un préstamo",
+  "Pomodoro vs. time blocking: cuál te conviene",
+];
 
 @Component({
   selector: "poly-studio-home",
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe, AppHeaderComponent],
+  imports: [FormsModule, RouterLink, DatePipe, AppHeaderComponent, IconComponent],
   templateUrl: "./studio-home.component.html",
   styleUrls: ["../workspace/workspace.css", "./studio-home.component.css"],
 })
 export class StudioHomeComponent implements OnInit, OnDestroy {
   readonly brandId = this.route.snapshot.paramMap.get("brandId") ?? "local-brand";
-  readonly pieces = signal<OutputSummary[]>([]);
+  readonly pieces = signal<EditorialOutput[]>([]);
+  readonly thumbs = signal<Record<string, string>>({});
   readonly loading = signal(true);
   readonly error = signal("");
   readonly busy = signal(false);
@@ -37,11 +49,15 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
   readonly examples = EXAMPLES;
   idea = "";
   format: IdeaFormat = "carousel";
+  approach: CreationApproach = "editorial";
   style: CarouselStyleId | "" = "";
   ownColors = false;
-  palette = { primary: "#171613", secondary: "#e64b22", tertiary: "#f2c94c" };
+  palette = { primary: "#171613", secondary: "#e85527", tertiary: "#f2c94c" };
   private controller?: AbortController;
   private ticker?: ReturnType<typeof setInterval>;
+  private destroyed = false;
+  private readonly assetCache = new Map<string, Promise<string>>();
+  private readonly thumbUrls: string[] = [];
 
   constructor(
     private readonly route: ActivatedRoute,
@@ -49,13 +65,16 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
     private readonly workspace: WorkspaceService,
     private readonly studio: StudioService,
     private readonly openai: OpenAiImagesService,
+    private readonly assets: RemoteAssetService,
+    private readonly localVisuals: LocalVisualsService,
   ) {}
 
   async ngOnInit() {
     void this.openai.invoke<Usage>({ operation: "usage" }).then(usage => this.usage.set(usage)).catch(() => undefined);
     try {
-      const all = await this.workspace.outputs(this.brandId);
-      this.pieces.set(all.filter(piece => piece.kind === "social"));
+      const list = await this.workspace.socialGalleryOutputs(this.brandId, 24);
+      this.pieces.set(list);
+      void this.renderGalleryThumbs(list);
     } catch (e) {
       this.error.set(e instanceof Error ? e.message : "No se pudo cargar la galería.");
     } finally {
@@ -63,9 +82,64 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
     }
   }
 
-  ngOnDestroy() { this.controller?.abort(); clearInterval(this.ticker); }
+  ngOnDestroy() {
+    this.destroyed = true;
+    this.controller?.abort();
+    clearInterval(this.ticker);
+    for (const url of this.thumbUrls) URL.revokeObjectURL(url);
+  }
 
   ideasLeft() { const u = this.usage(); return u ? Math.max(0, u.limits.ideas - u.ideas) : null; }
+
+  slideCount(piece: EditorialOutput): number {
+    return piece.content?.slides?.length ?? 1;
+  }
+
+  coverBg(piece: EditorialOutput): string {
+    return piece.content?.slides?.[0]?.scene?.background || "#22211e";
+  }
+
+  coverHeading(piece: EditorialOutput): string {
+    return piece.content?.slides?.[0]?.heading || piece.title || "Sin título";
+  }
+
+  private readonly resolveAsset = async (path: string) => {
+    if (path.startsWith("local:")) return this.localVisuals.resolve(path.slice(6));
+    if (!this.assetCache.has(path)) {
+      this.assetCache.set(path, (async () => {
+        const { data, error } = await this.assets.signedUrl(path);
+        if (error || !data?.signedUrl) throw error ?? new Error("No se pudo abrir la imagen.");
+        const response = await fetch(data.signedUrl);
+        if (!response.ok) throw new Error("No se pudo descargar la imagen.");
+        const blob = await response.blob();
+        return await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(blob);
+        });
+      })().catch(err => { this.assetCache.delete(path); throw err; }));
+    }
+    return this.assetCache.get(path)!;
+  };
+
+  private async renderGalleryThumbs(list: EditorialOutput[]) {
+    for (const piece of list) {
+      if (this.destroyed) return;
+      const scene = piece.content?.slides?.[0]?.scene;
+      if (!scene) continue;
+      try {
+        await ensureFonts(sceneFamilies([scene])).catch(() => undefined);
+        const blob = await renderSocialScene(scene, this.resolveAsset, 0.32);
+        if (this.destroyed) return;
+        const url = URL.createObjectURL(blob);
+        this.thumbUrls.push(url);
+        this.thumbs.update(prev => ({ ...prev, [piece.id]: url }));
+      } catch {
+        // Conserva la vista previa tipográfica de respaldo si una escena no se puede rasterizar.
+      }
+    }
+  }
 
   async generate() {
     const idea = this.idea.trim();
@@ -78,7 +152,7 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
     this.controller = new AbortController();
     try {
       const output = await this.studio.createFromIdea(this.brandId, {
-        idea, format: this.format, ...(this.style ? { style: this.style } : {}), ...(this.ownColors ? { palette: this.palette } : {}),
+        idea, format: this.format, approach: this.approach, ...(this.style ? { style: this.style } : {}), ...(this.ownColors ? { palette: this.palette } : {}),
       }, this.controller.signal, next => { phase = next; step = 0; this.stage.set(STAGES[next][0]!); });
       await this.router.navigate(["/brands", this.brandId, "outputs", output.id]);
     } catch (e) {

@@ -11,25 +11,29 @@ import { iconSvg } from "../carousel/carousel-icons";
 
 export type DirectedLayer =
   | { type: "text"; role: string; text: string; x: number; y: number; w: number; h: number; rotate: number; font: "display" | "text" | "accent"; size: number; weight: number; color: string; align: "left" | "center" | "right"; upper: boolean; tracking: number; highlight?: string; highlightColor?: string; panel?: string }
+  | { type: "pill"; text: string; x: number; y: number; w: number; h: number; rotate: number; bg: string; color: string; size: number }
+  | { type: "card"; x: number; y: number; w: number; h: number; rotate: number; bg: string; border?: string; accentBar?: string; radius: number; shadow?: boolean }
   | { type: "image"; kind: "cutout" | "photo" | "illustration"; prompt: string; x: number; y: number; w: number; h: number; rotate: number }
   | { type: "shape"; shape: "rect" | "circle" | "line" | "arrow"; x: number; y: number; w: number; h: number; rotate: number; color: string; opacity: number; radius: number; stroke: number }
   | { type: "icon"; icon: string; x: number; y: number; w: number; h: number; rotate: number; color: string };
 export type DirectedBackground =
+  | { type: "full-ai"; prompt: string }
   | { type: "image"; prompt: string; negativeSpace: "top" | "bottom" | "left" | "right" | "center" }
   | { type: "color"; color: string; grain?: boolean }
   | { type: "gradient"; color: string; color2: string; angle: number; grain?: boolean };
-export type DirectedSlide = { intent: string; background: DirectedBackground; layers: DirectedLayer[] };
+export type DirectedSlide = { heading?: string; intent: string; background: DirectedBackground; layers: DirectedLayer[] };
 export type DirectedColors = { background: string; surface: string; ink: string; muted: string; accent: string; accent2: string };
 export type DirectedFonts = { display: string; text: string; accent: string };
 export type DirectedPiece = {
+  approach?: "editorial" | "full-ai";
   title: string; hook: string; caption: string; cta: string; concept: string; colors: DirectedColors; fonts: DirectedFonts; imageStyle: string;
   slides: DirectedSlide[]; sources: Array<{ title: string; url: string }>; model: string;
 };
 /** Estilo común de la pieza, para generar sus imágenes después. */
-export type DirectorDesign = { colors: DirectedColors; fonts: DirectedFonts; imageStyle: string; concept: string };
+export type DirectorDesign = { approach?: "editorial" | "full-ai"; colors: DirectedColors; fonts: DirectedFonts; imageStyle: string; concept: string };
 
 /** Imagen pendiente: el editor la genera y la pone en el hueco `elementId`. */
-export type PendingArt = { slideId: string; elementId: string; kind: "cutout" | "photo" | "illustration" | "background"; prompt: string; width: number; height: number; negativeSpace?: string; rotation?: number; failed?: string };
+export type PendingArt = { slideId: string; elementId: string; kind: "cutout" | "photo" | "illustration" | "background" | "full-slide"; slideIndex?: number; prompt: string; width: number; height: number; negativeSpace?: string; rotation?: number; failed?: string };
 
 const W = 1080, H = 1350;
 
@@ -139,6 +143,12 @@ export async function composeDirectedSlide(slide: DirectedSlide, index: number, 
   const overPhoto = bg.type === "image";
   let background = colors.background;
 
+  if (bg.type === "full-ai") {
+    const slot: SocialCanvasElement = { id: id(), type: "rect", role: "image-slot", name: `Lámina ${String(index + 1).padStart(2, "0")} IA · generando…`, x: 0, y: 0, width: W, height: H, fill: colors.surface, opacity: 1 };
+    els.push(slot);
+    pending.push({ slideId, elementId: slot.id, kind: "full-slide", slideIndex: index, prompt: bg.prompt, width: W, height: H });
+    return { version: 1, width: W, height: H, background: colors.background, elements: els };
+  }
   if (bg.type === "color") background = bg.color;
   if (bg.type === "gradient") {
     background = bg.color;
@@ -191,6 +201,36 @@ export async function composeDirectedSlide(slide: DirectedSlide, index: number, 
           } else els.push({ id: id(), type: "line", role: "custom", name: "Línea", x, y, width: dx, height: dy, stroke: layer.color, strokeWidth: layer.stroke, opacity: layer.opacity });
         } else {
           els.push({ id: id(), type: layer.shape === "circle" ? (Math.abs(w - h) < 4 ? "circle" : "ellipse") : "rect", role: "custom", name: layer.shape === "circle" ? "Círculo" : "Forma", x, y, width: w, height: layer.shape === "circle" && Math.abs(w - h) < 4 ? w : h, fill: layer.color, opacity: layer.opacity, radius: layer.radius, rotation });
+        }
+        break;
+      }
+      case "pill": {
+        const family = fonts.text || "Space Grotesk Variable";
+        const padX = Math.max(22, Math.round(layer.size * 0.85));
+        const padY = Math.max(12, Math.round(layer.size * 0.45));
+        const fitted = fitText(layer.text, family, 700, Math.max(80, w - padX * 2), Math.max(36, h - padY * 2), layer.size, 20, 1.15);
+        const pillH = Math.max(h, fitted.height + padY * 2);
+        els.push({
+          id: id(), type: "rect", role: "custom", name: `Sticker · ${layer.text.slice(0, 18)}`, x, y, width: w, height: pillH, fill: layer.bg, radius: Math.round(pillH / 2), rotation,
+          shadow: { color: "rgba(0,0,0,0.16)", blur: 18, offsetX: 0, offsetY: 8 },
+        });
+        els.push({
+          id: id(), type: "text", role: "custom", name: "Texto sticker", text: layer.text,
+          x: x + padX, y: y + Math.round((pillH - fitted.height) / 2), width: Math.max(40, w - padX * 2), height: fitted.height,
+          rotation, fontSize: fitted.size, fontWeight: 700, fontFamily: family, fill: layer.color, lineHeight: 1.15, textAlign: "center",
+        });
+        break;
+      }
+      case "card": {
+        els.push({
+          id: id(), type: "rect", role: "custom", name: "Tarjeta editorial", x, y, width: w, height: h, fill: layer.bg, radius: layer.radius, rotation,
+          ...(layer.border ? { stroke: layer.border, strokeWidth: 2 } : {}),
+          ...(layer.shadow !== false ? { shadow: { color: "rgba(0,0,0,0.14)", blur: 26, offsetX: 0, offsetY: 12 } } : {}),
+        });
+        if (layer.accentBar) {
+          els.push({
+            id: id(), type: "rect", role: "custom", name: "Acento de tarjeta", x: x + 20, y: y + 14, width: Math.max(48, Math.min(120, Math.round(w * 0.28))), height: 6, fill: layer.accentBar, radius: 3, rotation,
+          });
         }
         break;
       }

@@ -27,13 +27,11 @@ export const WORKBENCH_FONTS = [
   { id: 'Caveat', label: 'Caveat' },
 ];
 
-export const IMAGE_STYLE_CARDS: Array<{ id: LocalTechnique; label: string; tag: string; swatch: string }> = [
-  { id: 'editorial-photography', label: 'Foto editorial', tag: 'Luz natural', swatch: 'linear-gradient(135deg,#dfd8cc,#8c7a6b)' },
-  { id: 'clay-sculpture', label: 'Sticker 3D', tag: 'Volumen mate', swatch: 'linear-gradient(135deg,#f3a683,#e64b22)' },
-  { id: 'risograph', label: 'Risografía', tag: 'Grano 2 tintas', swatch: 'linear-gradient(135deg,#ff5e7e,#2b4c9b)' },
-  { id: 'screenprint', label: 'Serigrafía', tag: 'Bloque plano', swatch: 'linear-gradient(135deg,#ffe500,#171613)' },
-  { id: 'photographic-duotone', label: 'Duotono', tag: 'Trama impresa', swatch: 'linear-gradient(135deg,#e64b22,#241f1c)' },
-  { id: 'vector-editorial', label: 'Gráfico limpio', tag: 'Vector nítido', swatch: 'linear-gradient(135deg,#22d3ee,#312e81)' },
+export const IMAGE_STYLE_CARDS: Array<{ id: LocalTechnique; label: string; tag: string; preview: 'editorial' | 'sticker' | 'riso' | 'duotone'; mode: 'object' | 'illustration' }> = [
+  { id: 'editorial-photography', label: 'Foto editorial', tag: 'Luz natural', preview: 'editorial', mode: 'illustration' },
+  { id: 'clay-sculpture', label: 'Sticker recorte', tag: 'Borde limpio', preview: 'sticker', mode: 'object' },
+  { id: 'risograph', label: 'Risografía', tag: 'Grano 2 tintas', preview: 'riso', mode: 'object' },
+  { id: 'photographic-duotone', label: 'Duotono', tag: 'Trama impresa', preview: 'duotone', mode: 'illustration' },
 ];
 
 @Component({
@@ -106,8 +104,8 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
   slideInstruction = 'Explica una idea concreta con un ejemplo útil; conserva los hechos y evita generalizaciones.';
   readonly selectionStyle = signal<Record<string, unknown>>({});
 
-  imageTechnique: LocalTechnique = 'screenprint';
-  imageMode: 'object' | 'illustration' = 'illustration';
+  imageTechnique: LocalTechnique = 'clay-sculpture';
+  imageMode: 'object' | 'illustration' = 'object';
   description = '';
   fillTechnique: LocalTechnique = 'clay-sculpture';
   readonly fillPlan = signal<string[]>([]);
@@ -163,6 +161,23 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
   selectImageTechnique(id: LocalTechnique) {
     this.imageTechnique = id;
     this.fillTechnique = id;
+    const card = this.imageStyleCards.find(c => c.id === id);
+    if (card) this.imageMode = card.mode;
+  }
+
+  setStudioMode(mode: 'design' | 'preview' | 'export') {
+    if (mode === 'export') {
+      this.publish.emit();
+      return;
+    }
+    const wantOverview = mode === 'preview';
+    if (this.viewAll() !== wantOverview) this.toggleView();
+  }
+
+  layerSwatch(layer: SocialCanvasElement): string {
+    if (layer.type === 'rect' || layer.type === 'circle' || layer.type === 'ellipse') return layer.fill || '#e8e4dc';
+    if (layer.type === 'line') return layer.stroke || '#8f8a80';
+    return '#2b2926';
   }
 
   onFilmDragStart(index: number, event: DragEvent) {

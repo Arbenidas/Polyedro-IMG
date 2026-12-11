@@ -3,7 +3,7 @@
 // arma el prompt editorial y devuelve la imagen como data URL. La clave de
 // OpenAI vive solo aquí, como secreto: `supabase secrets set OPENAI_API_KEY=...`.
 import { createClient } from "npm:@supabase/supabase-js@2.110.0";
-import { direction, directorPrompt, researchPrompt, type Palette } from "./director.ts";
+import { direction, directorPrompt, fullAiDirection, fullAiDirectorPrompt, researchPrompt, type Palette } from "./director.ts";
 import { BudgetError, reserve, today } from "./budget.ts";
 import { sharedSession } from "./shared-user.ts";
 
@@ -187,6 +187,38 @@ async function generate(instruction: string, size: Size, transparent: boolean, q
   return await readImage(response);
 }
 
+/** Lámina completa renderizada por IA (con tipografía en español y encadenamiento de referencia visual). */
+async function fullSlideGenerate(body: Record<string, unknown>, q: Quality): Promise<string> {
+  const prompt = text(body.prompt, "prompt", 3200);
+  const styleBible = text(body.style, "style", 1800, false);
+  const paletteList = colors(body.palette);
+  const typographyGuard = " CRITICAL TYPOGRAPHY RULES: Render every quoted Spanish text string verbatim with 100% accurate Spanish spelling, accents (á, é, í, ó, ú, ñ, ¿, ¡), crisp modern geometric sans-serif typography, clean kerning, and zero garbled letters or extra random words. Vertical 4:5 (1080x1350) social media carousel slide, polished studio UI craft, no watermarks.";
+  const colorLine = paletteList.length ? ` Core color palette: ${paletteList.join(", ")}.` : "";
+  const fullInstruction = `${styleBible ? `VISUAL DESIGN SYSTEM: ${styleBible}\n\n` : ""}SLIDE CONTENT & LAYOUT: ${prompt}${colorLine}${typographyGuard}`;
+
+  const reference = typeof body.referenceImage === "string" ? body.referenceImage.trim() : "";
+  const refMatch = /^data:(image\/(?:png|jpeg|webp));base64,(.+)$/.exec(reference);
+  if (refMatch) {
+    try {
+      await ensureBestModel();
+      if (imageModel !== "dall-e-3") {
+        const bytes = Uint8Array.from(atob(refMatch[2]!), c => c.charCodeAt(0));
+        const form = new FormData();
+        form.append("model", imageModel);
+        form.append("size", "1024x1536");
+        form.append("quality", q);
+        form.append("image", new Blob([bytes], { type: refMatch[1] }), "reference-cover.png");
+        form.append("prompt", `Create the NEXT slide in the exact same Instagram/LinkedIn carousel series as the reference slide image. Match the EXACT same background atmosphere, lighting, color palette, glassmorphic card styling, 3D icon material, typography font family, and top progress indicator style — do NOT copy the previous slide's text or topic. Replace ALL text and visuals with this new slide:\n\n${fullInstruction}`);
+        const response = await fetch("https://api.openai.com/v1/images/edits", { method: "POST", headers: { "Authorization": `Bearer ${OPENAI_API_KEY}` }, body: form });
+        if (response.ok) return await readImage(response);
+      }
+    } catch {
+      // Si la edición por referencia falla, genera la lámina completa directamente con la styleBible.
+    }
+  }
+  return await generate(fullInstruction, "1024x1536", false, q);
+}
+
 /** Variación de una capa existente (remix con instrucción). */
 async function edit(body: Record<string, unknown>, q: Quality) {
   const source = text(body.image, "image", 12_000_000);
@@ -314,21 +346,30 @@ async function startDirect(body: Record<string, unknown>) {
   const material = field(body.idea, 4000), brief = field(body.brief, 14000);
   if (!material) throw new HttpError(400, "invalid_request", "Escribe la idea.");
   const format = body.format === "single" ? "single" : "carousel";
-  const instructions = directorPrompt(format, palette(body.palette), field(body.style, 200) || undefined);
+  const approach = body.approach === "full-ai" ? "full-ai" : "editorial";
+  const instructions = approach === "full-ai"
+    ? fullAiDirectorPrompt(format, palette(body.palette), field(body.style, 200) || undefined)
+    : directorPrompt(format, palette(body.palette), field(body.style, 200) || undefined);
   const input = `Devuelve el objeto json de la pieza.\nIDEA DE LA PERSONA: ${material}\n\nBRIEF DE INVESTIGACIÓN:\n${brief || "(sin investigación: usa solo conocimiento general seguro, sin cifras)"}`;
   return await startResponse("direct", { instructions, input, text: { format: { type: "json_object" } } }, "medium");
 }
 
 function finishDirect(body: Record<string, unknown>, result: { text: string; model: string }) {
   const format = body.format === "single" ? "single" : "carousel";
+  const approach = body.approach === "full-ai" ? "full-ai" : "editorial";
   const sources = (Array.isArray(body.sources) ? body.sources : []).map(s => s as Record<string, unknown>).filter(s => typeof s.url === "string" && s.url.startsWith("https://")).slice(0, 10).map(s => ({ title: field(s.title, 160) || String(s.url), url: String(s.url) }));
   const clean = result.text.replace(/```(?:json)?/g, "");
   let parsed: unknown = null;
   try { parsed = JSON.parse(clean.slice(clean.indexOf("{"), clean.lastIndexOf("}") + 1)); } catch { /* abajo */ }
   if (!parsed) throw new HttpError(502, "invalid_provider_output", "La IA no devolvió un diseño legible. Reintenta.");
-  try { return { ...direction(parsed, format, sources, palette(body.palette)), format, model: result.model }; }
+  try {
+    const directed = approach === "full-ai"
+      ? fullAiDirection(parsed, format, sources, palette(body.palette))
+      : direction(parsed, format, sources, palette(body.palette));
+    return { ...directed, approach, format, model: result.model };
+  }
   catch (error) {
-    console.warn(JSON.stringify({ event: "img_openai_direct_invalid", head: JSON.stringify(parsed).slice(0, 1500) }));
+    console.warn(JSON.stringify({ event: "img_openai_direct_invalid", approach, head: JSON.stringify(parsed).slice(0, 1500) }));
     throw new HttpError(502, "invalid_provider_output", error instanceof Error ? error.message : "Diseño incompleto.");
   }
 }
@@ -371,13 +412,16 @@ Deno.serve(async request => {
       console.log(JSON.stringify({ event: `img_openai_${body.step === "direct" ? "direct" : "research"}_done`, user, model: polled.model }));
       return new Response(JSON.stringify({ status: "done", result }), { headers });
     }
-    if (!["image", "carousel-art", "creative", "edit"].includes(String(body.operation))) throw new HttpError(400, "invalid_request", "Operación no válida.");
+    if (!["image", "carousel-art", "creative", "edit", "full-slide"].includes(String(body.operation))) throw new HttpError(400, "invalid_request", "Operación no válida.");
     await reserve(admin, request, "images");
     const q = quality(body.quality);
     let image: string, transparent = false;
     if (body.operation === "edit") {
       image = await edit(body, q);
       transparent = body.transparent === true;
+    } else if (body.operation === "full-slide") {
+      image = await fullSlideGenerate(body, q);
+      transparent = false;
     } else {
       const spec = body.operation === "image" ? workbenchPrompt(body)
         : body.operation === "carousel-art" ? carouselArtPrompt(body)

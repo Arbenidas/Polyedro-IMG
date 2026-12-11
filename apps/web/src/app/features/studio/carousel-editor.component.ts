@@ -152,8 +152,11 @@ export class CarouselEditorComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Imágenes que pidió la IA directora: se generan en paralelo con el mejor
-   * modelo de la cuenta y cada una reemplaza su hueco como capa de imagen.
+   * Imágenes que pidió la IA directora:
+   * - En modo «Arte IA completo» (`full-slide`): genera primero la portada (lámina 0)
+   *   y la pasa como referencia visual al resto para mantener 100% de coherencia.
+   * - En modo «Editorial por capas»: genera los recortes/fondos en paralelo y añade
+   *   sombra de estudio a los recortes para integrarlos sobre el papel.
    */
   private async ensureDirectorArt(o: EditorialOutput) {
     const content = o.content as DirectedContent;
@@ -163,17 +166,45 @@ export class CarouselEditorComponent implements OnInit, OnDestroy {
     this.coverArtBusy.set(true);
     let done = 0;
     const total = queue.length;
-    this.notice.set(`La IA está generando ${total} ${total === 1 ? "imagen" : "imágenes"} para tus láminas (≈1 min)…`);
+    const isFullAi = queue.some(item => item.kind === "full-slide");
+    this.notice.set(
+      isFullAi
+        ? `Renderizando ${total} ${total === 1 ? "lámina completa" : "láminas completas"} con IA (coherencia visual activada)…`
+        : `La IA está generando ${total} ${total === 1 ? "imagen" : "imágenes"} para tus láminas (≈1 min)…`,
+    );
+
+    let coverReference: string | undefined;
+    const colors = design.colors;
+
     const run = async (item: PendingArt) => {
       try {
+        const isFullSlide = item.kind === "full-slide";
         const cutout = item.kind === "cutout";
-        const lead = item.kind === "background"
-          ? `Full-bleed background image for a social media slide. ${item.prompt}. Leave the ${item.negativeSpace ?? "top"} area of the frame calm, simple and empty so typography can sit there.`
-          : item.kind === "illustration" ? `Editorial illustration. ${item.prompt}.`
-          : cutout ? `Single isolated object, studio product shot. ${item.prompt}.` : `Photograph. ${item.prompt}.`;
-        const colors = design.colors;
-        const result = await this.openai.generate({ operation: "creative", prompt: lead, style: `${design.imageStyle} Visual concept: ${design.concept}`, palette: [colors.accent, colors.accent2, colors.background, colors.surface], aspectRatio: item.width / item.height, transparent: cutout, quality: "high" });
-        const blob = cutout ? await chromaKey(result.image) : await (await fetch(result.image)).blob();
+        let imageDataUrl: string;
+        if (isFullSlide) {
+          const result = await this.openai.generate({
+            operation: "full-slide",
+            prompt: item.prompt,
+            style: `${design.imageStyle} Concept: ${design.concept}`,
+            palette: [colors.background, colors.surface, colors.accent, colors.accent2, colors.ink],
+            ...(coverReference ? { referenceImage: coverReference } : {}),
+            quality: "high",
+          });
+          imageDataUrl = result.image;
+          if (!coverReference && (item.slideIndex ?? 0) === 0) coverReference = imageDataUrl;
+        } else {
+          const lead = item.kind === "background"
+            ? `Full-bleed background image for a social media slide. ${item.prompt}. Leave the ${item.negativeSpace ?? "top"} area of the frame calm, simple and empty so typography can sit there.`
+            : item.kind === "illustration" ? `Editorial illustration. ${item.prompt}.`
+            : cutout ? `Single isolated object, studio product shot. ${item.prompt}.` : `Photograph. ${item.prompt}.`;
+          const result = await this.openai.generate({
+            operation: "creative", prompt: lead, style: `${design.imageStyle} Visual concept: ${design.concept}`,
+            palette: [colors.accent, colors.accent2, colors.background, colors.surface],
+            aspectRatio: item.width / item.height, transparent: cutout, quality: "high",
+          });
+          imageDataUrl = result.image;
+        }
+        const blob = cutout ? await chromaKey(imageDataUrl) : await (await fetch(imageDataUrl)).blob();
         const path = this.workspace.local
           ? "local:" + await this.localVisuals.store(blob, `ia-${item.elementId}.png`)
           : (await this.assets.upload({ brandId: this.brandId, file: blob, name: `ia-${item.elementId}.png`, kind: "social-slide-art", tags: ["polyedro-img", "director", item.kind] })).storage_path as string;
@@ -182,10 +213,32 @@ export class CarouselEditorComponent implements OnInit, OnDestroy {
         const scene = slide?.scene;
         const slot = scene?.elements.find(e => e.id === item.elementId);
         if (scene && slot) {
-          const name = slot.name?.replace(/ · generando…$/, "") ?? "Imagen IA";
+          const name = slot.name?.replace(/ · generando…$/, "") ?? (isFullSlide ? "Lámina IA" : "Imagen IA");
           const image: SocialCanvasElement = {
-            id: slot.id, type: "image", role: "illustration", name, x: slot.x, y: slot.y, width: slot.width, height: slot.height, ...(slot.rotation ? { rotation: slot.rotation } : {}),
-            imageFit: cutout ? "contain" : "cover", ...(path.startsWith("local:") ? { localAssetId: path.slice(6) } : { assetPath: path }),
+            id: slot.id, type: "image", role: "illustration", name, x: slot.x, y: slot.y, width: slot.width, height: slot.height,
+            ...(slot.rotation ? { rotation: slot.rotation } : {}),
+            imageFit: cutout ? "contain" : "cover",
+            ...(cutout ? { shadow: { color: "rgba(20,16,12,0.28)", blur: 32, offsetX: 0, offsetY: 16 } } : {}),
+            ...(path.startsWith("local:") ? { localAssetId: path.slice(6) } : { assetPath: path }),
+            generation: {
+              mode: isFullSlide || !cutout ? "illustration" : "object",
+              description: item.prompt,
+              model: "openai",
+              provider: "openai",
+              width: slot.width,
+              height: slot.height,
+              createdAt: new Date().toISOString(),
+              prompt: {
+                technique: cutout ? "clay-sculpture" : "editorial-photography",
+                palette: [colors.accent, colors.accent2, colors.background],
+                scene: design.concept,
+                objects: [],
+                relation: "",
+                composition: isFullSlide ? "4:5 full-bleed slide" : "centered",
+                light: "studio",
+                mood: design.imageStyle.slice(0, 120),
+              },
+            },
           };
           slide!.scene = { ...scene, elements: scene.elements.map(e => e.id === slot.id ? image : e) };
         }
@@ -194,16 +247,37 @@ export class CarouselEditorComponent implements OnInit, OnDestroy {
         item.failed = error instanceof Error ? error.message : "No se pudo generar.";
       } finally {
         done++;
-        this.notice.set(done < total ? `Imágenes de la IA: ${done} de ${total} listas…` : "");
+        this.notice.set(done < total ? `${isFullAi ? "Láminas IA" : "Imágenes de la IA"}: ${done} de ${total} listas…` : "");
         this.changed(false);
       }
     };
-    // Tres a la vez: rápido sin chocar con los límites de OpenAI.
-    const workers = Array.from({ length: Math.min(3, queue.length) }, async () => { for (let item = queue.shift(); item; item = queue.shift()) await run(item); });
-    await Promise.all(workers);
+
+    if (isFullAi) {
+      // Genera la portada (lámina 0) primero para usarla como referencia visual en las siguientes.
+      queue.sort((a, b) => (a.slideIndex ?? 99) - (b.slideIndex ?? 99));
+      const coverItem = queue.shift();
+      if (coverItem) await run(coverItem);
+      const workers = Array.from({ length: Math.min(2, queue.length) }, async () => {
+        for (let item = queue.shift(); item; item = queue.shift()) await run(item);
+      });
+      await Promise.all(workers);
+    } else {
+      // Tres a la vez: rápido sin chocar con los límites de OpenAI.
+      const workers = Array.from({ length: Math.min(3, queue.length) }, async () => {
+        for (let item = queue.shift(); item; item = queue.shift()) await run(item);
+      });
+      await Promise.all(workers);
+    }
+
     this.coverArtBusy.set(false);
     const failed = (content.directorArt ?? []).filter(p => p.failed);
-    this.notice.set(failed.length ? `${failed.length} imagen(es) no se pudieron generar (${failed[0]!.failed}). Puedes crearlas desde el panel Imagen IA.` : "Listo: cada imagen es una capa que puedes mover, cambiar o regenerar.");
+    this.notice.set(
+      failed.length
+        ? `${failed.length} imagen(es) no se pudieron generar (${failed[0]!.failed}). Puedes regenerarlas desde el panel Imagen IA.`
+        : isFullAi
+          ? "Listo: tus láminas IA están terminadas. Puedes añadir capas encima o regenerar cualquier lámina."
+          : "Listo: cada imagen es una capa que puedes mover, cambiar o regenerar.",
+    );
     if (this.output() === o) await this.save();
   }
 

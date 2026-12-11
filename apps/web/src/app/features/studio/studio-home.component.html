@@ -1,73 +1,165 @@
 <poly-app-header section="Estudio" [brandId]="brandId" />
 <main id="main-content" tabindex="-1" class="workspace-shell studio-shell">
   <form id="idea" class="idea-panel" (ngSubmit)="generate()" aria-labelledby="idea-title">
-    <p class="eyebrow">Polyedro IMG</p>
-    <h1 id="idea-title">Trae una idea. Sale lista para publicar.</h1>
-    <p class="intro">Investigamos el tema en la web, escribimos el texto y diseñamos la pieza. Después la editas capa por capa.</p>
+    <div class="idea-top">
+      <div class="idea-heading">
+        <span class="studio-pill"><span class="studio-dot" aria-hidden="true"></span>POLYEDRO IMG · ESTUDIO</span>
+        <h1 id="idea-title">Trae una idea. Sale lista para publicar.</h1>
+        <p class="intro">Investigamos el tema en la web, redactamos cada lámina y diseñamos la pieza lista para editar capa por capa.</p>
+      </div>
+      @if(ideasLeft() !== null){
+        <div class="quota-pill" aria-label="Cuota diaria del estudio">
+          <strong>{{ideasLeft()}}</strong>
+          <span>ideas disponibles hoy</span>
+        </div>
+      }
+    </div>
 
     <fieldset class="idea-body" [disabled]="busy()">
-      <div class="format-toggle" role="radiogroup" aria-label="Qué quieres crear">
-        <button type="button" role="radio" [attr.aria-checked]="format==='carousel'" [class.selected]="format==='carousel'" (click)="format='carousel'">
-          <span class="shape shape-stack" aria-hidden="true"><i></i><i></i><i></i></span><span><strong>Carrusel</strong><small>5–7 láminas</small></span>
-        </button>
-        <button type="button" role="radio" [attr.aria-checked]="format==='single'" [class.selected]="format==='single'" (click)="format='single'">
-          <span class="shape" aria-hidden="true"><i></i></span><span><strong>Imagen</strong><small>Una sola pieza</small></span>
-        </button>
+      <div class="controls-strip">
+        <div class="format-toggle" role="radiogroup" aria-label="Formato de publicación">
+          <button type="button" role="radio" [attr.aria-checked]="format==='carousel'" [class.selected]="format==='carousel'" (click)="format='carousel'">
+            <span class="shape shape-stack" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span><strong>Carrusel</strong><small>5–7 láminas · 4:5</small></span>
+          </button>
+          <button type="button" role="radio" [attr.aria-checked]="format==='single'" [class.selected]="format==='single'" (click)="format='single'">
+            <span class="shape" aria-hidden="true"><i></i></span>
+            <span><strong>Imagen</strong><small>Una sola pieza</small></span>
+          </button>
+        </div>
+
+        <div class="approach-toggle" role="radiogroup" aria-label="Motor visual">
+          <button type="button" role="radio" [attr.aria-checked]="approach==='editorial'" [class.selected]="approach==='editorial'" (click)="approach='editorial'">
+            <poly-icon name="layers" [size]="15" />
+            <span><strong>Editorial por capas</strong><small>100% editable</small></span>
+          </button>
+          <button type="button" role="radio" [attr.aria-checked]="approach==='full-ai'" [class.selected]="approach==='full-ai'" (click)="approach='full-ai'">
+            <poly-icon name="sparkles" [size]="15" />
+            <span><strong>Arte IA completo</strong><small>3D, glass y luz IA</small></span>
+          </button>
+        </div>
       </div>
 
-      <label class="sr-only" for="idea-text">Tu idea</label>
-      <textarea id="idea-text" name="idea" rows="3" maxlength="4000" [(ngModel)]="idea" required
-        placeholder="Escribe un tema, una pregunta o pega un enlace…" (keydown.meta.enter)="generate()" (keydown.control.enter)="generate()"></textarea>
+      <div class="prompt-box">
+        <label class="sr-only" for="idea-text">Tu idea</label>
+        <textarea
+          id="idea-text"
+          name="idea"
+          rows="3"
+          maxlength="4000"
+          [(ngModel)]="idea"
+          required
+          placeholder="Escribe un tema, una comparación o pega un enlace…"
+          (keydown.meta.enter)="generate()"
+          (keydown.control.enter)="generate()"></textarea>
+        <div class="prompt-bar">
+          <span class="shortcut-hint">⌘↵ para generar</span>
+          <div class="prompt-actions">
+            @if(busy()){
+              <p role="status" class="creating"><span class="spinner" aria-hidden="true"></span>{{stage()}}</p>
+              <button type="button" class="ghost-cancel" (click)="cancel()">Cancelar</button>
+            } @else {
+              <button class="primary-studio generate" type="submit" [disabled]="idea.trim().length < 4">
+                <poly-icon name="sparkles" [size]="15" />
+                <span>Generar {{format==='carousel' ? 'carrusel' : 'imagen'}}</span>
+                <poly-icon name="arrow-right" [size]="15" />
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+
       @if(!idea.trim()){
-        <div class="examples" aria-label="Ejemplos">
-          @for(example of examples;track example){<button type="button" (click)="idea=example">{{example}}</button>}
+        <div class="examples" aria-label="Ideas de ejemplo">
+          @for(example of examples;track example){
+            <button type="button" (click)="idea=example">{{example}}</button>
+          }
         </div>
       }
 
       <details class="idea-options">
-        <summary>Estilo y colores <span class="muted">{{style ? '' : '· automático'}}</span></summary>
-        <div class="style-grid" role="radiogroup" aria-label="Estilo">
-          <button type="button" role="radio" [attr.aria-checked]="style===''" [class.selected]="style===''" (click)="style=''">
-            <span class="swatch swatch-auto" aria-hidden="true">✦</span><span><strong>Automático</strong><small>La IA elige</small></span>
-          </button>
-          @for(item of styles;track item.id){
-            <button type="button" role="radio" [attr.aria-checked]="style===item.id" [class.selected]="style===item.id" (click)="style=item.id">
-              <span class="swatch" [style.background]="item.swatch" aria-hidden="true"></span><span><strong>{{item.label}}</strong><small>{{item.detail}}</small></span>
+        <summary>
+          <poly-icon name="palette" [size]="14" />
+          <span>Estilo y colores</span>
+          <span class="muted">{{style ? '' : '· automático'}}</span>
+        </summary>
+        <div class="options-inner">
+          <div class="style-grid" role="radiogroup" aria-label="Estilo">
+            <button type="button" role="radio" [attr.aria-checked]="style===''" [class.selected]="style===''" (click)="style=''">
+              <span class="swatch swatch-auto" aria-hidden="true">✦</span>
+              <span><strong>Automático</strong><small>La IA elige</small></span>
             </button>
+            @for(item of styles;track item.id){
+              <button type="button" role="radio" [attr.aria-checked]="style===item.id" [class.selected]="style===item.id" (click)="style=item.id">
+                <span class="swatch" [style.background]="item.swatch" aria-hidden="true"></span>
+                <span><strong>{{item.label}}</strong><small>{{item.detail}}</small></span>
+              </button>
+            }
+          </div>
+          <label class="own-colors"><input type="checkbox" name="ownColors" [(ngModel)]="ownColors"> Usar mis propios colores</label>
+          @if(ownColors){
+            <div class="palette-row">
+              <label>Principal <input type="color" name="primary" [(ngModel)]="palette.primary"></label>
+              <label>Acento <input type="color" name="secondary" [(ngModel)]="palette.secondary"></label>
+              <label>Detalles <input type="color" name="tertiary" [(ngModel)]="palette.tertiary"></label>
+            </div>
           }
         </div>
-        <label class="own-colors"><input type="checkbox" name="ownColors" [(ngModel)]="ownColors"> Usar mis colores</label>
-        @if(ownColors){
-          <div class="palette-row">
-            <label>Principal <input type="color" name="primary" [(ngModel)]="palette.primary"></label>
-            <label>Acento <input type="color" name="secondary" [(ngModel)]="palette.secondary"></label>
-            <label>Detalles <input type="color" name="tertiary" [(ngModel)]="palette.tertiary"></label>
-          </div>
-        }
       </details>
     </fieldset>
 
-    <div class="action-row">
-      @if(busy()){
-        <p role="status" class="creating"><span class="spinner" aria-hidden="true"></span>{{stage()}}</p>
-        <button type="button" class="text-link" (click)="cancel()">Cancelar</button>
-      } @else {
-        <button class="primary generate" type="submit" [disabled]="idea.trim().length < 4">Generar {{format==='carousel' ? 'carrusel' : 'imagen'}} →</button>
-        @if(ideasLeft() !== null){<span class="muted quota">Quedan {{ideasLeft()}} ideas hoy en el estudio</span>}
-      }
-    </div>
     @if(error()){<p class="error" role="alert">{{error()}}</p>}
   </form>
 
   <section class="studio-pieces" aria-labelledby="pieces-title">
-    <h2 id="pieces-title">Galería del estudio</h2>
-    <p class="muted">Todo lo que se ha creado en Polyedro IMG. Abre cualquier pieza para editarla o descargarla.</p>
-    @if(loading()){<p class="muted" role="status">Cargando…</p>}
-    @else if(!pieces().length){<p class="muted">Todavía no hay piezas. Crea la primera arriba.</p>}
-    @else{
+    <header class="gallery-head">
+      <div>
+        <h2 id="pieces-title">Galería del estudio</h2>
+        <p class="muted">Abre cualquier pieza en el editor para retocar capas, generar arte IA o exportar en 2×.</p>
+      </div>
+      @if(pieces().length){
+        <span class="gallery-count">{{pieces().length}} {{pieces().length === 1 ? 'pieza' : 'piezas'}}</span>
+      }
+    </header>
+
+    @if(loading()){
+      <div class="piece-grid skeleton-grid" role="status" aria-label="Cargando galería">
+        @for(n of [1,2,3,4]; track n){
+          <div class="piece-skeleton">
+            <span class="sk-thumb"></span>
+            <span class="sk-line"></span>
+            <span class="sk-line short"></span>
+          </div>
+        }
+      </div>
+    } @else if(!pieces().length){
+      <div class="empty-gallery">
+        <poly-icon name="layout" [size]="24" />
+        <p>Todavía no hay piezas en el estudio. Escribe tu primera idea arriba.</p>
+      </div>
+    } @else {
       <ul class="piece-grid">
         @for(piece of pieces();track piece.id){
-          <li><a [routerLink]="['/brands',brandId,'outputs',piece.id]"><strong>{{piece.title || 'Sin título'}}</strong><small>{{piece.updated_at | date:'d MMM, HH:mm'}}</small></a></li>
+          <li>
+            <a class="piece-card" [routerLink]="['/brands',brandId,'outputs',piece.id]">
+              <div class="piece-thumb" [style.background]="coverBg(piece)">
+                @if(thumbs()[piece.id]; as url){
+                  <img [src]="url" [alt]="piece.title || 'Vista previa de pieza'" loading="lazy">
+                }@else{
+                  <div class="piece-thumb-fallback">
+                    <span>{{coverHeading(piece)}}</span>
+                  </div>
+                }
+                <span class="slide-badge">
+                  {{slideCount(piece) > 1 ? slideCount(piece) + ' láminas' : 'Imagen'}}
+                </span>
+              </div>
+              <div class="piece-meta">
+                <strong>{{piece.title || 'Sin título'}}</strong>
+                <small>{{piece.updated_at | date:'d MMM, HH:mm'}}</small>
+              </div>
+            </a>
+          </li>
         }
       </ul>
     }

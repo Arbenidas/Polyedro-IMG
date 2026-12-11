@@ -285,6 +285,25 @@ export class WorkspaceService {
     const { data, error } = await request.order("updated_at", { ascending: false });
     this.assertSessionEpoch(epoch);if (error) throw error; return (data ?? []) as OutputSummary[];
   }
+  async socialGalleryOutputs(brandId: string, limit = 24): Promise<EditorialOutput[]> {
+    const epoch = this.sessionEpoch;
+    if (this.local) {
+      return this.readLocal<EditorialOutput>("outputs")
+        .filter(o => o.brand_id === brandId && o.kind === "social")
+        .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))
+        .slice(0, limit);
+    }
+    const { data, error } = await this.supabase.client
+      .from("editorial_outputs")
+      .select("id,owner_id,brand_id,topic_id,kind,title,content,created_at,updated_at")
+      .eq("brand_id", brandId)
+      .eq("kind", "social")
+      .order("updated_at", { ascending: false })
+      .limit(limit);
+    this.assertSessionEpoch(epoch);
+    if (error) throw error;
+    return (data ?? []) as unknown as EditorialOutput[];
+  }
   async output(id: string): Promise<EditorialOutput | null> {
     const epoch=this.sessionEpoch;
     if (this.local) return this.readLocal<EditorialOutput>("outputs").find(o => o.id === id) ?? null;

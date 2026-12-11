@@ -31,6 +31,86 @@ const INSPIRATION = [
 ];
 
 export type Palette = { primary: string; secondary: string; tertiary: string; background?: string };
+export type Approach = "editorial" | "full-ai";
+
+export function fullAiDirectorPrompt(format: "carousel" | "single", palette?: Palette, style?: string): string {
+  const count = format === "single"
+    ? "UNA sola lámina de alto impacto que resuma todo el tema con claridad visual inmediata."
+    : "Entre 3 y 5 láminas (ideal 3–5): Lámina 1 = Portada gancho con gran titular, palabra acentuada, subtítulo, visual 3D protagonista y botón/flecha «Desliza →». Láminas intermedias = Desglose claro en tarjetas glassmorphism o bloques estructurados con íconos/renders 3D isométricos, checks con viñetas cortas y acentos de luz por bloque. Última lámina = «En resumen…» con tarjetas de decisión rápida («Usa X si: …») y botón CTA llamativo abajo.";
+  const paletteHint = palette
+    ? `\nPALETA OBLIGATORIA de la persona: principal ${palette.primary}, acento ${palette.secondary}, detalles ${palette.tertiary}${palette.background ? `, fondo ${palette.background}` : ""}.`
+    : "\nPALETA: Por defecto usa una estética moderna oscura de alto contraste (fondo obsidiana/azul noche profundo #090C14 con brillos ambientales suaves y tarjetas glassmorphism translúcidas con bordes luminosos), salvo que el tema o estilo pida explícitamente luz editorial clara.";
+  return `Eres directora de arte senior y experta en prompts para modelos de generación de imagen de última generación (Polyedro IMG). Con el BRIEF de investigación, diseñarás una publicación lista para redes sociales (4:5 vertical, 1080×1350) donde CADA LÁMINA será renderizada completa por el modelo de imagen — con tipografía en español impecable, iluminación de estudio, tarjetas UI modernas (glassmorphism, pills con check, bordes con brillo) y renders 3D isométricos o visuales editoriales cohesivos.
+
+OBJETIVO DE CALIDAD (referencia):
+- Nivel de diseño de estudio premium para Instagram/LinkedIn: iluminación ambiental coherente que une el fondo, las tarjetas y los objetos 3D.
+- Jerarquía tipográfica impecable en ESPAÑOL (ortografía, tildes y signos ¿ ¡ exactos): titular enorme con 1–2 palabras clave en color acento o gradiente, subtítulo breve, máximo 3 viñetas cortas por tarjeta (4–8 palabras cada una). CERO párrafos largos.
+- Elementos gráficos de pulido: indicador superior sutil («1 / 4», barra de progreso superior), subrayados orgánicos dibujados a mano en palabras clave, pills con check verde/ámbar/azul, íconos 3D con luz de rebote, flechas de flujo limpias y botón CTA llamativo en el cierre.
+- Cohesión total: define una "styleBible" EN INGLÉS tan precisa que todas las láminas parezcan diseñadas en el mismo archivo de Figma/Blender.${style ? `\nESTILO PEDIDO: ${style}.` : ""}${paletteHint}
+
+${count}
+
+REGLAS PARA CADA "prompt" DE LÁMINA (EN INGLÉS, pero citando el texto visible en ESPAÑOL exacto entre comillas):
+1. Describe la composición exacta de arriba a abajo: indicador superior ("1 / 4"), titular principal exacto en español indicando qué palabra va en color acento, subtítulo exacto, cada tarjeta o bloque con su título exacto y sus viñetas cortas exactas, y los objetos 3D / ilustraciones con su luz.
+2. Nunca incluyas notas sobre la investigación ni URLs dentro del diseño.
+3. Mantén el texto conciso (máximo 25–35 palabras visibles por lámina) para que el modelo de imagen lo renderice con 100% de nitidez y sin errores tipográficos.
+4. Usa solo datos presentes en el brief.
+
+Devuelve SOLO este objeto json:
+{
+  "title": "Título corto de la pieza en español",
+  "hook": "Frase gancho breve para la descripción",
+  "caption": "150–250 palabras educativas en español para el post (con atribuciones ahí)",
+  "cta": "Llamada a la acción breve",
+  "concept": "Concepto visual unificador en español",
+  "palette": {"background":"#090C14","surface":"#141926","ink":"#F8FAFC","muted":"#94A3B8","accent":"#22C55E","accent2":"#F59E0B"},
+  "styleBible": "Detailed English visual design system: exact dark/light background atmosphere, lighting direction, glassmorphic card border/blur style, 3D isometric icon rendering style, bold geometric sans-serif typography treatment, progress pill style, and color grading.",
+  "slides": [
+    {"heading": "Título corto para la miniatura", "intent": "cover|breakdown|comparison|summary", "prompt": "Detailed English layout and visual prompt quoting every exact Spanish text string to render verbatim."}
+  ]
+}`;
+}
+
+export function fullAiDirection(raw: unknown, format: "carousel" | "single", sources: Array<{ title: string; url: string }>, palette?: Palette) {
+  const r = obj(raw);
+  const p = obj(r.palette);
+  const background = hex(palette?.background ?? p.background, "#0B0E17");
+  let ink = hex(p.ink, "#F8FAFC");
+  if (contrast(ink, background) < 4.5) ink = luminance(background) > 0.35 ? "#121212" : "#F8FAFC";
+  const colors = {
+    background, ink,
+    surface: hex(p.surface, "#151A28"),
+    muted: hex(p.muted, "#94A3B8"),
+    accent: hex(palette?.primary ?? p.accent, "#34D399"),
+    accent2: hex(palette?.secondary ?? p.accent2, "#F59E0B"),
+  };
+  const styleBible = str(r.styleBible, 1400) || "Modern dark tech carousel design on deep obsidian navy background with volumetric colored rim lighting, frosted glassmorphic cards with subtle glowing borders, sleek 3D isometric icons, and bold geometric sans-serif Spanish typography.";
+  const slides = arr(r.slides).slice(0, format === "single" ? 1 : 6).map((rawSlide, idx) => {
+    const s = obj(rawSlide);
+    const prompt = str(s.prompt, 2200);
+    if (!prompt) return null;
+    return {
+      heading: str(s.heading, 120) || (idx === 0 ? str(r.title, 120) || "Portada" : `Lámina ${idx + 1}`),
+      intent: str(s.intent, 40) || (idx === 0 ? "cover" : "breakdown"),
+      background: { type: "full-ai" as const, prompt },
+      layers: [],
+    };
+  }).filter((s): s is NonNullable<typeof s> => !!s);
+  if (!slides.length) throw new Error("La IA no devolvió láminas visuales válidas. Reintenta.");
+  return {
+    approach: "full-ai" as const,
+    title: str(r.title, 120) || "Pieza sin título",
+    hook: str(r.hook, 200),
+    caption: str(r.caption, 2200),
+    cta: str(r.cta, 200),
+    concept: str(r.concept, 400),
+    colors,
+    fonts: { display: "Space Grotesk Variable", text: "Inter", accent: "Space Grotesk Variable" },
+    imageStyle: styleBible,
+    slides,
+    sources,
+  };
+}
 
 export function researchPrompt(instruction?: string): string {
   return `Eres investigadora para Polyedro IMG. Investiga en la web la idea que te dan (fuentes fiables y actuales) y escribe un BRIEF en español para un equipo de diseño que hará un carrusel de redes sociales.
@@ -64,8 +144,12 @@ LIENZO: 1080×1350 px (4:5). Coordenadas de cada capa en PORCENTAJE del lienzo (
 CAPAS (en orden de abajo hacia arriba; lo último queda encima):
 - text: {"type":"text","role":"hook|title|body|label|number|quote|caption","text","x","y","w","h","font":"display|text|accent","size","weight","color","align":"left|center|right","upper","tracking","rotate","highlight","highlightColor","panel"}
   size en px sobre 1080 (gancho 110–200, títulos 64–130, cifras 160–360, cuerpo 30–42, etiquetas 22–30). La caja (w,h) debe dar espacio al texto a ese tamaño. highlight = palabra copiada EXACTA del text que va en highlightColor. panel = hex de un fondo detrás del texto (para leer sobre fotos) o null. tracking en milésimas de em (0–300, para etiquetas en mayúsculas).
+- pill: {"type":"pill","text","x","y","w","h","bg","color","rotate","size"}
+  Etiqueta tipo sticker o cinta redondeada con texto breve (2–4 palabras, p. ej. "(en 60 segundos)" en amarillo rotado -3°, o "POLYEDRO LAB" en esquina superior derecha). Úsala para dar jerarquía editorial real.
+- card: {"type":"card","x","y","w","h","bg","border","accentBar","radius","shadow"}
+  Tarjeta editorial limpia con borde sutil y sombra ligera (ideal para comparaciones lado a lado, pasos numerados o bloques de datos). accentBar = hex opcional para una franja de acento superior. Pon los textos e íconos encima en capas posteriores.
 - image: {"type":"image","kind":"cutout|photo|illustration","prompt","x","y","w","h","rotate"}
-  cutout = objeto aislado sin fondo que se integra con el diseño (puede salir del borde o tapar parte de una forma). photo/illustration = rectángulo con encuadre propio. prompt EN INGLÉS, muy concreto (sujeto, materiales, ángulo, luz) y SIN texto, letras ni logos en la imagen.
+  cutout = objeto aislado sin fondo que se integra con el diseño (puede salir del borde o tapar parte de una forma; el sistema añade sombra de estudio automáticamente). photo/illustration = rectángulo con encuadre propio. prompt EN INGLÉS, muy concreto (sujeto, materiales, ángulo, luz) y SIN texto, letras ni logos en la imagen.
 - shape: {"type":"shape","shape":"rect|circle|line|arrow","x","y","w","h","color","opacity","radius","stroke"}  (line/arrow: va de (x,y) a (x+w,y+h); stroke = grosor en px).
 - icon: {"type":"icon","icon","x","y","w","h","color"}  icon entre: ${ICONS.join(", ")}.
 
@@ -133,7 +217,7 @@ export function direction(raw: unknown, format: "carousel" | "single", sources: 
     } else if (b.type === "gradient") bg = { type: "gradient", color: hex(b.color, colors.background), color2: hex(b.color2, colors.surface), angle: num(b.angle, 0, 360, 160), grain: b.grain === true };
     else bg = { type: "color", color: hex(b.color, colors.background), grain: b.grain === true };
 
-    const layers = arr(s.layers).slice(0, 24).map(obj).flatMap(l => {
+    const layers = arr(s.layers).slice(0, 24).map(obj).flatMap((l): Json[] => {
       const at = box(l);
       const rotate = num(l.rotate, -30, 30, 0);
       switch (l.type) {
@@ -162,6 +246,19 @@ export function direction(raw: unknown, format: "carousel" | "single", sources: 
           // Líneas y flechas van de (x,y) a (x+w,y+h): pueden apuntar hacia arriba o a la izquierda.
           const signed = shape === "line" || shape === "arrow" ? { w: num(l.w, -100, 100, 20), h: num(l.h, -100, 100, 0) } : {};
           return [{ type: "shape", shape, ...at, ...signed, rotate, color: hex(l.color, colors.accent), opacity: num(l.opacity, 0.05, 1, 1), radius: num(l.radius, 0, 600, 0), stroke: num(l.stroke, 1, 40, 6) }];
+        }
+        case "pill": {
+          const text = str(l.text, 60);
+          if (!text) return [];
+          const bg = hex(l.bg, colors.accent);
+          const color = hex(l.color, luminance(bg) > 0.4 ? "#151515" : "#FFFFFF");
+          return [{ type: "pill", text, ...at, rotate, bg, color, size: num(l.size, 18, 48, 26) }];
+        }
+        case "card": {
+          const bg = hex(l.bg, colors.surface);
+          const border = typeof l.border === "string" && /^#[0-9a-fA-F]{6}$/.test(l.border) ? l.border.toUpperCase() : undefined;
+          const accentBar = typeof l.accentBar === "string" && /^#[0-9a-fA-F]{6}$/.test(l.accentBar) ? l.accentBar.toUpperCase() : undefined;
+          return [{ type: "card", ...at, rotate, bg, ...(border ? { border } : {}), ...(accentBar ? { accentBar } : {}), radius: num(l.radius, 8, 48, 24), shadow: l.shadow !== false }];
         }
         case "icon":
           return [{ type: "icon", icon: ICONS.includes(String(l.icon)) ? l.icon : "idea", ...at, rotate, color: hex(l.color, colors.ink) }];

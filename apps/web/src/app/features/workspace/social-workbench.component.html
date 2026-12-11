@@ -1,12 +1,19 @@
 <section class="workbench canvas-studio" aria-label="Estudio de carrusel">
   <header class="topbar">
     <div class="topbar-left">
+      <a class="brand-mark" [routerLink]="topicLink || ['/brands', brandId, 'estudio']" title="Volver a Polyedro Estudio">
+        <svg class="poly-hex" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <polygon points="12 2 21 7 21 17 12 22 3 17 3 7"/>
+          <path d="M12 2v20M3 7l9 5 9-5"/>
+        </svg>
+        <span>Polyedro</span>
+      </a>
       @if(topicLink){
-        <a class="back-chip" [routerLink]="topicLink" title="Volver a mis piezas">
-          <poly-icon name="arrow-left" [size]="15" />
-          <span>Piezas</span>
-        </a>
         <span class="bar-divider" aria-hidden="true"></span>
+        <a class="back-chip" [routerLink]="topicLink" title="Volver al estudio">
+          <poly-icon name="arrow-left" [size]="14" />
+          <span>Estudio</span>
+        </a>
       }
       <input
         class="title-input"
@@ -22,12 +29,18 @@
       </span>
       <div class="history-cluster" role="group" aria-label="Historial">
         <button type="button" class="ghost-icon" aria-label="Deshacer" title="Deshacer · ⌘Z" [disabled]="!canUndo" (click)="cancel();undo.emit()">
-          <poly-icon name="undo" [size]="16" />
+          <poly-icon name="undo" [size]="15" />
         </button>
         <button type="button" class="ghost-icon" aria-label="Rehacer" title="Rehacer · ⇧⌘Z" [disabled]="!canRedo" (click)="cancel();redo.emit()">
-          <poly-icon name="redo" [size]="16" />
+          <poly-icon name="redo" [size]="15" />
         </button>
       </div>
+    </div>
+
+    <div class="topbar-modes" role="tablist" aria-label="Modo del estudio">
+      <button type="button" role="tab" [attr.aria-selected]="!viewAll()" [class.active]="!viewAll()" (click)="setStudioMode('design')">Diseño</button>
+      <button type="button" role="tab" [attr.aria-selected]="viewAll()" [class.active]="viewAll()" (click)="setStudioMode('preview')">Vista previa</button>
+      <button type="button" role="tab" aria-selected="false" (click)="setStudioMode('export')">Exportar</button>
     </div>
 
     <div class="topbar-right">
@@ -40,8 +53,8 @@
           [attr.aria-expanded]="auditOpen()"
           (click)="auditOpen.set(!auditOpen());sourcesOpen.set(false)"
           [title]="issues.length ? 'Revisión automática: hay detalles por corregir' : 'Revisión automática: contraste, márgenes y escala correctos'">
-          <poly-icon [name]="issues.length ? 'sliders' : 'check'" [size]="13" />
           <span>{{issues.length ? 'Revisión · ' + issues.length : 'Revisión'}}</span>
+          <poly-icon [name]="issues.length ? 'sliders' : 'check'" [size]="13" />
         </button>
         @if(auditOpen() && issues.length){
           <ul class="popover-panel audit-list" aria-label="Avisos de la revisión">
@@ -90,16 +103,18 @@
         </div>
       }
 
-      <button type="button" class="ghost-btn" [disabled]="saving" (click)="save.emit()">
-        {{saving ? 'Guardando…' : 'Guardar'}}
-      </button>
+      @if(dirty || saving){
+        <button type="button" class="ghost-btn save-trigger" [disabled]="saving" (click)="save.emit()">
+          {{saving ? 'Guardando…' : 'Guardar'}}
+        </button>
+      }
       <button type="button" class="secondary-btn" [disabled]="exporting" (click)="export.emit()">
-        <poly-icon name="download" [size]="15" />
+        <poly-icon name="download" [size]="14" />
         <span>{{exporting ? 'Exportando…' : 'Descargar'}}</span>
       </button>
       <button type="button" class="primary-cta" (click)="publish.emit()">
         <span>Publicar</span>
-        <poly-icon name="arrow-right" [size]="15" />
+        <poly-icon name="arrow-right" [size]="14" />
       </button>
     </div>
   </header>
@@ -236,13 +251,15 @@
 
         }@else if(panel() === 'image'){
           <section class="drawer-section" aria-label="Imagen y capas IA">
-            <header class="drawer-head">
-              <div><span class="eyebrow">DIRECCIÓN DE ARTE</span><h2>Imagen y Capas IA</h2></div>
-              <button type="button" class="ghost-icon" (click)="collapsePanel()" aria-label="Ocultar panel"><poly-icon name="panel-close" [size]="16" /></button>
+            <header class="drawer-head compact-head">
+              <h2>Imagen y Capas</h2>
+              <button type="button" class="ghost-icon" (click)="collapsePanel()" aria-label="Ocultar panel" title="Ocultar panel">
+                <poly-icon name="panel-close" [size]="15" />
+              </button>
             </header>
 
             <div class="drawer-block">
-              <span class="eyebrow">ESTILO DE IA</span>
+              <span class="section-label">Estilos de IA</span>
               <div class="style-card-grid" role="radiogroup" aria-label="Estilo visual de la imagen">
                 @for(card of imageStyleCards; track card.id){
                   <button
@@ -251,33 +268,67 @@
                     class="art-style-card"
                     [attr.aria-checked]="imageTechnique === card.id"
                     (click)="selectImageTechnique(card.id)">
-                    <span class="art-swatch" [style.background]="card.swatch" aria-hidden="true"></span>
+                    <span class="art-preview" [attr.data-style]="card.preview" aria-hidden="true">
+                      <svg viewBox="0 0 120 76" fill="none">
+                        @if(card.preview === 'editorial'){
+                          <rect width="120" height="76" rx="6" fill="#ebe7df"/>
+                          <ellipse cx="64" cy="56" rx="34" ry="8" fill="#1a1816" opacity=".16"/>
+                          <path d="M18 39h38c10 0 18-6 26-14l20-16" stroke="#d94e24" stroke-width="11" stroke-linecap="round"/>
+                          <rect x="34" y="25" width="32" height="26" rx="7" fill="#e85527"/>
+                          <rect x="20" y="31" width="14" height="4.5" rx="2" fill="#8f8980"/>
+                          <rect x="20" y="40" width="14" height="4.5" rx="2" fill="#6d6861"/>
+                        }@else if(card.preview === 'sticker'){
+                          <rect width="120" height="76" rx="6" fill="#232220"/>
+                          <path d="M18 39h38c10 0 18-6 26-14l20-16" stroke="#ffffff" stroke-width="17" stroke-linecap="round"/>
+                          <rect x="30" y="21" width="40" height="34" rx="10" fill="#ffffff"/>
+                          <path d="M18 39h38c10 0 18-6 26-14l20-16" stroke="#e85527" stroke-width="10" stroke-linecap="round"/>
+                          <rect x="34" y="25" width="32" height="26" rx="7" fill="#f06332"/>
+                          <rect x="19" y="31" width="15" height="4.5" rx="2" fill="#c7c2b9"/>
+                          <rect x="19" y="40" width="15" height="4.5" rx="2" fill="#9e988f"/>
+                        }@else if(card.preview === 'riso'){
+                          <rect width="120" height="76" rx="6" fill="#f2ece1"/>
+                          <path d="M21 41h38c10 0 18-6 26-14l20-16" stroke="#2d5ea8" stroke-width="10" stroke-linecap="round" opacity=".5"/>
+                          <rect x="37" y="28" width="32" height="26" rx="7" fill="#2d5ea8" opacity=".45"/>
+                          <path d="M18 39h38c10 0 18-6 26-14l20-16" stroke="#e05850" stroke-width="10" stroke-linecap="round" opacity=".88"/>
+                          <rect x="34" y="25" width="32" height="26" rx="7" fill="#e05850" opacity=".85"/>
+                          <rect x="20" y="31" width="14" height="4.5" rx="2" fill="#325e9e"/>
+                          <rect x="20" y="40" width="14" height="4.5" rx="2" fill="#325e9e"/>
+                        }@else{
+                          <rect width="120" height="76" rx="6" fill="#eb9b34"/>
+                          <path d="M18 39h38c10 0 18-6 26-14l20-16" stroke="#5b3424" stroke-width="11" stroke-linecap="round"/>
+                          <rect x="34" y="25" width="32" height="26" rx="7" fill="#4d2b1d"/>
+                          <rect x="20" y="31" width="14" height="4.5" rx="2" fill="#7c4731"/>
+                          <rect x="20" y="40" width="14" height="4.5" rx="2" fill="#7c4731"/>
+                        }
+                      </svg>
+                    </span>
                     <strong>{{card.label}}</strong>
-                    <small>{{card.tag}}</small>
                   </button>
                 }
               </div>
             </div>
 
-            <div class="drawer-block">
-              <span class="eyebrow">TIPO DE CAPA</span>
-              <div class="segmented-bar" role="group" aria-label="Modo de capa de imagen">
-                <button type="button" [attr.aria-pressed]="imageMode === 'object'" (click)="imageMode = 'object'">Recorte sin fondo</button>
-                <button type="button" [attr.aria-pressed]="imageMode === 'illustration'" (click)="imageMode = 'illustration'">Escena completa</button>
-              </div>
-
-              <label class="field-label">
-                <span>Describe el objeto o escena</span>
+            <div class="drawer-block prompt-block">
+              <div class="prompt-field">
+                <label class="sr-only" for="wb-ai-prompt">Describe el objeto o escena</label>
                 <textarea
+                  id="wb-ai-prompt"
                   rows="3"
                   [(ngModel)]="description"
                   [disabled]="busy()"
-                  placeholder="Ej.: enchufe industrial naranja de perfil, iluminación de estudio…"></textarea>
-              </label>
+                  placeholder="Enchufe industrial naranja de perfil, recorte fotográfico limpio…"></textarea>
+                <div class="prompt-foot">
+                  <span class="ia-chip">IA</span>
+                  <div class="mode-mini-toggle" role="group" aria-label="Tipo de capa">
+                    <button type="button" [attr.aria-pressed]="imageMode === 'object'" (click)="imageMode = 'object'">Recorte</button>
+                    <button type="button" [attr.aria-pressed]="imageMode === 'illustration'" (click)="imageMode = 'illustration'">Escena</button>
+                  </div>
+                </div>
+              </div>
               @if(checking()){<p class="drawer-hint">Comprobando disponibilidad…</p>}
               <button
                 type="button"
-                class="primary-cta wide-btn"
+                class="primary-cta wide-btn generate-layer-btn"
                 [disabled]="busy() || !description.trim() || (localMode && availability()?.ready !== true)"
                 (click)="addGeneratedImage()">
                 <poly-icon name="sparkles" [size]="15" />
@@ -285,37 +336,66 @@
               </button>
             </div>
 
-            <div class="auto-fill-box">
-              <div class="auto-fill-copy">
-                <strong><poly-icon name="wand" [size]="14" /> Autocompletar con 2 stickers</strong>
-                <p>La IA lee tu lámina, propone 2 objetos del tema y los inserta recortados.</p>
+            <div class="drawer-block inline-layers-block">
+              <div class="section-row">
+                <span class="section-label">Capas de la lámina</span>
+                <button type="button" class="text-link-mini" (click)="openPanel('layers')">Ver todas</button>
               </div>
-              <button
-                type="button"
-                class="secondary-btn wide-btn"
-                [disabled]="busy() || (localMode && availability()?.ready !== true)"
-                (click)="fillSlide()">
-                {{busy() ? 'Rellenando…' : 'Proponer y recortar objetos'}}
-              </button>
-              @if(fillPlan().length){
-                <ul class="fill-plan">@for(item of fillPlan(); track $index){<li>{{item}}</li>}</ul>
-              }
+              <ol class="layer-list compact-layers">
+                @for(layer of layers(); track layer.id){
+                  <li
+                    class="layer-row"
+                    draggable="true"
+                    [class.selected]="elementId() === layer.id"
+                    [class.muted]="layer.hidden"
+                    [class.drag-over]="layerOverId() === layer.id"
+                    [attr.data-kind]="layer.type"
+                    (dragstart)="onLayerDragStart(layer.id, $event)"
+                    (dragover)="onLayerDragOver(layer.id, $event)"
+                    (drop)="onLayerDrop(layer.id, $event)"
+                    (dragend)="onLayerDragEnd()">
+                    <button type="button" class="layer-main" [disabled]="layer.hidden" (click)="selectLayer(layer)">
+                      <span class="layer-thumb" [attr.data-kind]="layer.type" [style.background]="layer.type === 'rect' || layer.type === 'circle' || layer.type === 'ellipse' ? layerSwatch(layer) : null" aria-hidden="true">
+                        @if(layer.type === 'text'){
+                          <span class="thumb-aa">Aa</span>
+                        }@else if(layer.type === 'image'){
+                          <poly-icon name="image" [size]="13" />
+                        }@else if(layer.type === 'svg' || layer.type === 'line'){
+                          <poly-icon [name]="layerIcon(layer)" [size]="13" />
+                        }
+                      </span>
+                      <span class="layer-name">
+                        {{layerLabel(layer)}}
+                        @if(layerDepthTag(layer); as tag){<em class="depth-inline">({{tag}})</em>}
+                      </span>
+                    </button>
+                    <button type="button" class="layer-btn" [attr.aria-pressed]="!!layer.hidden" [attr.aria-label]="(layer.hidden ? 'Mostrar ' : 'Ocultar ') + layerLabel(layer)" [title]="layer.hidden ? 'Mostrar' : 'Ocultar'" (click)="toggleHidden(layer)">
+                      <poly-icon [name]="layer.hidden ? 'eye-off' : 'eye'" [size]="13" />
+                    </button>
+                    <button type="button" class="layer-btn" [attr.aria-pressed]="locked(layer)" [attr.aria-label]="(locked(layer) ? 'Desbloquear ' : 'Bloquear ') + layerLabel(layer)" [title]="locked(layer) ? 'Desbloquear' : 'Bloquear'" (click)="toggleLock(layer)">
+                      <poly-icon [name]="locked(layer) ? 'lock' : 'lock-open'" [size]="13" />
+                    </button>
+                  </li>
+                }
+              </ol>
             </div>
 
-            @if(supportImages().length){
-              <div class="drawer-block">
-                <span class="eyebrow">IMÁGENES EN ESTA LÁMINA</span>
-                <div class="mini-layer-list">
-                  @for(img of supportImages(); track img.id){
-                    <button type="button" class="mini-layer-row" [class.selected]="elementId() === img.id" (click)="selectImageLayer(img.id)">
-                      <poly-icon name="image" [size]="15" />
-                      <span class="mini-layer-name">{{imageLabel(img)}}</span>
-                      <span class="depth-tag">{{layerDepthTag(img)}}</span>
-                    </button>
-                  }
-                </div>
+            <details class="auto-fill-details">
+              <summary><poly-icon name="wand" [size]="13" /> Autocompletar con 2 stickers IA</summary>
+              <div class="auto-fill-box">
+                <p>La IA lee tu lámina, propone 2 objetos del tema y los inserta recortados.</p>
+                <button
+                  type="button"
+                  class="secondary-btn wide-btn"
+                  [disabled]="busy() || (localMode && availability()?.ready !== true)"
+                  (click)="fillSlide()">
+                  {{busy() ? 'Rellenando…' : 'Proponer y recortar objetos'}}
+                </button>
+                @if(fillPlan().length){
+                  <ul class="fill-plan">@for(item of fillPlan(); track $index){<li>{{item}}</li>}</ul>
+                }
               </div>
-            }
+            </details>
           </section>
 
         }@else if(panel() === 'element' && element()?.type === 'image'){

@@ -19,7 +19,13 @@ import { DraftProgressComponent } from "./draft-progress.component";
   template: `
     <header class="workspace-header" [class.collapsed]="collapsed()">
       <div class="rail-top">
-        <a class="wordmark" [routerLink]="['/brands',currentBrandId,'estudio']" aria-label="Poliedro IMG, abrir estudio" title="Poliedro IMG">{{collapsed() ? 'P' : 'POLIEDRO'}}@if(!collapsed()){<span>IMG · ESTUDIO</span>}</a>
+        <a class="wordmark" [routerLink]="['/brands',currentBrandId,'estudio']" aria-label="Polyedro IMG, abrir estudio" title="Polyedro IMG">
+          <svg class="poly-hex" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <polygon points="12 2 21 7 21 17 12 22 3 17 3 7"/>
+            <path d="M12 2v20M3 7l9 5 9-5"/>
+          </svg>
+          @if(!collapsed()){<span class="wordmark-text"><strong>Polyedro</strong><small>IMG · ESTUDIO</small></span>}
+        </a>
         @if(!collapsed() && role();as current){<span class="role-badge" [attr.data-role]="current" [attr.title]="roleCopy[current].detail" [attr.aria-label]="'Tu rol: '+roleCopy[current].detail"><span class="role-dot" aria-hidden="true"></span>{{roleCopy[current].label}}</span>}
         <button type="button" class="collapse-btn" (click)="toggleCollapsed()" [attr.aria-label]="collapsed() ? 'Expandir barra lateral' : 'Minimizar barra lateral'" [attr.title]="collapsed() ? 'Expandir menú' : 'Minimizar menú'">
           <poly-icon [name]="collapsed() ? 'panel-open' : 'panel-close'" [size]="16" />
@@ -47,7 +53,7 @@ import { DraftProgressComponent } from "./draft-progress.component";
     .role-badge{display:inline-flex;align-items:center;gap:.35rem;padding:.28rem .5rem;border:1px solid var(--line);border-radius:999px;font:500 .6rem/1 var(--font-mono,monospace);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:var(--paper);white-space:nowrap;cursor:default}
     .role-badge[data-role="admin"]{color:var(--ink);border-color:color-mix(in srgb,var(--accent-warm) 55%,var(--line));background:var(--accent-warm-soft)}
     .role-dot{width:6px;height:6px;border-radius:50%;background:var(--muted)}.role-badge[data-role="admin"] .role-dot{background:var(--accent-warm)}
-    .wordmark{padding:.15rem .55rem;color:var(--ink);display:grid;gap:.3rem;text-decoration:none;font:650 1rem/1 var(--font-display,Arial);letter-spacing:-.04em}.wordmark span{font:400 .55rem/1 var(--font-mono,monospace);letter-spacing:.15em;color:var(--muted)}
+    .wordmark{padding:.15rem .45rem;color:var(--ink);display:inline-flex;align-items:center;gap:.55rem;text-decoration:none;font:700 1rem/1 var(--font-display,Arial);letter-spacing:-.03em}.poly-hex{width:22px;height:22px;flex:none;color:var(--ink)}.wordmark-text{display:grid;gap:.2rem}.wordmark-text strong{font-size:1rem;font-weight:700;letter-spacing:-.03em}.wordmark-text small{font:400 .55rem/1 var(--font-mono,monospace);letter-spacing:.15em;color:var(--muted)}
     .brand-picker{display:grid;gap:.35rem;padding:0 .7rem;color:var(--muted);font:500 .65rem var(--font-mono,monospace);letter-spacing:.1em}.brand-picker select{width:100%;min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--paper-raised);color:var(--ink);padding:.4rem .55rem;font:500 .78rem var(--font-body,Arial);letter-spacing:normal}
     .rail-nav{display:grid;gap:1.6rem}
     .nav-label{margin:.7rem .75rem -.85rem;font:500 .62rem var(--font-mono,monospace);letter-spacing:.13em;color:var(--muted)}nav{display:grid;gap:.35rem}nav a,.tools a,.tools button{box-sizing:border-box;display:flex;align-items:center;gap:.8rem;min-height:44px;padding:.65rem .8rem;border-radius:10px;color:var(--muted);text-decoration:none;font:500 .9rem var(--font-body,Arial);border:0;background:transparent;text-align:left;cursor:pointer}nav a svg{width:20px;height:20px;flex:none}nav a:hover,.tools a:hover,.tools button:hover{background:var(--surface-muted);color:var(--ink)}nav a.active{background:var(--accent-warm-soft);color:var(--ink);font-weight:700}nav a.active svg{color:var(--accent-warm)}
