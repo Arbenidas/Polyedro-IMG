@@ -219,7 +219,7 @@ async function idea(body: Record<string, unknown>) {
     return { ...result, format, model: TEXT_MODEL };
   }
   catch (error) {
-    const shape = (value: unknown, depth = 0): unknown => depth > 2 || !value || typeof value !== "object" ? typeof value
+    const shape = (value: unknown, depth = 0): unknown => depth > 4 || !value || typeof value !== "object" ? typeof value
       : Array.isArray(value) ? [value.length, shape(value[0], depth + 1)] : Object.fromEntries(Object.entries(value).map(([k, v]) => [k, shape(v, depth + 1)]));
     console.warn(JSON.stringify({ event: "img_openai_idea_invalid", shape: shape(parsed) }));
     throw new HttpError(502, "invalid_provider_output", error instanceof Error ? error.message : "Carrusel incompleto.");
