@@ -11,7 +11,8 @@ import { renderSocialScene } from "../workspace/social-canvas";
 import { WorkspaceService } from "../workspace/workspace.service";
 import { ensureFonts, sceneFamilies } from "./director-compose";
 import { OpenAiImagesService } from "./openai-images.service";
-import { CAROUSEL_STYLES, StudioService, type IdeaFormat, type StudioStyleId } from "./studio.service";
+import { COLOR_PALETTE_PRESETS, SavedCompositionsService, type ColorPalettePreset, type SavedComposition } from "./saved-compositions.service";
+import { CAROUSEL_STYLES, StudioService, styleReferenceImageFor, type IdeaFormat, type StudioStyleId } from "./studio.service";
 
 type Usage = { images: number; ideas: number; limits: { images: number; ideas: number } };
 export type CreationApproach = "editorial" | "full-ai";
@@ -24,9 +25,8 @@ const STAGES = {
 };
 const EXAMPLES = [
   "API REST vs MCP: por qué cambia cómo conectamos servicios",
-  "Supabase, Firebase o una BD convencional: cuál elegir",
+  "Supabase vs Firebase: cuál conviene para tu proyecto",
   "5 errores comunes al pedir un préstamo",
-  "Pomodoro vs. time blocking: cuál te conviene",
 ];
 
 @Component({
@@ -46,13 +46,18 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
   readonly stage = signal(STAGES.research[0]!);
   readonly usage = signal<Usage | null>(null);
   readonly styles = CAROUSEL_STYLES;
+  readonly colorPresets = COLOR_PALETTE_PRESETS;
   readonly examples = EXAMPLES;
+  readonly compositions = signal<SavedComposition[]>([]);
+  readonly visualTab = signal<"styles" | "saved">("styles");
+  readonly activeComposition = signal<SavedComposition | null>(null);
+  readonly savedToast = signal("");
   idea = "";
   format: IdeaFormat = "carousel";
   approach: CreationApproach = "full-ai";
   style: StudioStyleId | "" = "";
-  ownColors = false;
-  palette = { primary: "#171613", secondary: "#e85527", tertiary: "#f2c94c" };
+  colorPresetId: string = "auto";
+  palette = { primary: "#171613", secondary: "#E85527", tertiary: "#F7DF64" };
   private controller?: AbortController;
   private ticker?: ReturnType<typeof setInterval>;
   private destroyed = false;
@@ -67,10 +72,12 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
     private readonly openai: OpenAiImagesService,
     private readonly assets: RemoteAssetService,
     private readonly localVisuals: LocalVisualsService,
+    private readonly savedCompositions: SavedCompositionsService,
   ) {}
 
   async ngOnInit() {
     void this.openai.invoke<Usage>({ operation: "usage" }).then(usage => this.usage.set(usage)).catch(() => undefined);
+    void this.savedCompositions.list(this.brandId).then(list => this.compositions.set(list)).catch(() => undefined);
     try {
       const list = await this.workspace.socialGalleryOutputs(this.brandId, 24);
       this.pieces.set(list);
@@ -92,7 +99,72 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
   ideasLeft() { const u = this.usage(); return u ? Math.max(0, u.limits.ideas - u.ideas) : null; }
 
   selectedStyleLabel(): string {
+    const comp = this.activeComposition();
+    if (comp) return comp.name;
     return this.styles.find(s => s.id === this.style)?.label ?? "Automático";
+  }
+
+  chooseStyle(id: StudioStyleId | "") {
+    this.style = id;
+    this.activeComposition.set(null);
+  }
+
+  chooseColorPreset(preset: ColorPalettePreset | "auto") {
+    if (preset === "auto") {
+      this.colorPresetId = "auto";
+      return;
+    }
+    this.colorPresetId = preset.id;
+    this.palette = { ...preset.palette };
+  }
+
+  onCustomColorChange() {
+    this.colorPresetId = "custom";
+  }
+
+  applyComposition(comp: SavedComposition) {
+    this.activeComposition.set(comp);
+    this.format = comp.format;
+    this.approach = comp.approach;
+    this.style = comp.style ?? "";
+    if (comp.palette) {
+      this.palette = { primary: comp.palette.primary, secondary: comp.palette.secondary, tertiary: comp.palette.tertiary };
+      this.colorPresetId = "custom";
+    } else {
+      this.colorPresetId = "auto";
+    }
+  }
+
+  clearComposition() {
+    this.activeComposition.set(null);
+  }
+
+  async saveCurrentPreset() {
+    const styleLabel = this.styles.find(s => s.id === this.style)?.label ?? "Automático";
+    const colorLabel = this.colorPresetId === "auto"
+      ? "colores del estilo"
+      : this.colorPresets.find(p => p.id === this.colorPresetId)?.label ?? "paleta propia";
+    const name = `${styleLabel} · ${colorLabel}`;
+    const refUrl = styleReferenceImageFor(this.style || undefined);
+    const saved = await this.savedCompositions.save({
+      brandId: this.brandId,
+      name,
+      format: this.format,
+      approach: this.approach,
+      ...(this.style ? { style: this.style } : {}),
+      ...(this.colorPresetId !== "auto" ? { palette: { ...this.palette } } : {}),
+      ...(refUrl ? { thumbnailDataUrl: refUrl } : {}),
+    });
+    this.compositions.update(list => [saved, ...list]);
+    this.savedToast.set(`Composición «${name}» guardada`);
+    setTimeout(() => this.savedToast.set(""), 3000);
+  }
+
+  async deleteComposition(id: string, event: Event) {
+    event.stopPropagation();
+    await this.savedCompositions.remove(id);
+    this.compositions.update(list => list.filter(c => c.id !== id));
+    if (this.activeComposition()?.id === id) this.activeComposition.set(null);
   }
 
   slideCount(piece: EditorialOutput): number {
@@ -155,8 +227,16 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
     this.ticker = setInterval(() => { const list = STAGES[phase]; this.stage.set(list[Math.min(++step, list.length - 1)]!); }, 9_000);
     this.controller = new AbortController();
     try {
+      const comp = this.activeComposition();
+      const customPalette = this.colorPresetId !== "auto" ? this.palette : undefined;
       const output = await this.studio.createFromIdea(this.brandId, {
-        idea, format: this.format, approach: this.approach, ...(this.style ? { style: this.style } : {}), ...(this.ownColors ? { palette: this.palette } : {}),
+        idea,
+        format: this.format,
+        approach: this.approach,
+        ...(this.style ? { style: this.style } : {}),
+        ...(customPalette ? { palette: customPalette } : {}),
+        ...(comp?.thumbnailDataUrl ? { referenceImageUrl: comp.thumbnailDataUrl } : {}),
+        ...(comp?.imageStyle ? { instruction: `Mantén fielmente la composición visual, ritmo y estética de la pieza guardada «${comp.name}»: ${comp.imageStyle}` } : {}),
       }, this.controller.signal, next => { phase = next; step = 0; this.stage.set(STAGES[next][0]!); });
       await this.router.navigate(["/brands", this.brandId, "outputs", output.id]);
     } catch (e) {

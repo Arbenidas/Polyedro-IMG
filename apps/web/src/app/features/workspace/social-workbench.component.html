@@ -108,6 +108,10 @@
           {{saving ? 'Guardando…' : 'Guardar'}}
         </button>
       }
+      <button type="button" class="ghost-btn" (click)="saveComposition.emit()" title="Guardar este estilo y colores como composición reutilizable">
+        <poly-icon name="bookmark" [size]="14" />
+        <span>Guardar composición</span>
+      </button>
       <button type="button" class="secondary-btn" [disabled]="exporting" (click)="export.emit()">
         <poly-icon name="download" [size]="14" />
         <span>{{exporting ? 'Exportando…' : 'Descargar'}}</span>

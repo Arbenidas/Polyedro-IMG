@@ -14,12 +14,13 @@ import { createSocialScene, renderSocialScene } from "../workspace/social-canvas
 import { mergeEdits, syncSlideFromScene } from "../workspace/carousel-system";
 import { composeSocialSlide, slidesFromDoc, withSlideText } from "../carousel/carousel-bridge";
 import { chromaKey, generateCarouselArt } from "../carousel/carousel-art";
-import type { DirectedContent } from "./studio.service";
+import type { DirectedContent, StudioStyleId } from "./studio.service";
 import { ensureFonts, sceneFamilies, type PendingArt } from "./director-compose";
 import { cloneSceneWithNewIds, recolorScene, refreshSceneFolio, remapSceneFonts, syncSceneText } from "../workspace/social-scene.mutations";
 import { OutputHistory } from "../workspace/output-editor.history";
 import { runtimeConfig } from "../../core/runtime-config";
 import { OpenAiImagesService } from "./openai-images.service";
+import { SavedCompositionsService } from "./saved-compositions.service";
 
 const SLIDE_LIMIT = 10;
 
@@ -71,6 +72,7 @@ export class CarouselEditorComponent implements OnInit, OnDestroy {
     private readonly assets: RemoteAssetService,
     private readonly localVisuals: LocalVisualsService,
     private readonly openai: OpenAiImagesService,
+    private readonly savedCompositions: SavedCompositionsService,
   ) {
     this.accountEpochAtStart = workspace.accountEpoch;
   }
@@ -176,19 +178,23 @@ export class CarouselEditorComponent implements OnInit, OnDestroy {
     let coverReference: string | undefined;
     let styleReferenceDataUrl: string | undefined;
     if (isFullAi && design.styleReferenceUrl) {
-      try {
-        const res = await fetch(design.styleReferenceUrl);
-        if (res.ok) {
-          const blob = await res.blob();
-          styleReferenceDataUrl = await new Promise<string>((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(String(reader.result));
-            reader.onerror = () => reject(reader.error);
-            reader.readAsDataURL(blob);
-          });
+      if (design.styleReferenceUrl.startsWith("data:")) {
+        styleReferenceDataUrl = design.styleReferenceUrl;
+      } else {
+        try {
+          const res = await fetch(design.styleReferenceUrl);
+          if (res.ok) {
+            const blob = await res.blob();
+            styleReferenceDataUrl = await new Promise<string>((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(String(reader.result));
+              reader.onerror = () => reject(reader.error);
+              reader.readAsDataURL(blob);
+            });
+          }
+        } catch {
+          // Si no se puede leer la referencia local, genera solo con la styleBible.
         }
-      } catch {
-        // Si no se puede leer la referencia local, genera solo con la styleBible.
       }
     }
     const colors = design.colors;
@@ -530,6 +536,46 @@ export class CarouselEditorComponent implements OnInit, OnDestroy {
     this.dirty.set(true);
     this.notice.set("");
     this.applyingHistory = false;
+  }
+
+  async saveAsComposition() {
+    const o = this.output();
+    if (!o) return;
+    const content = o.content as DirectedContent;
+    const design = content.directorDesign;
+    const coverScene = content.slides?.[0]?.scene;
+    let thumbnailDataUrl: string | undefined;
+    if (coverScene) {
+      try {
+        await ensureFonts(sceneFamilies([coverScene])).catch(() => undefined);
+        const blob = await renderSocialScene(coverScene, this.resolveAsset, 0.45);
+        thumbnailDataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(blob);
+        });
+      } catch {
+        thumbnailDataUrl = design?.styleReferenceUrl;
+      }
+    }
+    const name = (o.title || "Composición guardada").trim().slice(0, 60);
+    const colors = design?.colors;
+    await this.savedCompositions.save({
+      brandId: this.brandId,
+      name,
+      format: (content.slides?.length ?? 1) > 1 ? "carousel" : "single",
+      approach: design?.approach ?? "editorial",
+      ...(design?.style ? { style: design.style as StudioStyleId } : {}),
+      ...(colors ? { palette: { primary: colors.ink, secondary: colors.accent, tertiary: colors.accent2, background: colors.background } } : {}),
+      ...(thumbnailDataUrl ? { thumbnailDataUrl } : {}),
+      ...(design?.imageStyle ? { imageStyle: design.imageStyle } : {}),
+      ...(design?.fonts ? { fonts: design.fonts } : {}),
+    });
+    this.notice.set(`Composición «${name}» guardada. Ya puedes reutilizarla desde el Estudio.`);
+    setTimeout(() => {
+      if (this.notice().includes(name)) this.notice.set("");
+    }, 4500);
   }
 
   async save() {

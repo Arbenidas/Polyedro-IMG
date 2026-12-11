@@ -65,6 +65,7 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
   @Output() sceneChanged = new EventEmitter<{ slideId: string; scene: SocialCanvasScene }>();
   @Output() designChanged = new EventEmitter<Partial<SocialDesign>>();
   @Output() save = new EventEmitter<void>();
+  @Output() saveComposition = new EventEmitter<void>();
   @Output() export = new EventEmitter<void>();
   @Output() publish = new EventEmitter<void>();
   @Output() undo = new EventEmitter<void>();

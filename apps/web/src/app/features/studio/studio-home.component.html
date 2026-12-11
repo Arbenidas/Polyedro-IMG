@@ -3,122 +3,224 @@
   <form id="idea" class="idea-panel" (ngSubmit)="generate()" aria-labelledby="idea-title">
     <div class="idea-top">
       <div class="idea-heading">
-        <span class="studio-pill"><span class="studio-dot" aria-hidden="true"></span>POLYEDRO IMG · ESTUDIO</span>
-        <h1 id="idea-title">Trae una idea. Sale lista para publicar.</h1>
-        <p class="intro">Investigamos el tema en la web, redactamos cada lámina y diseñamos la pieza lista para editar capa por capa.</p>
+        <div class="title-row">
+          <h1 id="idea-title">Trae una idea. Sale lista para publicar.</h1>
+        </div>
+        <p class="intro">Elige formato, estilo y colores a simple vista. Investigamos el tema y diseñamos cada lámina.</p>
       </div>
       @if(ideasLeft() !== null){
         <div class="quota-pill" aria-label="Cuota diaria del estudio">
           <strong>{{ideasLeft()}}</strong>
-          <span>ideas disponibles hoy</span>
+          <span>ideas hoy</span>
         </div>
       }
     </div>
 
-    <fieldset class="idea-body" [disabled]="busy()">
-      <div class="controls-strip">
-        <div class="format-toggle" role="radiogroup" aria-label="Formato de publicación">
-          <button type="button" role="radio" [attr.aria-checked]="format==='carousel'" [class.selected]="format==='carousel'" (click)="format='carousel'">
-            <span class="shape shape-stack" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span><strong>Carrusel</strong><small>5–7 láminas · 4:5</small></span>
-          </button>
-          <button type="button" role="radio" [attr.aria-checked]="format==='single'" [class.selected]="format==='single'" (click)="format='single'">
-            <span class="shape" aria-hidden="true"><i></i></span>
-            <span><strong>Imagen</strong><small>Una sola pieza</small></span>
-          </button>
+    <fieldset class="idea-body studio-split" [disabled]="busy()">
+      <!-- Columna izquierda: Idea + Controles + Paleta amigable -->
+      <div class="studio-left">
+        <div class="controls-strip">
+          <div class="segmented" role="radiogroup" aria-label="Formato de publicación">
+            <button type="button" role="radio" [attr.aria-checked]="format==='carousel'" [class.selected]="format==='carousel'" (click)="format='carousel'">
+              <strong>Carrusel</strong><small>5–7 láminas</small>
+            </button>
+            <button type="button" role="radio" [attr.aria-checked]="format==='single'" [class.selected]="format==='single'" (click)="format='single'">
+              <strong>Imagen</strong><small>1 pieza</small>
+            </button>
+          </div>
+
+          <div class="segmented" role="radiogroup" aria-label="Motor visual">
+            <button type="button" role="radio" [attr.aria-checked]="approach==='full-ai'" [class.selected]="approach==='full-ai'" (click)="approach='full-ai'">
+              <poly-icon name="sparkles" [size]="14" />
+              <span><strong>Arte IA</strong><small>Acabado estudio</small></span>
+            </button>
+            <button type="button" role="radio" [attr.aria-checked]="approach==='editorial'" [class.selected]="approach==='editorial'" (click)="approach='editorial'">
+              <poly-icon name="layers" [size]="14" />
+              <span><strong>Por capas</strong><small>100% editable</small></span>
+            </button>
+          </div>
         </div>
 
-        <div class="approach-toggle" role="radiogroup" aria-label="Motor visual">
-          <button type="button" role="radio" [attr.aria-checked]="approach==='full-ai'" [class.selected]="approach==='full-ai'" (click)="approach='full-ai'">
-            <poly-icon name="sparkles" [size]="15" />
-            <span><strong>Arte IA completo</strong><small>Fidelidad visual de estudio</small></span>
-          </button>
-          <button type="button" role="radio" [attr.aria-checked]="approach==='editorial'" [class.selected]="approach==='editorial'" (click)="approach='editorial'">
-            <poly-icon name="layers" [size]="15" />
-            <span><strong>Editorial por capas</strong><small>SVGs, sombras y 100% editable</small></span>
-          </button>
-        </div>
-      </div>
+        @if(activeComposition(); as comp){
+          <div class="active-comp-banner" role="status">
+            @if(comp.thumbnailDataUrl){
+              <img [src]="comp.thumbnailDataUrl" alt="" class="active-comp-thumb">
+            }
+            <div class="active-comp-info">
+              <strong>Usando composición: {{comp.name}}</strong>
+              <small>Mantendremos este estilo y colores con tu nueva información.</small>
+            </div>
+            <button type="button" class="active-comp-clear" (click)="clearComposition()" aria-label="Quitar composición">✕</button>
+          </div>
+        }
 
-      <div class="prompt-box">
-        <label class="sr-only" for="idea-text">Tu idea</label>
-        <textarea
-          id="idea-text"
-          name="idea"
-          rows="3"
-          maxlength="4000"
-          [(ngModel)]="idea"
-          required
-          placeholder="Escribe un tema, una comparación o pega un enlace…"
-          (keydown.meta.enter)="generate()"
-          (keydown.control.enter)="generate()"></textarea>
-        <div class="prompt-bar">
-          <span class="shortcut-hint">⌘↵ para generar</span>
-          <div class="prompt-actions">
-            @if(busy()){
-              <p role="status" class="creating"><span class="spinner" aria-hidden="true"></span>{{stage()}}</p>
-              <button type="button" class="ghost-cancel" (click)="cancel()">Cancelar</button>
-            } @else {
-              <button class="primary-studio generate" type="submit" [disabled]="idea.trim().length < 4">
-                <poly-icon name="sparkles" [size]="15" />
-                <span>Generar {{format==='carousel' ? 'carrusel' : 'imagen'}}</span>
-                <poly-icon name="arrow-right" [size]="15" />
+        <div class="prompt-box">
+          <label class="sr-only" for="idea-text">Tu idea</label>
+          <textarea
+            id="idea-text"
+            name="idea"
+            rows="4"
+            maxlength="4000"
+            [(ngModel)]="idea"
+            required
+            placeholder="Escribe un tema, una comparación o pega un enlace…"
+            (keydown.meta.enter)="generate()"
+            (keydown.control.enter)="generate()"></textarea>
+          <div class="prompt-bar">
+            <span class="shortcut-hint">⌘↵ generar</span>
+            <div class="prompt-actions">
+              @if(busy()){
+                <p role="status" class="creating"><span class="spinner" aria-hidden="true"></span>{{stage()}}</p>
+                <button type="button" class="ghost-cancel" (click)="cancel()">Cancelar</button>
+              } @else {
+                <button type="button" class="ghost-save-preset" (click)="saveCurrentPreset()" title="Guardar este estilo y colores como composición reutilizable">
+                  <poly-icon name="bookmark" [size]="14" />
+                  <span>Guardar ajuste</span>
+                </button>
+                <button class="primary-studio generate" type="submit" [disabled]="idea.trim().length < 4">
+                  <poly-icon name="sparkles" [size]="15" />
+                  <span>Generar {{format==='carousel' ? 'carrusel' : 'imagen'}}</span>
+                  <poly-icon name="arrow-right" [size]="15" />
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+
+        @if(!idea.trim()){
+          <div class="examples" aria-label="Ideas de ejemplo">
+            @for(example of examples;track example){
+              <button type="button" (click)="idea=example">{{example}}</button>
+            }
+          </div>
+        }
+
+        <!-- Selector de colores user-friendly (1 clic + chips editables sin scroll) -->
+        <div class="color-studio">
+          <div class="color-studio-head">
+            <span class="section-label">
+              <poly-icon name="palette" [size]="13" />
+              Paleta de colores
+            </span>
+            @if(savedToast()){
+              <span class="saved-toast" role="status">{{savedToast()}}</span>
+            }
+          </div>
+
+          <div class="color-presets" role="radiogroup" aria-label="Paletas rápidas">
+            <button type="button" class="palette-chip" role="radio" [attr.aria-checked]="colorPresetId==='auto'" [class.selected]="colorPresetId==='auto'" (click)="chooseColorPreset('auto')">
+              <span class="dots dots-auto" aria-hidden="true">✦</span>
+              <span>Del estilo</span>
+            </button>
+            @for(preset of colorPresets; track preset.id){
+              <button type="button" class="palette-chip" role="radio" [attr.aria-checked]="colorPresetId===preset.id" [class.selected]="colorPresetId===preset.id" (click)="chooseColorPreset(preset)">
+                <span class="dots" aria-hidden="true">
+                  <i [style.background]="preset.palette.primary"></i>
+                  <i [style.background]="preset.palette.secondary"></i>
+                  <i [style.background]="preset.palette.tertiary"></i>
+                </span>
+                <span>{{preset.label}}</span>
               </button>
             }
           </div>
+
+          <div class="custom-swatches" aria-label="Ajustar colores manualmente">
+            <label class="swatch-pill" [class.active]="colorPresetId!=='auto'">
+              <span class="swatch-dot" [style.background]="palette.primary"></span>
+              <span class="swatch-text"><strong>Principal</strong><small>{{palette.primary}}</small></span>
+              <input type="color" name="primary" [(ngModel)]="palette.primary" (ngModelChange)="onCustomColorChange()">
+            </label>
+            <label class="swatch-pill" [class.active]="colorPresetId!=='auto'">
+              <span class="swatch-dot" [style.background]="palette.secondary"></span>
+              <span class="swatch-text"><strong>Acento</strong><small>{{palette.secondary}}</small></span>
+              <input type="color" name="secondary" [(ngModel)]="palette.secondary" (ngModelChange)="onCustomColorChange()">
+            </label>
+            <label class="swatch-pill" [class.active]="colorPresetId!=='auto'">
+              <span class="swatch-dot" [style.background]="palette.tertiary"></span>
+              <span class="swatch-text"><strong>Detalle</strong><small>{{palette.tertiary}}</small></span>
+              <input type="color" name="tertiary" [(ngModel)]="palette.tertiary" (ngModelChange)="onCustomColorChange()">
+            </label>
+          </div>
         </div>
       </div>
 
-      @if(!idea.trim()){
-        <div class="examples" aria-label="Ideas de ejemplo">
-          @for(example of examples;track example){
-            <button type="button" (click)="idea=example">{{example}}</button>
-          }
-        </div>
-      }
-
-      <div class="style-section">
-        <div class="style-section-head">
-          <div class="style-section-title">
-            <poly-icon name="palette" [size]="14" />
-            <span>Estilo de referencia</span>
-            <span class="style-active-pill">{{selectedStyleLabel()}}</span>
-          </div>
-          <label class="own-colors"><input type="checkbox" name="ownColors" [(ngModel)]="ownColors"> Usar mis colores</label>
-        </div>
-
-        <div class="ref-style-grid" role="radiogroup" aria-label="Estilo visual de referencia">
-          <button type="button" class="ref-card ref-card-auto" role="radio" [attr.aria-checked]="style===''" [class.selected]="style===''" (click)="style=''">
-            <div class="ref-thumb ref-thumb-auto" aria-hidden="true">
-              <poly-icon name="sparkles" [size]="22" />
-              <span>AUTO</span>
-            </div>
-            <div class="ref-meta">
-              <strong>Automático</strong>
-              <small>La IA elige</small>
-            </div>
-            @if(style===''){<span class="ref-check" aria-hidden="true">✓</span>}
-          </button>
-          @for(item of styles;track item.id){
-            <button type="button" class="ref-card" role="radio" [attr.aria-checked]="style===item.id" [class.selected]="style===item.id" (click)="style=item.id">
-              <div class="ref-thumb">
-                <img [src]="item.image" [alt]="'Referencia de estilo ' + item.label" loading="lazy">
-              </div>
-              <div class="ref-meta">
-                <strong>{{item.label}}</strong>
-                <small>{{item.detail}}</small>
-              </div>
-              @if(style===item.id){<span class="ref-check" aria-hidden="true">✓</span>}
+      <!-- Columna derecha: Estilos curados + Mis composiciones guardadas -->
+      <div class="studio-right">
+        <div class="visual-tabs-head">
+          <div class="visual-tabs" role="tablist" aria-label="Origen del estilo visual">
+            <button type="button" role="tab" [attr.aria-selected]="visualTab()==='styles'" [class.active]="visualTab()==='styles'" (click)="visualTab.set('styles')">
+              Estilos
+              <span class="tab-count">{{styles.length}}</span>
             </button>
-          }
+            <button type="button" role="tab" [attr.aria-selected]="visualTab()==='saved'" [class.active]="visualTab()==='saved'" (click)="visualTab.set('saved')">
+              Mis composiciones
+              <span class="tab-count">{{compositions().length}}</span>
+            </button>
+          </div>
+          <span class="style-active-pill">{{selectedStyleLabel()}}</span>
         </div>
 
-        @if(ownColors){
-          <div class="palette-row">
-            <label>Principal <input type="color" name="primary" [(ngModel)]="palette.primary"></label>
-            <label>Acento <input type="color" name="secondary" [(ngModel)]="palette.secondary"></label>
-            <label>Detalles <input type="color" name="tertiary" [(ngModel)]="palette.tertiary"></label>
+        @if(visualTab() === 'styles'){
+          <div class="ref-style-grid" role="radiogroup" aria-label="Estilo visual de referencia">
+            <button type="button" class="ref-card ref-card-auto" role="radio" [attr.aria-checked]="!activeComposition() && style===''" [class.selected]="!activeComposition() && style===''" (click)="chooseStyle('')">
+              <div class="ref-thumb ref-thumb-auto" aria-hidden="true">
+                <poly-icon name="sparkles" [size]="20" />
+                <span>AUTO</span>
+              </div>
+              <div class="ref-overlay">
+                <strong>Automático</strong>
+              </div>
+              @if(!activeComposition() && style===''){<span class="ref-check" aria-hidden="true">✓</span>}
+            </button>
+            @for(item of styles;track item.id){
+              <button type="button" class="ref-card" role="radio" [attr.aria-checked]="!activeComposition() && style===item.id" [class.selected]="!activeComposition() && style===item.id" (click)="chooseStyle(item.id)" [title]="item.label + ' — ' + item.detail">
+                <div class="ref-thumb">
+                  <img [src]="item.image" [alt]="'Referencia ' + item.label" loading="lazy">
+                </div>
+                <div class="ref-overlay">
+                  <strong>{{item.label}}</strong>
+                </div>
+                @if(!activeComposition() && style===item.id){<span class="ref-check" aria-hidden="true">✓</span>}
+              </button>
+            }
           </div>
+        } @else {
+          @if(!compositions().length){
+            <div class="saved-empty">
+              <poly-icon name="bookmark" [size]="22" />
+              <strong>Aún no tienes composiciones guardadas</strong>
+              <p>Cuando te guste cómo quedó una pieza en el editor, pulsa <b>«Guardar composición»</b> (o «Guardar ajuste» aquí) para reutilizar su estilo y colores con nueva información.</p>
+            </div>
+          } @else {
+            <div class="saved-grid">
+              @for(comp of compositions(); track comp.id){
+                <div class="saved-card" role="button" tabindex="0" [class.selected]="activeComposition()?.id === comp.id" (click)="applyComposition(comp)" (keydown.enter)="applyComposition(comp)">
+                  <div class="saved-thumb">
+                    @if(comp.thumbnailDataUrl){
+                      <img [src]="comp.thumbnailDataUrl" [alt]="comp.name" loading="lazy">
+                    } @else {
+                      <div class="ref-thumb-auto"><poly-icon name="layers" [size]="18" /></div>
+                    }
+                    <button type="button" class="saved-delete" title="Eliminar composición" aria-label="Eliminar composición" (click)="deleteComposition(comp.id, $event)">✕</button>
+                    @if(activeComposition()?.id === comp.id){<span class="ref-check" aria-hidden="true">✓</span>}
+                  </div>
+                  <div class="saved-meta">
+                    <strong>{{comp.name}}</strong>
+                    <div class="saved-sub">
+                      <span>{{comp.format === 'carousel' ? 'Carrusel' : 'Imagen'}} · {{comp.approach === 'full-ai' ? 'IA' : 'Capas'}}</span>
+                      @if(comp.palette){
+                        <span class="dots mini" aria-hidden="true">
+                          <i [style.background]="comp.palette.primary"></i>
+                          <i [style.background]="comp.palette.secondary"></i>
+                          <i [style.background]="comp.palette.tertiary"></i>
+                        </span>
+                      }
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
         }
       </div>
     </fieldset>

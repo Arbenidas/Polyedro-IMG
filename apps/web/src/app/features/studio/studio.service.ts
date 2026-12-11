@@ -35,7 +35,7 @@ export type StudioStyleId =
   | "maximalism"
   | "fluid-editorial"
   | "naive-imperfect";
-export type IdeaRequest = { idea: string; format: IdeaFormat; approach?: IdeaApproach; style?: StudioStyleId; palette?: CarouselPalette; instruction?: string };
+export type IdeaRequest = { idea: string; format: IdeaFormat; approach?: IdeaApproach; style?: StudioStyleId; palette?: CarouselPalette; instruction?: string; referenceImageUrl?: string };
 /** Contenido de una pieza dirigida por la IA: imágenes por generar y su estilo común. */
 export type DirectedContent = EditorialOutputContent & { directorArt?: PendingArt[]; directorDesign?: DirectorDesign };
 
@@ -109,7 +109,7 @@ export class StudioService {
       const words = slide.layers.flatMap(l => l.type === "text" ? [l.text] : []);
       slides.push({ id, heading: slide.heading || words[0] || piece.title, body: words.slice(1).join(" "), kicker: "", type: (index === 0 ? "cover" : index === piece.slides.length - 1 ? "closing" : "explain") as "cover" | "explain" | "closing", scene });
     }
-    const styleReferenceUrl = styleReferenceImageFor(request.style);
+    const styleReferenceUrl = request.referenceImageUrl ?? styleReferenceImageFor(request.style);
     const content: DirectedContent = {
       format: request.format, hook: piece.hook, caption: piece.caption, cta: piece.cta,
       design: { ...DEFAULT_DESIGN, typography: "sans" }, slides, directorArt: pending,
