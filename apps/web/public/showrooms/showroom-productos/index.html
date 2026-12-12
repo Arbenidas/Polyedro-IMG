@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polyedro · Showroom de productos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Sora:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #121214; color: #f2f1f5; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1500px; margin: 0 auto; padding: 36px 24px 72px; }
+  h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: -.02em; }
+  .lead { margin: 0 0 30px; color: #a3a2ad; max-width: 880px; }
+  section { margin: 0 0 56px; }
+  .head { display: flex; align-items: center; gap: 14px; margin: 0 0 12px; flex-wrap: wrap; }
+  .head .lg { height: 34px; background: #fff; border-radius: 8px; padding: 6px 12px; display: flex; } .head .lg svg { height: 22px; width: auto; }
+  .head b { font-size: 18px; } .head span { color: #a3a2ad; font-size: 13px; }
+  .ups { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 0 0 6px; }
+  .up { display: flex; gap: 10px; background: #1c1b21; border-radius: 10px; padding: 8px; font-size: 12.5px; color: #c9c8d1; }
+  .up img { width: 64px; height: 84px; object-fit: cover; border-radius: 6px; flex: none; }
+  .up b { color: #fff; font-size: 13px; } .up em { font-style: normal; color: #ffb27a; font-weight: 700; margin-left: 6px; }
+  .lbl { margin: 14px 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8c7cf0; }
+  .lbl.ia { color: #e8b04a; } .lbl.in { color: #a3a2ad; }
+  .row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  .cell { position: relative; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 8px; background: #1d1c22; cursor: zoom-in; }
+  .row > img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; display: block; border-radius: 8px; cursor: zoom-in; background: #1d1c22; }
+  .ly { position: absolute; } .ly > svg { display: block; overflow: visible; }
+  #zoom { position: fixed; inset: 0; background: rgba(0,0,0,.88); display: none; align-items: center; justify-content: center; z-index: 9; cursor: zoom-out; }
+  #zoom.on { display: flex; } #zoom > div { height: 94vh; aspect-ratio: 4 / 5; position: relative; overflow: hidden; border-radius: 10px; }
+  #zoom img { height: 94vh; display: block; }
+  body.sheet main { padding: 0; max-width: none; } body.sheet h1, body.sheet .lead, body.sheet .head, body.sheet .ups, body.sheet .lbl { display: none; }
+  body.sheet .row { gap: 4px; } body.sheet section { margin: 0 0 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Showroom de productos</h1>
+  <p class="lead">Tres tiendas de prueba con el formato de catálogo: el vendedor sube la foto de cada producto con su precio y sus detalles, y Polyedro arma el carrusel con <b>el producto al centro</b>, el precio grande y su ficha (tallas, colores o specs). Audio con personas usándolo, cosmética con modelo y cerámica en la mesa. Cada carrusel en dos versiones: <b>solo IA</b> (la IA compone la lámina entera) y <b>por capas</b> (foto retocada por IA y todo el texto editable).</p>
+  <div id="app"></div>
+</main>
+<div id="zoom"></div>
+<script src="../showroom-catalogo/data.js?v=2"></script>
+<script src="../showroom-catalogo-ia/data.js?v=2"></script>
+<script src="../showroom-capas/engine.js?v=3"></script>
+<script src="../showroom-catalogo/catalog-capas.js?v=2"></script>
+<script>
+  const SLUGS = ['onda-audio', 'lua-rutina', 'barro-mesa'];
+  const CAT = '../showroom-catalogo/', IA = '../showroom-catalogo-ia/';
+  const D0 = window.CATALOGO, L = window.PolyLayers, PC = window.PolyCatalog;
+  // Rutas de las fotos relativas a esta página.
+  const D = { ...D0, images: Object.fromEntries(Object.entries(D0.images).map(([k, o]) => [k, Object.fromEntries(Object.entries(o).map(([n, v]) => [n, Array.isArray(v) ? v.map(x => CAT + x) : CAT + v]))])) };
+  const IAM = Object.fromEntries((window.CATALOGO_IA ?? []).map(p => [p.slug, p.slides]));
+  const qs = new URLSearchParams(location.search), only = qs.get('sheet'), mode = qs.get('mode');
+  if (only) document.body.classList.add('sheet');
+  const pieces = SLUGS.filter(s => !only || s === only).map(s => D.pieces.find(p => p.slug === s)).filter(Boolean);
+  document.getElementById('app').innerHTML = pieces.map(p => {
+    const b = D.brands[p.brand], n = PC.slides(p);
+    const ups = p.products.map(id => { const x = D.products[id]; return `<div class="up"><img src="${D.images[id].input}" alt=""><div><b>${x.name}</b><em>${PC.money(x.price)}</em><br>${x.desc}</div></div>`; }).join('');
+    const ia = (IAM[p.slug] ?? []).map(s => `<img src="${IA + s.img}?v=1" alt="">`).join('');
+    return `<section><div class="head"><div class="lg">${PC.logoSvg(b, b.colors.ink)}</div><b>${p.title}</b><span>${b.tagline} · ${n} láminas</span></div>
+      <div class="lbl in">Lo que sube el vendedor</div><div class="ups">${ups}</div>
+      ${mode === 'capas' ? '' : `<div class="lbl ia">Solo IA</div><div class="row">${ia}</div>`}
+      ${mode === 'ia' ? '' : `<div class="lbl">Por capas · editable</div><div class="row">${Array.from({ length: n }, (_, i) => `<div class="cell" data-s="${p.slug}" data-i="${i}"></div>`).join('')}</div>`}
+    </section>`;
+  }).join('');
+  const piece = s => D.pieces.find(p => p.slug === s);
+  function paint(host, s, i) { const root = document.createElement('div'); host.innerHTML = ''; host.appendChild(root); L.render(PC.compose(piece(s), i, D), root); root.style.cssText = `position:absolute;left:0;top:0;transform-origin:0 0;transform:scale(${host.clientWidth / L.W})`; }
+  const draw = () => document.querySelectorAll('.cell').forEach(c => paint(c, c.dataset.s, +c.dataset.i));
+  const Z = document.getElementById('zoom');
+  document.addEventListener('click', e => {
+    if (Z.classList.contains('on')) { Z.classList.remove('on'); Z.innerHTML = ''; return; }
+    const img = e.target.closest('.row > img'), cell = e.target.closest('.cell');
+    if (img) { Z.innerHTML = `<div><img src="${img.src}"></div>`; Z.classList.add('on'); }
+    if (cell) { Z.innerHTML = '<div></div>'; Z.classList.add('on'); paint(Z.firstChild, cell.dataset.s, +cell.dataset.i); }
+  });
+  draw(); document.fonts.ready.then(draw); setTimeout(draw, 1500);
+  addEventListener('resize', () => document.querySelectorAll('.cell > div').forEach(r => r.style.transform = `scale(${r.parentElement.clientWidth / L.W})`));
+</script>
+</body>
+</html>

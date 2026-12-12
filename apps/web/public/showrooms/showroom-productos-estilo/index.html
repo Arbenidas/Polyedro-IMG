@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polyedro · Showroom de productos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500;1,9..144,600&family=Inter+Tight:wght@500;600;700;800&family=Fredoka:wght@600;700&family=Lilita+One&family=Anton&family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #121214; color: #f2f1f5; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1500px; margin: 0 auto; padding: 36px 24px 72px; }
+  h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: -.02em; }
+  .lead { margin: 0 0 30px; color: #a3a2ad; max-width: 860px; }
+  section { margin: 0 0 48px; }
+  .head { display: flex; align-items: baseline; gap: 12px; margin: 0 0 10px; flex-wrap: wrap; }
+  .head b { font-size: 18px; } .head span { color: #a3a2ad; font-size: 13px; }
+  .lbl { margin: 12px 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8c7cf0; }
+  .lbl.ia { color: #e8b04a; }
+  .row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .cell { position: relative; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 8px; background: #1d1c22; cursor: zoom-in; }
+  .cell > .ly-root { position: absolute; top: 0; left: 0; transform-origin: 0 0; pointer-events: none; }
+  .row img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; display: block; border-radius: 8px; cursor: zoom-in; background: #1d1c22; }
+  .ly { position: absolute; } .ly > svg { display: block; overflow: visible; }
+  #zoom { position: fixed; inset: 0; background: rgba(0,0,0,.88); display: none; align-items: center; justify-content: center; z-index: 9; cursor: zoom-out; }
+  #zoom.on { display: flex; } #zoom > * { max-height: 94vh; aspect-ratio: 4 / 5; position: relative; overflow: hidden; border-radius: 10px; }
+  #zoom img { height: 94vh; display: block; }
+  body.sheet main { padding: 0; max-width: none; } body.sheet h1, body.sheet .lead, body.sheet .head, body.sheet .lbl { display: none; }
+  body.sheet .row { gap: 4px; } body.sheet section { margin: 0 0 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Showroom de productos</h1>
+  <p class="lead">Tres marcas inventadas (audífonos, sérum y tazas de cerámica), cada una en un estilo del Studio y con el mismo texto en dos versiones: <b>solo IA</b>, donde la IA pinta la lámina completa, y <b>por capas</b>, donde la IA pinta la escena sin letras y el texto va encima como capas editables.</p>
+  <div id="app"></div>
+</main>
+<div id="zoom"></div>
+<script src="data.js?v=2"></script>
+<script src="../showroom-capas/engine.js?v=3"></script>
+<script src="../showroom-capas-ia/capas-ia.js?v=5"></script>
+<script>
+  const D = window.PRODUCTOS, L = window.PolyLayers, PC = window.PolyCapasIA;
+  const qs = new URLSearchParams(location.search), only = qs.get('sheet'), mode = qs.get('mode');
+  if (only) document.body.classList.add('sheet');
+  const ids = Object.keys(D).filter(id => !only || only === id);
+  document.getElementById('app').innerHTML = ids.map(id => { const c = D[id]; return `
+    <section><div class="head"><b>${c.brand}</b><span>${c.label} · ${c.topic} · ${c.slides[0].title}</span></div>
+      ${mode === 'capas' ? '' : `<div class="lbl ia">Solo IA</div><div class="row">${c.ia.map(src => `<img src="${src}?v=1" alt="">`).join('')}</div>`}
+      ${mode === 'ia' ? '' : `<div class="lbl">Por capas · editable</div><div class="row">${c.slides.map((_, i) => `<div class="cell" data-id="${id}" data-i="${i}"></div>`).join('')}</div>`}
+    </section>`; }).join('');
+  const scene = (id, i) => { const c = D[id]; return PC.compose(id, i, { [id]: { ...c, plates: c.plates.map(p => p + "?v=2") } }); };
+  function paint(cell, id, i) { const root = document.createElement('div'); cell.innerHTML = ''; cell.appendChild(root); L.render(scene(id, i), root); root.style.transform = `scale(${cell.clientWidth / L.W})`; }
+  const draw = () => document.querySelectorAll('.cell').forEach(c => paint(c, c.dataset.id, +c.dataset.i));
+  const Z = document.getElementById('zoom');
+  document.addEventListener('click', e => {
+    if (Z.classList.contains('on')) { Z.classList.remove('on'); Z.innerHTML = ''; return; }
+    const img = e.target.closest('.row img'), cell = e.target.closest('.cell');
+    if (img) { Z.innerHTML = `<div><img src="${img.src}"></div>`; Z.classList.add('on'); }
+    if (cell) { const box = document.createElement('div'); Z.innerHTML = ''; Z.appendChild(box); Z.classList.add('on'); box.style.height = '94vh'; paint(box, cell.dataset.id, +cell.dataset.i); }
+  });
+  document.fonts.ready.then(() => Promise.all(['Fraunces', 'Inter Tight', 'Fredoka', 'Caveat', 'Lilita One', 'Anton'].flatMap(f => [document.fonts.load(`400 40px "${f}"`), document.fonts.load(`700 40px "${f}"`)]))).then(draw);
+  addEventListener('resize', draw);
+</script>
+</body>
+</html>

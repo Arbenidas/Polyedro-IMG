@@ -145,3 +145,79 @@ export const PIECES = [
   { slug: "zu-tenis", cta: { label: "Consulta tu talla por WhatsApp", sub: "Pares listos para entrega", icon: "chat" }, swipe: "Desliza para ver los 4 pares", kind: "carrusel", brand: "zonaurbanas", title: "Tenis de la semana", subtitle: "Los pares más pedidos, listos para entrega", products: ["zu-dc", "zu-nb9060", "zu-nb9060-rosa", "zu-kayano"], cover: "zu-dc", coverTitle: "Tenis de\nla semana", key: "semana" },
 
 ];
+
+// ── Showroom de productos (dic 2026): tres tiendas más con producto, personas y objetos ──
+Object.assign(BRANDS, {
+  onda: {
+    name: "onda", tagline: "Audio para tu día", handle: "@onda.audio",
+    colors: { primary: "#5E7A5A", bg: "#F2F1EC", ink: "#1C211C", accent: "#E9C46A", soft: "#E1E4DA" },
+    fonts: { display: "Space Grotesk", body: "Inter Tight", mono: "JetBrains Mono" }, voice: "fresca, práctica",
+    contacto: "Envío en 24 h · Garantía 12 meses", logo: "onda",
+  },
+  lua: {
+    name: "lúa", tagline: "Cuidado de la piel, sin complicaciones", handle: "@lua.skin",
+    colors: { primary: "#9A5B34", bg: "#F6EFE7", ink: "#2B2420", accent: "#D9A441", soft: "#EADFD2" },
+    fonts: { display: "DM Serif Display", body: "Plus Jakarta Sans" }, voice: "cálida, honesta, sensorial",
+    contacto: "Pide por WhatsApp · Envío gratis desde $40", logo: "lua",
+  },
+  barro: {
+    name: "Barro Taller", tagline: "Cerámica hecha a mano", handle: "@barro.taller",
+    colors: { primary: "#C2512B", bg: "#F3EEE6", ink: "#231F1B", accent: "#2E4A7D", soft: "#E5DCCD" },
+    fonts: { display: "Sora", body: "Inter Tight" }, voice: "artesanal, cercana",
+    contacto: "Pedidos por mensaje · Envíos a todo el país", logo: "barro",
+  },
+});
+
+const PH = "Unretouched smartphone photo taken by a small online shop owner for their catalog, natural window daylight, slightly imperfect framing, realistic everyday setting";
+PRODUCTS.push(
+  // ── onda · audio ──
+  { id: "onda-buds", brand: "onda", name: "Onda Buds", price: 59, oldPrice: 75, desc: "Cancelación de ruido activa y 30 horas con el estuche. Tres tamaños de almohadilla.", specs: [["Batería", "30 h"], ["ANC", "Activa"], ["Agua", "IPX4"]], colores: [["Salvia", "#9CB59A"], ["Arena", "#D8CBB3"], ["Negro", "#222222"]],
+    foto: `${PH}: an open matte sage-green pebble-shaped wireless earbuds charging case with both sage-green earbuds inside and a small white 'onda' wordmark on the lid, lying on a light wooden desk next to a laptop edge`,
+    escena: "Lifestyle product photo: a young man in a busy sunlit café wearing these exact sage-green earbuds, working on a laptop, people softly blurred behind" },
+  { id: "onda-over", brand: "onda", name: "Onda Over", price: 89, desc: "Diadema plegable con almohadillas de espuma suave. 40 horas de música.", specs: [["Batería", "40 h"], ["Peso", "240 g"], ["ANC", "Activa"]], colores: [["Arena", "#D8CBB3"], ["Salvia", "#9CB59A"]],
+    foto: `${PH}: a young woman wearing sand-beige over-ear wireless headphones with a small white 'onda' wordmark on the earcup, standing against a plain light wall in her apartment, waist-up photo, relaxed`,
+    escena: "Lifestyle photo: the same woman wearing these exact headphones, walking on a sunny city street, eyes half closed enjoying music",
+    cover: "The same young woman wearing these exact sand-beige headphones, sitting on a wide window sill of her apartment with a cup of coffee, looking out with a relaxed smile, soft morning light, like a casual phone photo taken by a friend" },
+  { id: "onda-mini", brand: "onda", name: "Altavoz Onda Mini", price: 39, desc: "Sonido de 360° del tamaño de una taza. Aguanta salpicaduras.", specs: [["Batería", "12 h"], ["Agua", "IPX7"], ["Peso", "290 g"]],
+    foto: `${PH}: a small cylindrical sage-green fabric-covered portable bluetooth speaker with a short strap and a small white 'onda' wordmark, standing on a kitchen counter next to a fruit bowl`,
+    escena: "Lifestyle photo: this exact speaker on a picnic blanket in a park next to a basket and lemonade, warm afternoon light" },
+  { id: "onda-dock", brand: "onda", name: "Base de carga 3 en 1", price: 35, desc: "Carga el móvil, el reloj y los audífonos a la vez, sin cables sueltos.", specs: [["Potencia", "15 W"], ["Equipos", "3"], ["Puerto", "USB-C"]],
+    foto: `${PH}: a sage-green and white 3-in-1 wireless charging stand with a phone, a smartwatch and an earbuds case charging on it, on a bedside table`,
+    escena: "Lifestyle photo: this exact charging stand on a tidy wooden desk at night with a warm lamp, a phone, watch and earbuds charging on it" },
+
+  // ── lúa · cuidado de la piel ──
+  { id: "lua-serum", brand: "lua", name: "Sérum de noche", price: 28, desc: "Niacinamida y ácido hialurónico. Tres gotas antes de dormir.", specs: [["Tamaño", "30 ml"], ["Piel", "Todas"], ["Uso", "Noche"]],
+    foto: `${PH}: a small amber glass dropper bottle with a matte black dropper cap and a minimal cream label reading 'lúa' in a thin serif, standing on a bathroom shelf next to a folded towel`,
+    escena: "Warm editorial photo: a woman with natural skin in a linen robe holding this exact bottle near her face by a window at dusk" },
+  { id: "lua-crema", brand: "lua", name: "Crema hidratante", price: 24, desc: "Textura ligera que no deja brillo. Para la mañana y la noche.", specs: [["Tamaño", "50 ml"], ["Piel", "Mixta"], ["Uso", "Diario"]],
+    foto: `${PH}: an open frosted white glass cream jar with a wooden lid placed beside it and a cream label reading 'lúa', showing the white cream inside, on a marble bathroom counter`,
+    escena: "Still life photo: this exact cream jar open on a linen cloth with soft morning light and a sprig of eucalyptus" },
+  { id: "lua-limpiador", brand: "lua", name: "Gel limpiador", price: 18, desc: "Limpia sin tirantez. Con avena y aloe.", specs: [["Tamaño", "150 ml"], ["Piel", "Sensible"], ["Uso", "Mañana y noche"]],
+    foto: `${PH}: a young woman with natural skin and a white towel on her shoulders holding a frosted cream pump bottle with a cream label reading 'lúa' next to her face, smiling, in her bathroom, chest-up photo`,
+    escena: "Warm photo: the same woman washing her face at a bright bathroom sink with this exact pump bottle beside her",
+    cover: "The same young woman holding this exact pump bottle at chest height in her bright bathroom, fresh clean skin, hair in a loose bun, laughing naturally, soft morning window light, like a casual phone photo taken by a friend" },
+  { id: "lua-spf", brand: "lua", name: "Protector solar SPF 50", price: 22, desc: "Fluido invisible, sin marcas blancas. Úsalo cada mañana.", specs: [["Protección", "SPF 50"], ["Tamaño", "50 ml"], ["Acabado", "Invisible"]],
+    foto: `${PH}: a cream-colored squeeze tube with a terracotta cap and a minimal label reading 'lúa SPF 50', lying on a beach bag on a sunny balcony table`,
+    escena: "Summer photo: this exact tube on a striped beach towel next to sunglasses and a straw hat, bright sun" },
+
+  // ── Barro Taller · cerámica ──
+  { id: "barro-taza", brand: "barro", name: "Taza Mar", price: 24, desc: "Gres torneado a mano, 350 ml. Apta para lavavajillas y microondas.", specs: [["Capacidad", "350 ml"], ["Material", "Gres"], ["Lavavajillas", "Sí"]], colores: [["Cobalto", "#2E4A7D"], ["Salvia", "#9CAF8E"], ["Óxido", "#B4532A"]],
+    foto: `${PH}: a handmade stoneware mug with a slightly irregular shape, a speckled raw clay base and a glossy deep cobalt-blue glaze on the top two thirds, on a wooden kitchen table with morning light`,
+    escena: "Warm photo: two hands holding this exact steaming cobalt mug of coffee on a cozy sofa with a knitted blanket",
+    cover: "Close casual photo of a young woman in a cream knit sweater holding this exact cobalt mug with both hands near her chin, sitting at a sunny kitchen table, warm smile, like a casual phone photo taken by a friend" },
+  { id: "barro-plato", brand: "barro", name: "Plato hondo Arena", price: 19, desc: "Para pasta, ensaladas y sopas. Cada esmalte sale distinto.", specs: [["Diámetro", "21 cm"], ["Material", "Gres"], ["Lavavajillas", "Sí"]], colores: [["Crema", "#EFE6D2"], ["Salvia", "#9CAF8E"]],
+    foto: `${PH}: a handmade cream-glazed stoneware deep plate with a speckled raw clay rim, on a linen tablecloth, seen from slightly above`,
+    escena: "Food photo: this exact plate filled with fresh pasta and basil on a rustic wooden table with a glass of wine" },
+  { id: "barro-jarron", brand: "barro", name: "Jarrón Duna", price: 32, desc: "Alto y estrecho, perfecto para una rama o flores secas.", specs: [["Alto", "24 cm"], ["Material", "Gres"], ["Agua", "Apto"]], colores: [["Óxido", "#B4532A"], ["Crema", "#EFE6D2"]],
+    foto: `${PH}: a tall narrow handmade stoneware vase with a matte rust-orange glaze and visible throwing rings, holding a single olive branch, on a white shelf`,
+    escena: "Interior photo: this exact vase with dried pampas grass on a sunlit wooden sideboard in a calm living room" },
+  { id: "barro-cuencos", brand: "barro", name: "Set de 4 cuencos", price: 48, oldPrice: 56, desc: "Cuatro esmaltes, uno de cada color. Para el desayuno o para picar.", specs: [["Piezas", "4"], ["Diámetro", "13 cm"], ["Lavavajillas", "Sí"]],
+    foto: `${PH}: four small handmade stoneware bowls in cobalt blue, sage green, cream and rust glazes, nested together on a kitchen counter`,
+    escena: "Breakfast photo: these exact four bowls with granola, berries and yogurt on a sunny table" },
+);
+
+PIECES.push(
+  { slug: "onda-audio", cta: { label: "Pide el tuyo por WhatsApp", sub: "Envío en 24 h", icon: "chat" }, swipe: "Desliza para ver los 4 equipos", kind: "carrusel", brand: "onda", title: "Audio para tu día", subtitle: "Cuatro equipos, una misma marca", products: ["onda-buds", "onda-over", "onda-mini", "onda-dock"], cover: "onda-over", coverTitle: "Audio para\ntu día", key: "tu día" },
+  { slug: "lua-rutina", cta: { label: "Arma tu rutina por WhatsApp", sub: "Envío gratis desde $40", icon: "chat" }, swipe: "Desliza para ver los 4 pasos", kind: "carrusel", brand: "lua", title: "Tu rutina en 4 pasos", subtitle: "Limpia, trata, hidrata y protege", products: ["lua-limpiador", "lua-serum", "lua-crema", "lua-spf"], cover: "lua-limpiador", coverTitle: "Tu rutina\nen 4 pasos", key: "4 pasos" },
+  { slug: "barro-mesa", cta: { label: "Pide por mensaje", sub: "Envíos a todo el país", icon: "chat" }, swipe: "Desliza para ver las 4 piezas", kind: "carrusel", brand: "barro", title: "Hecho a mano", subtitle: "Cuatro piezas para tu mesa", products: ["barro-taza", "barro-plato", "barro-jarron", "barro-cuencos"], cover: "barro-taza", coverTitle: "Hecho a\nmano", key: "mano" },
+);

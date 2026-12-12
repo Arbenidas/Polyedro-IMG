@@ -61,6 +61,7 @@
         if (el.fontStyle) s.push(`font-style:${el.fontStyle}`);
         if (el.textDecoration) s.push(`text-decoration:${el.textDecoration}`, `text-decoration-thickness:${Math.max(2, (el.fontSize ?? 32) * 0.07)}px`);
         if (el.upper) s.push('text-transform:uppercase');
+        if (el.textShadow) s.push(`text-shadow:${el.textShadow}`);
         if (el.valign) s.push('display:flex', 'flex-direction:column', `justify-content:${el.valign === 'middle' ? 'center' : el.valign === 'bottom' ? 'flex-end' : 'flex-start'}`);
         if (el.pre) s.push('white-space:pre', 'font-variant-ligatures:none');
         inner = el.valign ? `<div>${richText(el)}</div>` : richText(el);

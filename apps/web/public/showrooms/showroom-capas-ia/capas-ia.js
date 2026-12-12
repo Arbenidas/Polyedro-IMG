@@ -117,22 +117,100 @@
         return y;
       },
     },
+    /* Foto cenital con sol: lettering redondeado grande, líneas alternas amarillo pastel y
+       blanco, palabra clave en script con subrayado ondulado; numeral y botón como stickers. */
+    'sticker-desk': {
+      footer: 'sticker', ink: '#3A2A1A', yellow: '#FFF3A6',
+      compose(s, i, n, z, els, k) {
+        const H1 = { font: 'Lilita One', weight: 400, spacing: -5 }, SH = '0 4px 0 rgba(58,42,26,.6), 0 10px 26px rgba(30,20,10,.45)';
+        let y = z.y;
+        if (s.kicker) { const w = measure(s.kicker, 'Fredoka', 32, 700) + 52; els.push(R('Etiqueta · sticker', z.x, y, w, 62, { fill: '#FFFFFF', radius: 31, rotation: -5, shadowPreset: 'sticky-note' }), T('Etiqueta', z.x, y, w, 62, s.kicker, { fontFamily: 'Fredoka', fontWeight: 700, fontSize: 32, fill: k.ink, textAlign: 'center', valign: 'middle', rotation: -5, noFit: true })); y += 80; }
+        if (s.n) { els.push(R('Numeral · sticker', z.x, y, 128, 128, { fill: k.yellow, radius: 64, stroke: '#FFFFFF', strokeWidth: 9, rotation: -6, shadowPreset: 'sticky-note' }), T('Numeral', z.x, y, 128, 128, s.n, { fontFamily: 'Lilita One', fontSize: 66, fill: k.ink, textAlign: 'center', valign: 'middle', rotation: -6, noFit: true })); y += 140; }
+        const key = s.key && s.title.toLowerCase().includes(s.key.toLowerCase()) ? s.key : null;
+        const main = key ? s.title.slice(0, s.title.toLowerCase().indexOf(key.toLowerCase())).replace(/[,\s]+$/, m => m.includes(',') ? ',' : '') : s.title;
+        const big = s.kind === 'closing' ? 190 : 150;
+        const fit = fitLines(main, H1, z.w - 160, 4, big, 70), lh = fit.size * 0.98;
+        fit.lines.forEach((line, j) => els.push(T(`Titular · línea ${j + 1}`, z.x, y + j * lh, z.w + 40, lh + 8, line, { fontFamily: H1.font, fontSize: fit.size, charSpacing: H1.spacing, lineHeight: 0.98, fill: j % 2 ? '#FFFFFF' : k.yellow, rotation: -2, textShadow: SH, noFit: true })));
+        y += fit.lines.length * lh + 6;
+        if (key) { const sz = Math.round(Math.min(fit.size * 1.05, 140)), w = Math.min(z.w - 40, measure(key, 'Caveat', sz, 700) + 20);
+          els.push(T('Titular · script', z.x + 30, y - 18, w + 60, sz, key, { fontFamily: 'Caveat', fontWeight: 700, fontSize: sz, fill: '#FFFFFF', lineHeight: 1, rotation: -4, textShadow: SH, noFit: true }),
+            S('Subrayado ondulado', z.x + 34, y + sz * 0.8, w, 28, svgBox(300, 28, '<path d="M4 18c25-14 45 10 70-2s45-12 70 0 45 12 70-2 45-10 82 0" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>'), { rotation: -4 }));
+          y += sz * 1.05 + 16; }
+        if (s.body) { const B = { font: 'Fredoka', weight: 600 }, f = fitLines(s.body, B, z.w - 120, 2, 38, 28), w = Math.max(...f.lines.map(l => measure(l, B.font, f.size, 600))) + 64, hh = f.lines.length * f.size * 1.22 + 36;
+          els.push(R('Texto · sticker', z.x + 6, y + 8, w, hh, { fill: '#FFFFFF', radius: 26, rotation: 1.5, shadowPreset: 'sticky-note' }), T('Texto', z.x + 6 + 32, y + 8, w - 64, hh, f.lines.join('\n'), { fontFamily: B.font, fontWeight: 600, fontSize: f.size, fill: k.ink, valign: 'middle', rotation: 1.5, lineHeight: 1.22 })); y += hh + 30; }
+        if (s.button) { const w = measure(s.button, 'Fredoka', 38, 700) + 130; els.push(R('Botón · sticker', z.x + 10, y, w, 90, { fill: k.yellow, radius: 45, stroke: '#FFFFFF', strokeWidth: 8, rotation: -2, shadowPreset: 'sticky-note' }), T('Botón', z.x + 10, y, w - 50, 90, s.button, { fontFamily: 'Fredoka', fontWeight: 700, fontSize: 38, fill: k.ink, textAlign: 'center', valign: 'middle', rotation: -2, noFit: true }), S('Botón · flecha', z.x + 10 + w - 76, y + 34, 44, 22, ARROW(k.ink), { rotation: -2 })); y += 104; }
+        return y;
+      },
+    },
+    /* Revista tipo Kinfolk: serif display blanco monumental centrado en el aire superior,
+       palabra clave en cursiva con subrayado dorado, scrim suave. */
+    'photo-editorial': {
+      footer: 'light', accent: '#E8B04A',
+      compose(s, i, n, z, els, k) {
+        const H1 = { font: 'Fraunces', weight: 500, spacing: -30 }, SH = '0 2px 22px rgba(20,14,8,.38)', cx = 70, cw = 940;
+        els.push(R('Scrim de lectura', 0, 0, W, 780, { fill: 'linear-gradient(180deg, rgba(25,18,12,.40) 0%, rgba(25,18,12,.16) 60%, rgba(25,18,12,0) 100%)', locked: true }));
+        let y = z.y;
+        if (s.n) { els.push(T('Numeral', cx, y, cw, 110, s.n, { fontFamily: 'Fraunces', fontWeight: 500, fontStyle: 'italic', fontSize: 100, fill: '#FFFFFF', textAlign: 'center', lineHeight: 1, textShadow: SH, noFit: true }), R('Numeral · filete', W / 2 - 40, y + 116, 80, 4, { fill: k.accent })); y += 146; }
+        else if (s.kicker) { els.push(T('Etiqueta', cx, y, cw, 40, s.kicker, { fontFamily: 'Fraunces', fontWeight: 500, fontStyle: 'italic', fontSize: 34, fill: '#FFFFFF', textAlign: 'center', textShadow: SH, noFit: true }), R('Etiqueta · filete', W / 2 - 40, y + 52, 80, 3, { fill: k.accent })); y += 86; }
+        const fit = fitLines(s.title, H1, 760, 3, s.kind === 'cover' ? 132 : 140, 70), joined = fit.lines.join('\n'), lh = fit.size * 0.98, h = fit.lines.length * lh + 10;
+        els.push(T('Titular', cx, y, cw, h, joined, { fontFamily: H1.font, fontWeight: 500, fontSize: fit.size, charSpacing: H1.spacing, lineHeight: 0.98, fill: '#FFFFFF', textAlign: 'center', textShadow: SH,
+          textStyles: keyRuns(joined, s.key ?? fit.lines[fit.lines.length - 1], { fontStyle: 'italic' }) }));
+        const last = fit.lines[fit.lines.length - 1], lw = Math.min(cw, measure(last, H1.font, fit.size, 500, 'italic', H1.spacing));
+        els.push(S('Subrayado dorado', (W - lw * 0.8) / 2, y + h - 4, lw * 0.8, 18, svgBox(400, 18, `<path d="M4 12C110 2 290 2 396 10" fill="none" stroke="${k.accent}" stroke-width="6" stroke-linecap="round"/>`)));
+        y += h + 34;
+        if (s.body) { const B = { font: 'Fraunces', weight: 500 }, f = fitLines(s.body, B, 720, 2, 38, 28); els.push(T('Texto', cx, y, cw, f.lines.length * f.size * 1.3 + 6, f.lines.join('\n'), { fontFamily: B.font, fontWeight: 500, fontSize: f.size, fill: '#FFFFFF', textAlign: 'center', lineHeight: 1.3, textShadow: SH })); y += f.lines.length * f.size * 1.3 + 36; }
+        if (s.button) { const w = measure(s.button, 'Fraunces', 34, 500) + 100; els.push(R('Botón', (W - w) / 2, y, w, 76, { fill: 'rgba(255,255,255,.10)', stroke: '#FFFFFF', strokeWidth: 2, radius: 38 }), T('Botón · texto', (W - w) / 2, y, w, 76, s.button, { fontFamily: 'Fraunces', fontWeight: 500, fontSize: 34, fill: '#FFFFFF', textAlign: 'center', valign: 'middle', noFit: true })); y += 92; }
+        if (s.kind === 'cover') { const w = measure('Desliza →', 'Inter Tight', 26, 600) + 60; els.push(R('Desliza', (W - w) / 2, 1130, w, 56, { fill: 'rgba(255,255,255,.12)', stroke: '#FFFFFF', strokeWidth: 2, radius: 28 }), T('Desliza · texto', (W - w) / 2, 1130, w, 56, 'Desliza →', { fontFamily: 'Inter Tight', fontWeight: 600, fontSize: 26, fill: '#FFFFFF', textAlign: 'center', valign: 'middle', noFit: true })); }
+        return y;
+      },
+    },
+    /* Revista en papel crema: grotesca condensada negra enorme, la línea clave sobre banda
+       naranja, etiqueta y numeral como stickers amarillos rotados, texto en tarjeta blanca. */
+    'editorial-paper': {
+      footer: 'rule', ink: '#161514', accent: '#E85527', yellow: '#F7DF64',
+      compose(s, i, n, z, els, k) {
+        const H1 = { font: 'Anton', weight: 400, spacing: -10 };
+        let y = z.y;
+        const sticker = (name, txt, sz, font, x, yy, rot) => { const w = measure(txt, font, sz, font === 'Anton' ? 400 : 700) + sz * 0.9, h = sz * 1.45; els.push(R(name, x, yy, w, h, { fill: k.yellow, rotation: rot, shadowPreset: 'sticky-note' }), T(`${name} · texto`, x, yy, w, h, txt, { fontFamily: font, fontWeight: font === 'Anton' ? 400 : 700, fontSize: sz, fill: k.ink, textAlign: 'center', valign: 'middle', rotation: rot, noFit: true })); return h; };
+        if (s.kicker) y += sticker('Etiqueta · sticker', s.kicker, 34, 'Inter Tight', z.x, y, -3) + 18;
+        if (s.n) y += sticker('Numeral · sticker', s.n, 70, 'Anton', z.x + 10, y, -3) + 12;
+        const big = s.kind === 'closing' ? 170 : s.kind === 'cover' ? 130 : 150;
+        const fit = fitLines(s.title, H1, z.w - 20, 3, big, 80), lh = fit.size * 1.08;
+        const keyLine = s.key ? fit.lines.findIndex(l => l.toLowerCase().includes(s.key.toLowerCase().split(' ')[0])) : fit.lines.length - 1;
+        fit.lines.forEach((line, j) => {
+          if (j === (keyLine < 0 ? fit.lines.length - 1 : keyLine)) { const w = measure(line, H1.font, fit.size, 400, 'normal', H1.spacing) + fit.size * 0.3; els.push(R(`Titular · banda`, z.x - 14, y + j * lh + fit.size * 0.06, w, fit.size * 1.04, { fill: k.accent, rotation: -1 })); }
+          els.push(T(`Titular · línea ${j + 1}`, z.x, y + j * lh, z.w + 40, lh, line, { fontFamily: H1.font, fontSize: fit.size, charSpacing: H1.spacing, lineHeight: 1.08, fill: k.ink, noFit: true }));
+        });
+        y += fit.lines.length * lh + 26;
+        if (s.body) { const B = { font: 'Inter Tight', weight: 600 }, f = fitLines(s.body, B, 560, 2, 36, 26), w = Math.max(...f.lines.map(l => measure(l, B.font, f.size, 600))) + 56, hh = f.lines.length * f.size * 1.25 + 34, bx = z.x + z.w - w - 10;
+          els.push(R('Texto · tarjeta', bx, y, w, hh, { fill: '#FFFFFF', stroke: k.ink, strokeWidth: 2, rotation: -2, shadowPreset: 'sticky-note' }), T('Texto', bx + 28, y, w - 56, hh, f.lines.join('\n'), { fontFamily: B.font, fontWeight: 600, fontSize: f.size, fill: k.ink, valign: 'middle', rotation: -2, lineHeight: 1.25 })); y += hh + 26; }
+        if (s.button) { const bw = measure(s.button, 'Inter Tight', 36, 800) + 120, bx = z.x + z.w - bw; els.push(R('Botón', bx, y, bw, 84, { fill: k.yellow, rotation: -3, shadowPreset: 'sticky-note' }), T('Botón · texto', bx, y, bw - 46, 84, s.button, { fontFamily: 'Inter Tight', fontWeight: 800, fontSize: 36, fill: k.ink, textAlign: 'center', valign: 'middle', rotation: -3, noFit: true }), S('Botón · flecha', bx + bw - 72, y + 31, 42, 22, ARROW(k.ink), { rotation: -3 })); y += 100; }
+        if (s.kind === 'cover') sticker('Desliza', 'Desliza →', 30, 'Inter Tight', 790, 1150, -3);
+        return y;
+      },
+    },
   };
 
-  function footer(kind, i, n, els) {
+  function footer(kind, i, n, els, HANDLE) {
     const folio = `${String(i + 1).padStart(2, '0')} / ${String(n).padStart(2, '0')}`;
     if (kind === 'tag') {
       els.push(R('Pie · etiqueta', 70, 1232, 250, 48, { fill: '#F5EFD9', rotation: -1.5, shadowPreset: 'sticky-note' }), T('Pie · handle', 70, 1232, 250, 48, HANDLE, { fontFamily: 'Inter Tight', fontWeight: 700, fontSize: 22, fill: '#3A2412', textAlign: 'center', valign: 'middle', rotation: -1.5, noFit: true }),
         R('Pie · folio', 880, 1232, 130, 48, { fill: '#F5EFD9', rotation: 1.5, shadowPreset: 'sticky-note' }), T('Pie · folio · texto', 880, 1232, 130, 48, folio, { fontFamily: 'Inter Tight', fontWeight: 800, fontSize: 22, fill: '#3A2412', textAlign: 'center', valign: 'middle', rotation: 1.5, noFit: true }));
     } else if (kind === 'rule') {
       els.push(R('Pie · filete', 80, 1236, 920, 2, { fill: '#141413' }), T('Pie · handle', 80, 1246, 400, 34, HANDLE, { fontFamily: 'Inter Tight', fontWeight: 600, fontSize: 22, fill: '#141413', noFit: true }), T('Pie · folio', 800, 1246, 200, 34, folio, { fontFamily: 'Inter Tight', fontWeight: 600, fontSize: 22, fill: '#141413', textAlign: 'right', noFit: true }));
+    } else if (kind === 'sticker') {
+      els.push(R('Pie · handle', 70, 1228, measure(HANDLE, 'Fredoka', 24, 600) + 40, 50, { fill: '#FFFFFF', radius: 25, rotation: -2, shadowPreset: 'sticky-note' }), T('Pie · handle · texto', 70, 1228, measure(HANDLE, 'Fredoka', 24, 600) + 40, 50, HANDLE, { fontFamily: 'Fredoka', fontWeight: 600, fontSize: 24, fill: '#3A2A1A', textAlign: 'center', valign: 'middle', rotation: -2, noFit: true }),
+        R('Pie · folio', 880, 1228, 130, 50, { fill: '#FFFFFF', radius: 25, rotation: 2, shadowPreset: 'sticky-note' }), T('Pie · folio · texto', 880, 1228, 130, 50, folio, { fontFamily: 'Fredoka', fontWeight: 700, fontSize: 24, fill: '#3A2A1A', textAlign: 'center', valign: 'middle', rotation: 2, noFit: true }));
+    } else if (kind === 'light') {
+      const SH = '0 1px 10px rgba(0,0,0,.45)';
+      els.push(T('Pie · handle', 80, 1240, 400, 34, HANDLE, { fontFamily: 'Inter Tight', fontWeight: 600, fontSize: 22, charSpacing: 60, fill: '#FFFFFF', textShadow: SH, noFit: true }), T('Pie · folio', 800, 1240, 200, 34, folio, { fontFamily: 'Inter Tight', fontWeight: 600, fontSize: 22, fill: '#FFFFFF', textAlign: 'right', textShadow: SH, noFit: true }));
     } else {
       els.push(T('Pie · handle', 150, 1170, 400, 30, HANDLE, { fontFamily: 'Inter Tight', fontWeight: 600, fontSize: 20, fill: '#141413', noFit: true }), T('Pie · folio', 640, 1170, 230, 30, folio, { fontFamily: 'Inter Tight', fontWeight: 600, fontSize: 20, fill: '#141413', textAlign: 'right', noFit: true }));
     }
   }
 
   function compose(styleId, i, data) {
-    const c = data[styleId], k = KITS[styleId], s = c.slides[i], n = c.slides.length;
+    const c = data[styleId], k = KITS[c.style ?? styleId], s = c.slides[i], n = c.slides.length;
     const els = [I('Plato IA (escena sin texto)', 0, 0, W, H, c.plates[i], { locked: true })];
     const z = (k.area && k.area[i]) || ZONES[c.zones[i]] || ZONES.center, from = els.length;
     const end = k.compose(s, i, n, z, els, k);
@@ -145,7 +223,7 @@
         if (e.fontSize) e.fontSize = Math.round(e.fontSize * f * 10) / 10;
       }
     }
-    footer(k.footer, i, n, els);
+    footer(k.footer, i, n, els, c.handle ?? HANDLE);
     return { version: 1, width: W, height: H, background: '#111', elements: els };
   }
   window.PolyCapasIA = { compose, kits: Object.keys(KITS) };

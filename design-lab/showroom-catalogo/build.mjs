@@ -20,6 +20,9 @@ const EXTRA = {
   "zu-tenis": { closing: "Elige tu\npar", closingKey: "par", closingCut: "zu-dc" },
   "nativa-lino": { closing: "Fresco todo\nel verano", closingKey: "verano", closingCut: "nativa-camisa-lino" },
   "denim-fits": { closing: "¿Cuál es\ntu fit?", closingKey: "fit", closingCut: "denim-recto" },
+  "onda-audio": { closing: "Elige tu\nsonido", closingKey: "sonido", closingCut: "onda-buds" },
+  "lua-rutina": { closing: "Tu piel,\nsin complicarte", closingKey: "sin complicarte", closingCut: "lua-serum" },
+  "barro-mesa": { closing: "Pon la mesa\na mano", closingKey: "a mano", closingCut: "barro-taza" },
   "volta-setup": { coverImage: "img/extra/volta-kit.jpg", closing: "Tu setup,\nlisto hoy", closingKey: "listo hoy", closingCut: "volta-hub", kicker: "Kit de escritorio" },
 };
 const pieces = PIECES.map(p => ({ ...p, ...(EXTRA[p.slug] ?? {}) }));

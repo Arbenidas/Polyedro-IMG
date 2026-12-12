@@ -36,11 +36,13 @@
     ['showroom-tech', 'Commit 515c518', 'Showroom tech · full IA', 'Contenido de tecnología con láminas generadas enteras por IA.'],
     ['showroom-capas', 'Commit 515c518', 'Showroom tech · por capas', 'El mismo contenido tech con capas editables y logos oficiales.'],
     ['showroom-catalogo', 'Commit 515c518 en adelante', 'Catálogo de productos · por capas', 'Tiendas de prueba con su logo, colores y fotos de producto. Foto a sangre y tarjeta compacta.'],
-    ['showroom-catalogo-ia', 'Sin commitear aún', 'Catálogo de productos · solo IA', 'Las mismas tiendas y productos, con la lámina entera compuesta por GPT Image.'],
-    ['showroom-zona-urbanas', 'Sin commitear aún', 'Zona Urbanas 03 · vendedor real', 'Primer vendedor real: camisas y tenis, por capas (estética streetwear) y solo IA.'],
-    ['showroom-estilos', 'Sin commitear aún', 'Estilos del Studio · solo IA', 'Un carrusel de tecnología o marca personal por cada uno de los 8 estilos del Studio, generado como lo haría el producto.'],
-    ['showroom-referencias', 'Sin commitear aún', 'Desde tu referencia · solo IA', 'El usuario sube una imagen de referencia y la IA hace un carrusel con ese look sobre otro tema: 5 referencias, 5 temas.'],
-    ['showroom-capas-ia', 'Sin commitear aún', 'Capas con calidad IA (piloto)', 'La IA pinta la escena sin texto y la tipografía va en capas editables. Piloto con 3 estilos, comparado con su versión solo IA.'],
+    ['showroom-catalogo-ia', 'Commit 1caadf1', 'Catálogo de productos · solo IA', 'Las mismas tiendas y productos, con la lámina entera compuesta por GPT Image.'],
+    ['showroom-zona-urbanas', 'Commits 1caadf1 y 14a8bb4', 'Zona Urbanas 03 · vendedor real', 'Primer vendedor real: camisas y tenis, por capas (estética streetwear) y solo IA.'],
+    ['showroom-estilos', 'Commit 577c9db', 'Estilos del Studio · solo IA', 'Un carrusel de tecnología o marca personal por cada uno de los 8 estilos del Studio, generado como lo haría el producto.'],
+    ['showroom-referencias', 'Commit 577c9db', 'Desde tu referencia · solo IA', 'El usuario sube una imagen de referencia y la IA hace un carrusel con ese look sobre otro tema: 5 referencias, 5 temas.'],
+    ['showroom-capas-ia', 'Commit 577c9db', 'Capas con calidad IA (piloto)', 'La IA pinta la escena sin texto y la tipografía va en capas editables. Piloto con 3 estilos, comparado con su versión solo IA.'],
+    ['showroom-productos-estilo', 'Sin commitear aún', 'Productos con estilos del Studio (descartado)', 'Primer intento: productos tratados como publicaciones normales con estilos del Studio. El estilo mandaba más que el producto.'],
+    ['showroom-productos', 'Sin commitear aún', 'Productos · formato catálogo', 'Tres tiendas más (audio, cosmética y cerámica) con el formato de catálogo: producto al centro, precio y ficha. Solo IA y por capas.'],
   ];
   document.getElementById('list').innerHTML = items.map(([dir, when, title, desc]) =>
     `<li><a class="card" href="${dir}/"><div class="meta">${when}</div><h2>${title}</h2><p>${desc}</p><code>showrooms/${dir}/</code></a></li>`).join('');
