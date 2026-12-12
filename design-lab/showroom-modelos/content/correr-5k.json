@@ -1,0 +1,9 @@
+{"skin":"poster","tema":"Correr tus primeros 5 km","kicker":"RUNNING DESDE CERO",
+"paleta":{"background":"#FF5A36","ink":"#111111","muted":"#3A1A10","accent":"#FF5A36","accent2":"#FFE14D","panel":"#FFF4E8"},
+"portada":{"titulo":"De cero a 5 km sin lesionarte","palabra_clave":"5 km","subtitulo":"Un plan de caminar y trotar para empezar a correr con calma."},
+"pasos":{"titulo":"Tu primera semana","items":[{"t":"Calienta caminando","d":"Cinco minutos de paso rápido antes de trotar."},{"t":"Alterna trote y caminata","d":"Un minuto trotando, un minuto y medio caminando, ocho veces."},{"t":"Descansa entre días","d":"Sal tres días por semana, nunca dos seguidos."}]},
+"comparativa":{"titulo":"¿Ritmo o distancia?","a":"Ir más rápido","b":"Ir más lejos","a_items":["Cansa antes","Más riesgo al empezar","Mejor más adelante"],"b_items":["Ritmo en el que puedes hablar","Construye la base","Lo que pide el plan"]},
+"dato":{"valor":"9 semanas","etiqueta":"Plan Couch to 5K","titulo":"El tiempo para correr 5 km seguidos","cuerpo":"Tres salidas por semana, subiendo poco a poco el tiempo de trote.","fuente":"NHS · Couch to 5K"},
+"mito":{"mito":"Si no aguantas corriendo sin parar, no eres corredor.","realidad":"Caminar a ratos es parte del plan. Así se adapta el cuerpo sin lesiones."},
+"cierre":{"titulo":"Sal hoy, aunque sean 20 minutos.","cuerpo":"Lo importante es repetir tres veces esta semana.","boton":"Guarda el plan"},
+"imagen":{"estilo":"High-contrast studio photography, hard flash, bold colors, crisp shadows.","objeto":"A single modern running shoe in white and orange, side view slightly from above, isolated on a transparent background."}}

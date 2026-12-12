@@ -1,0 +1,9 @@
+{"skin":"bold","tema":"Fotos de producto con el móvil","kicker":"FOTO DE PRODUCTO",
+"paleta":{"background":"#F6F1E7","ink":"#16130F","muted":"#5B5248","accent":"#2E6B4F","accent2":"#E8B04A","panel":"#ECE4D6"},
+"portada":{"titulo":"fotos de producto que venden, con tu móvil","palabra_clave":"móvil","subtitulo":"Luz, fondo y ángulo: lo que cambia todo sin comprar equipo."},
+"pasos":{"titulo":"tu mini estudio en casa","items":[{"t":"Busca una ventana","d":"Luz natural de lado, sin sol directo."},{"t":"Pon un fondo liso","d":"Una cartulina curvada detrás y debajo del producto."},{"t":"Rebota la luz","d":"Un folio blanco al otro lado aclara las sombras."}]},
+"comparativa":{"titulo":"¿flash o ventana?","a":"Flash del móvil","b":"Luz de ventana","a_items":["Brillos duros","Colores planos","Sombras marcadas"],"b_items":["Luz suave","Colores fieles","Textura visible"]},
+"dato":{"valor":"2×","etiqueta":"Zoom recomendado","titulo":"aléjate y usa el zoom","cuerpo":"El gran angular deforma el producto de cerca. Retrocede un paso y usa el zoom 2× para proporciones reales.","fuente":"Guía práctica de fotografía de producto"},
+"mito":{"mito":"Necesitas una cámara profesional para vender.","realidad":"Con buena luz y un fondo limpio, el móvil basta para tu tienda y tus redes."},
+"cierre":{"titulo":"haz tu primera foto hoy.","cuerpo":"Ventana, cartulina y un folio: monta el estudio en cinco minutos.","boton":"Guarda la guía"},
+"imagen":{"estilo":"Bright editorial product photography, soft window light, natural shadows.","objeto":"A small amber glass bottle of handmade body oil with a wooden cap and a kraft paper label, three-quarter view, isolated on a transparent background."}}

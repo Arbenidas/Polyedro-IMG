@@ -185,13 +185,12 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
 
   readonly fonts = WORKBENCH_FONTS;
   readonly tools: Array<{ id: WorkbenchPanel; label: string; icon: IconName }> = [
-    { id: 'design', label: 'Estilos', icon: 'palette' },
+    // Solo lo que se usa a diario; «Estilo» y «Renovar lámina» viven en Opciones.
     { id: 'text', label: 'Texto', icon: 'type' },
-    { id: 'image', label: 'Imagen IA', icon: 'sparkles' },
-    { id: 'shapes', label: 'Formas', icon: 'shapes' },
+    { id: 'image', label: 'Imágenes', icon: 'sparkles' },
+    { id: 'shapes', label: 'Elementos', icon: 'shapes' },
     { id: 'background', label: 'Fondo', icon: 'paint' },
     { id: 'layers', label: 'Capas', icon: 'layers' },
-    { id: 'slide', label: 'Renovar', icon: 'refresh' },
   ];
 
   readonly toolbar = signal<{ left: number; top: number; below: boolean } | null>(null);

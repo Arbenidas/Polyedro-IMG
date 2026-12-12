@@ -25,6 +25,8 @@ export const CREATIVE_STYLES: Array<{ id: string; label: string; prompt: string;
 ];
 
 export type IdeaFormat = "carousel" | "single";
+/** Lo que sale de investigar y dirigir, antes de generar imágenes. */
+export type IdeaPlan = { request: IdeaRequest; research: { brief: string; sources: Array<{ title: string; url: string }> }; piece: DirectedPiece };
 export type IdeaApproach = "editorial" | "full-ai";
 export type StudioStyleId =
   | "desk-collage"
@@ -110,19 +112,42 @@ export class StudioService {
    * Idea → pieza: GPT investiga en la web y escribe el carrusel v2 (o una sola
    * lámina). El editor compone las láminas y genera la portada al abrirla.
    */
+  /** Investigar y dirigir en un paso: lo que se crea antes de gastar en imágenes. */
   async createFromIdea(brandId: string, request: IdeaRequest, signal?: AbortSignal, onStage?: (stage: "research" | "direct" | "compose") => void): Promise<EditorialOutput> {
+    const plan = await this.planFromIdea(request, signal, onStage);
+    onStage?.("compose");
+    return this.buildFromPlan(brandId, plan);
+  }
+
+  /** 1 y 2: investiga y dirige. Devuelve el plan para que la persona lo revise antes de generar las imágenes. */
+  async planFromIdea(request: IdeaRequest, signal?: AbortSignal, onStage?: (stage: "research" | "direct") => void): Promise<IdeaPlan> {
     // 1. Investigar: brief con datos, ángulo y referencias visuales.
     onStage?.("research");
     const instruction = [request.guidance, request.instruction].filter(Boolean).join(" ").slice(0, 600) || undefined;
     const research = await this.job<{ brief: string; sources: Array<{ title: string; url: string }> }>("research", { idea: request.idea, instruction }, signal);
     // 2. Dirigir: concepto, paleta, tipografía y capas de cada lámina.
     onStage?.("direct");
+    return { request, research, piece: await this.direct(request, research, signal) };
+  }
+
+  /** Vuelve a dirigir con un cambio pedido por la persona, sin repetir la investigación. */
+  async replan(plan: IdeaPlan, change: string, signal?: AbortSignal): Promise<IdeaPlan> {
+    const request = { ...plan.request, instruction: [plan.request.instruction, `Cambios pedidos sobre la propuesta anterior «${plan.piece.title}»: ${change}`].filter(Boolean).join(" ").slice(0, 900) };
+    return { request, research: plan.research, piece: await this.direct(request, plan.research, signal) };
+  }
+
+  private direct(request: IdeaRequest, research: IdeaPlan["research"], signal?: AbortSignal) {
     const { logo, guidance, customStyle, ...direct } = request;
     if (customStyle) Object.assign(direct, { style: `propio: ${customStyle}`.slice(0, 200) });
     const idea = guidance ? `${request.idea}\n\nTIPO DE PUBLICACIÓN: ${guidance}` : request.idea;
-    const piece = await this.job<DirectedPiece>("direct", { ...direct, idea, brief: research.brief, sources: research.sources }, signal);
-    // 3. Componer las capas; las imágenes quedan pendientes para el editor.
-    onStage?.("compose");
+    return this.job<DirectedPiece>("direct", { ...direct, idea, brief: research.brief, sources: research.sources }, signal);
+  }
+
+  /** 3: compone las capas del plan revisado y crea la pieza; las imágenes se generan en el editor. */
+  async buildFromPlan(brandId: string, plan: IdeaPlan): Promise<EditorialOutput> {
+    const { request, piece } = plan;
+    const { logo } = request;
+    // Componer las capas; las imágenes quedan pendientes para el editor.
     await ensureFonts([piece.fonts.display, piece.fonts.text, piece.fonts.accent]);
     const now = new Date().toISOString();
     const dossier: Dossier = {

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polyedro · Showroom modelos — OpenAI vs Nano Banana 2 vs Nano Banana Pro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter+Tight:wght@400;500;600;700&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#161513; --panel:#1F1D1A; --line:#34312C; --ink:#F3EFE7; --muted:#A39D92; --acc:#E85527; --ok:#6FCF97; --warn:#F2C94C; --bad:#EB5757; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 15px/1.5 'Inter Tight', sans-serif; padding: 40px clamp(16px, 4vw, 56px) 80px; }
+  header h1 { font: 700 34px/1.05 'Fraunces', serif; letter-spacing: -.02em; }
+  header h1 em { color: var(--acc); font-style: italic; font-weight: 500; }
+  header p { color: var(--muted); max-width: 860px; margin-top: 10px; }
+  .mono { font-family: 'Space Mono', monospace; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  h2.sec { font: 700 24px/1.1 'Fraunces', serif; margin: 44px 0 14px; }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; font-size: 14px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font: 11px 'Space Mono'; letter-spacing: .1em; text-transform: uppercase; font-weight: 400; }
+  td b { font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .best { color: var(--ok); }
+  .score { display: inline-flex; gap: 3px; } .score i { width: 9px; height: 9px; border-radius: 2px; background: var(--line); } .score i.on { background: var(--acc); }
+  .verdicts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .verdict { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  .verdict h3 { font: 700 19px/1.2 'Fraunces', serif; margin: 6px 0 8px; }
+  .verdict ul { padding-left: 1.1rem; color: #D6D0C4; font-size: 13.5px; } .verdict li { margin: 4px 0; }
+  .verdict .tag { display: inline-block; border-radius: 99px; padding: 3px 10px; font: 11px 'Space Mono'; letter-spacing: .08em; text-transform: uppercase; margin-top: 10px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 8px; }
+  .pill { border: 1px solid var(--line); background: transparent; color: var(--ink); border-radius: 99px; padding: 8px 15px; font: 500 13px 'Inter Tight'; cursor: pointer; display: flex; gap: 8px; align-items: center; }
+  .pill.on { border-color: var(--acc); background: #2A1D17; }
+  .pill i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .pill small { color: var(--muted); font: 10px 'Space Mono'; text-transform: uppercase; letter-spacing: .1em; }
+  .topic { margin: 34px 0 54px; }
+  .topic > h3 { font: 700 22px/1.15 'Fraunces', serif; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+  .topic > h3 small { font: 11px 'Space Mono'; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .row { display: grid; grid-template-columns: 170px 1fr; gap: 16px; margin-top: 18px; align-items: start; }
+  .row .who b { display: block; font-weight: 600; }
+  .row .who span { color: var(--muted); font-size: 12.5px; display: block; }
+  .strip { display: grid; grid-template-columns: repeat(6, minmax(120px, 1fr)); gap: 10px; }
+  figure { cursor: zoom-in; position: relative; }
+  figure img, figure .ph { width: 100%; aspect-ratio: 4/5; border-radius: 8px; display: block; background: #222; object-fit: cover; box-shadow: 0 10px 30px #0005; }
+  figure .ph { display: grid; place-items: center; color: var(--muted); font: 11px 'Space Mono'; text-align: center; padding: 8px; cursor: default; }
+  figcaption { display: flex; justify-content: space-between; margin-top: 5px; font-size: 11.5px; color: var(--muted); }
+  #lb { position: fixed; inset: 0; background: #000e; display: none; z-index: 9; padding: 24px; }
+  #lb.on { display: grid; grid-template-rows: auto 1fr; gap: 12px; }
+  #lb .bar { display: flex; justify-content: space-between; align-items: center; color: var(--muted); }
+  #lb .bar b { color: var(--ink); font-weight: 600; }
+  #lb .imgs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; min-height: 0; }
+  #lb .imgs div { display: grid; grid-template-rows: 1fr auto; min-height: 0; gap: 6px; text-align: center; font-size: 13px; color: var(--muted); }
+  #lb .imgs img { width: 100%; height: 100%; object-fit: contain; min-height: 0; }
+  #lb button { background: none; border: 1px solid var(--line); color: var(--ink); border-radius: 99px; padding: 6px 14px; cursor: pointer; font: inherit; }
+  @media (max-width: 960px) { .row { grid-template-columns: 1fr; } .strip { grid-template-columns: repeat(3, 1fr); } #lb .imgs { grid-template-columns: 1fr; overflow: auto; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="mono">Polyedro IMG · showroom comparativo</div>
+  <h1>El mismo carrusel, <em>tres modelos</em>: OpenAI vs Nano Banana 2 vs Nano Banana Pro</h1>
+  <p>Seis temas con seis estilos distintos: café y plantas con los tres modelos, y cuatro temas nuevos (finanzas, running, foto de producto y skincare) donde OpenAI quedó pendiente por el tope diario de la app. Cada modelo recibe exactamente el mismo texto, la misma piel y las mismas reglas de diseño de Polyedro; la portada se genera primero y se pasa como referencia al resto. Sin retoques ni repeticiones: es lo primero que sale. Clic en una lámina para verla junto a la de los otros dos modelos.</p>
+</header>
+
+<h2 class="sec">Precio y velocidad</h2>
+<table id="price"></table>
+<p class="mono" style="margin-top:10px;text-transform:none;letter-spacing:0">Precio de lista por imagen a 1K (USD). OpenAI cobra por tokens y no publica precio fijo para gpt-image-2.6: se muestra un rango estimado. Tiempos medidos en esta prueba (* OpenAI: media de los registros de la app). El carrusel incluye solo las imágenes (6 láminas); el texto lo escribe aparte el director.</p>
+
+<h2 class="sec">Calidad</h2>
+<div class="verdicts" id="verdicts"></div>
+
+<h2 class="sec">Carruseles</h2>
+<div class="pills" id="topics"></div>
+<div id="list"></div>
+
+<div id="lb"><div class="bar"><button data-d="-1">‹ Anterior</button><span id="lbt"></span><span><button data-d="1">Siguiente ›</button> <button data-x>Cerrar ✕</button></span></div><div class="imgs"></div></div>
+
+<script src="data.js"></script>
+<script>
+const D = window.MODELOS || { topics: {}, models: {} };
+const M = Object.keys(D.models);
+const SKIN = { editorial: 'Editorial revista', soft: 'Soft tech', bold: 'Bold lowercase', swiss: 'Suizo', poster: 'Póster plano', collage: 'Desk collage' };
+// Notas de calidad tras revisar las 72 láminas una a una (texto, coherencia, acabado). 1–5.
+const QUALITY = window.QUALITY || {};
+const slugs = Object.keys(D.topics);
+let cur = new URLSearchParams(location.search).get('topic') || 'all';
+const money = v => '$' + (v < 1 ? v.toFixed(3) : v.toFixed(2));
+const range = ([a, b], k = 1) => a === b ? money(a * k) : `${money(a * k)}–${money(b * k)}`;
+
+function stats(m) {
+  let ok = 0, fail = 0, ms = [];
+  for (const t of Object.values(D.topics)) for (const r of Object.values(t.runs[m] || {})) r.error ? fail++ : (ok++, r.ms && ms.push(r.ms));
+  return { ok, fail, avg: ms.length ? ms.reduce((a, b) => a + b, 0) / ms.length / 1000 : null };
+}
+
+function priceTable() {
+  const st = Object.fromEntries(M.map(m => [m, stats(m)]));
+  const fastest = Math.min(...M.map(m => st[m].avg ?? Infinity));
+  const q = m => QUALITY[m]?.score ?? 0;
+  document.getElementById('price').innerHTML = `<tr><th>Modelo</th><th>Por imagen</th><th>Carrusel de 6</th><th>1.000 imágenes</th><th>Tiempo medio</th><th>Generadas</th><th>Calidad</th></tr>` + M.map(m => {
+    const p = D.models[m].price, s = st[m];
+    return `<tr><td><b>${D.models[m].label}</b><br><span class="mono" style="letter-spacing:0;text-transform:none">${D.models[m].id}</span></td>
+      <td class="num">${range(p)}</td><td class="num">${range(p, 6)}</td><td class="num">${range(p, 1000)}</td>
+      <td class="num ${s.avg === fastest ? 'best' : ''}">${s.avg ? s.avg.toFixed(0) + ' s' : D.models[m].knownAvg ? '~' + D.models[m].knownAvg + ' s*' : '—'}</td>
+      <td class="num">${s.ok}${s.fail ? ` <span style="color:var(--bad)">· ${s.fail} fallos</span>` : ''}</td>
+      <td><span class="score">${[1,2,3,4,5].map(i => `<i class="${i <= q(m) ? 'on' : ''}"></i>`).join('')}</span></td></tr>`;
+  }).join('');
+}
+
+function verdicts() {
+  document.getElementById('verdicts').innerHTML = M.map(m => {
+    const v = QUALITY[m]; if (!v) return '';
+    return `<div class="verdict"><span class="mono">${D.models[m].id}</span><h3>${D.models[m].label}</h3><ul>${v.notes.map(n => `<li>${n}</li>`).join('')}</ul><span class="tag" style="background:${v.color}22;color:${v.color}">${v.tag}</span></div>`;
+  }).join('');
+}
+
+function pills() {
+  const el = document.getElementById('topics');
+  el.innerHTML = `<button class="pill ${cur === 'all' ? 'on' : ''}" data-t="all">Todos</button>` + slugs.map(s => `<button class="pill ${cur === s ? 'on' : ''}" data-t="${s}"><i style="background:${D.topics[s].paleta.accent}"></i>${D.topics[s].kicker}<small>${SKIN[D.topics[s].skin] || D.topics[s].skin}</small></button>`).join('');
+  el.onclick = e => { const b = e.target.closest('.pill'); if (!b) return; cur = b.dataset.t; history.replaceState(null, '', cur === 'all' ? '?' : '?topic=' + cur); pills(); list(); };
+}
+
+const src = (m, s, id) => `img/${m}/${s}-${id}.jpg`;
+function list() {
+  document.getElementById('list').innerHTML = slugs.filter(s => cur === 'all' || s === cur).map(s => {
+    const t = D.topics[s];
+    return `<section class="topic"><h3>${t.tema}<small>${SKIN[t.skin] || t.skin}</small></h3>` + M.map(m => `
+      <div class="row"><div class="who"><b>${D.models[m].label}</b><span>${range(D.models[m].price, 6)} el carrusel</span></div><div class="strip">` +
+      t.slides.map((sl, i) => {
+        const r = t.runs[m]?.[sl.id];
+        if (!r || r.error) return `<figure><div class="ph">${!r?.error ? 'Sin generar' : /daily_limit/.test(r.error) ? 'Pendiente<br>tope diario de la app' : /spend|quota/i.test(r.error) ? 'Pendiente<br>tope de gasto de Google' : 'Falló'}</div><figcaption><span>${sl.label}</span></figcaption></figure>`;
+        return `<figure data-s="${s}" data-i="${i}"><img loading="lazy" src="${src(m, s, sl.id)}" alt="${sl.label} · ${D.models[m].label}"><figcaption><span>${sl.label}</span><span>${r.ms ? Math.round(r.ms / 1000) + ' s' : ''}</span></figcaption></figure>`;
+      }).join('') + `</div></div>`).join('') + `</section>`;
+  }).join('');
+}
+
+// Lightbox: la misma lámina de los tres modelos, lado a lado.
+let lb = null;
+const box = document.getElementById('lb');
+function show() {
+  const t = D.topics[lb.s], sl = t.slides[lb.i];
+  document.getElementById('lbt').innerHTML = `<b>${t.tema}</b> · ${sl.label} (${lb.i + 1}/6)`;
+  box.querySelector('.imgs').innerHTML = M.map(m => { const r = t.runs[m]?.[sl.id]; return `<div>${r && !r.error ? `<img src="${src(m, lb.s, sl.id)}" alt="">` : '<span>—</span>'}<span>${D.models[m].label}</span></div>`; }).join('');
+  box.classList.add('on');
+}
+document.getElementById('list').onclick = e => { const f = e.target.closest('figure[data-s]'); if (!f) return; lb = { s: f.dataset.s, i: +f.dataset.i }; show(); };
+box.onclick = e => {
+  if (e.target.closest('[data-x]') || e.target === box) { box.classList.remove('on'); return; }
+  const d = e.target.closest('[data-d]'); if (d) { lb.i = (lb.i + +d.dataset.d + 6) % 6; show(); }
+};
+addEventListener('keydown', e => { if (!box.classList.contains('on')) return; if (e.key === 'Escape') box.classList.remove('on'); if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { lb.i = (lb.i + (e.key === 'ArrowRight' ? 1 : -1) + 6) % 6; show(); } });
+
+priceTable(); verdicts(); pills(); list();
+</script>
+<script src="quality.js"></script>
+<script>if (window.QUALITY) { Object.assign(QUALITY, window.QUALITY); priceTable(); verdicts(); }</script>
+</body>
+</html>

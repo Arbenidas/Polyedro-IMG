@@ -13,6 +13,8 @@ type Usage = { date: string; images: number; ideas: number; visitors: Record<str
 export type Kind = "images" | "ideas";
 
 export class BudgetError extends Error {}
+/** Lo que ve la persona al llegar al tope: mantenimiento, sin hablar de cuotas. */
+const MAINTENANCE = "El servicio de imágenes está en mantenimiento. Vuelve a intentarlo en unas horas.";
 
 async function visitorId(request: Request): Promise<string> {
   const ip = (request.headers.get("x-forwarded-for") ?? "").split(",")[0]!.trim() || "unknown";
@@ -35,8 +37,8 @@ export async function reserve(admin: SupabaseClient, request: Request, kind: Kin
   const visitor = await visitorId(request);
   const mine = usage.visitors[visitor] ?? { images: 0, ideas: 0 };
   const [total, personal] = kind === "images" ? [DAILY_IMAGES, VISITOR_IMAGES] : [DAILY_IDEAS, VISITOR_IDEAS];
-  if (usage[kind] >= total) throw new BudgetError(`Se alcanzó el tope diario del estudio (${total} ${kind === "images" ? "imágenes" : "ideas"}). Vuelve mañana.`);
-  if (mine[kind] >= personal) throw new BudgetError(`Llegaste a tu tope de hoy (${personal} ${kind === "images" ? "imágenes" : "ideas"}). Vuelve mañana.`);
+  if (usage[kind] >= total) throw new BudgetError(MAINTENANCE);
+  if (mine[kind] >= personal) throw new BudgetError(MAINTENANCE);
   usage[kind] += 1;
   mine[kind] += 1;
   usage.visitors[visitor] = mine;
@@ -44,8 +46,14 @@ export async function reserve(admin: SupabaseClient, request: Request, kind: Kin
   return usage;
 }
 
-export async function today(admin: SupabaseClient) {
+/** Uso de hoy: el total del estudio y el de quien pregunta (cada uno tiene su propio tope). */
+export async function today(admin: SupabaseClient, request?: Request) {
   const date = new Date().toISOString().slice(0, 10);
   const usage = await read(admin, `${date}.json`, date);
-  return { date, images: usage.images, ideas: usage.ideas, limits: { images: DAILY_IMAGES, ideas: DAILY_IDEAS } };
+  const mine = request ? usage.visitors[await visitorId(request)] ?? { images: 0, ideas: 0 } : null;
+  const left = (kind: Kind, total: number, personal: number) => Math.max(0, Math.min(total - usage[kind], mine ? personal - mine[kind] : Infinity));
+  return {
+    date, images: usage.images, ideas: usage.ideas, limits: { images: DAILY_IMAGES, ideas: DAILY_IDEAS },
+    left: { images: left("images", DAILY_IMAGES, VISITOR_IMAGES), ideas: left("ideas", DAILY_IDEAS, VISITOR_IDEAS) },
+  };
 }

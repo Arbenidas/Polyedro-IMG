@@ -1,3 +1,4 @@
+import { MAINTENANCE_MESSAGE } from "../../core/maintenance";
 import { Component, computed, effect, OnDestroy, OnInit, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
@@ -5,11 +6,12 @@ import { AppHeaderComponent } from "../../shared/app-header.component";
 import { IconComponent } from "../../shared/icon.component";
 import { OpenAiImagesService } from "./openai-images.service";
 import { SavedCompositionsService, type SavedComposition } from "./saved-compositions.service";
-import { CAROUSEL_STYLES, StudioService, type IdeaFormat, type StudioStyleId } from "./studio.service";
+import { CAROUSEL_STYLES, StudioService, type IdeaFormat, type IdeaPlan, type StudioStyleId } from "./studio.service";
+import type { DirectedPiece, DirectedSlide } from "./director-compose";
 import { SPOT_LABEL, spotsFor, spotText, STYLE_TRAITS, type Spot, type SpotKind } from "./style-details";
 import { average, brandContext, CONTENT_TYPES, contentTypeInfo, describe, kitIsEmpty, loadKit, measure, styleCover, productIdea, recommendStyles, shrink, type BrandKit, type ContentType, type ProductFields, type StyleSuggestion, type VisualTraits } from "./studio-profile";
 
-type Usage = { images: number; ideas: number; limits: { images: number; ideas: number } };
+type Usage = { images: number; ideas: number; limits: { images: number; ideas: number }; left?: { images: number; ideas: number } };
 export type CreationApproach = "editorial" | "full-ai";
 type RefImage = { id: string; url: string; traits: VisualTraits };
 
@@ -20,6 +22,8 @@ const STAGES = {
   compose: ["Armando las capas…"],
 };
 const MAX_REFS = 3;
+/** Textos citados en un prompt de Arte IA: "…", “…” o «…». */
+const QUOTED = /"([^"\n]{2,200})"|“([^”\n]{2,200})”|«([^»\n]{2,200})»/g;
 
 @Component({
   selector: "poly-studio-home",
@@ -33,6 +37,10 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
   readonly brandId = this.route.snapshot.paramMap.get("brandId") ?? "local-brand";
   readonly error = signal("");
   readonly busy = signal(false);
+  /** Propuesta lista para revisar (contenido y ángulo) antes de generar las imágenes. */
+  readonly plan = signal<IdeaPlan | null>(null);
+  readonly planBusy = signal("");
+  readonly change = signal("");
   readonly stage = signal(STAGES.research[0]!);
   readonly usage = signal<Usage | null>(null);
   readonly types = CONTENT_TYPES;
@@ -99,8 +107,8 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
   });
 
   /* Ajustes con valores por defecto: casi nadie necesita tocarlos. */
-  format: IdeaFormat = "carousel";
-  approach: CreationApproach = "full-ai";
+  readonly format = signal<IdeaFormat>("carousel");
+  readonly approach = signal<CreationApproach>("full-ai");
 
   private controller?: AbortController;
   private ticker?: ReturnType<typeof setInterval>;
@@ -130,7 +138,13 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
     clearInterval(this.ticker);
   }
 
-  ideasLeft() { const u = this.usage(); return u ? Math.max(0, u.limits.ideas - u.ideas) : null; }
+  ideasLeft() { const u = this.usage(); return u ? u.left?.ideas ?? Math.max(0, u.limits.ideas - u.ideas) : null; }
+  imagesLeft() { const u = this.usage(); return u ? u.left?.images ?? Math.max(0, u.limits.images - u.images) : null; }
+  /** Imágenes que puede llegar a pedir esta publicación (carrusel: hasta 6). */
+  /** Sin imágenes disponibles el estudio se muestra en mantenimiento. */
+  maintenance() { return this.imagesLeft() === 0; }
+  imagesNeeded() { return this.format() === "carousel" ? 6 : 1; }
+  private refreshUsage() { void this.openai.invoke<Usage>({ operation: "usage" }).then(usage => this.usage.set(usage)).catch(() => undefined); }
 
   /* ── Paso 1 ── */
   chooseType(type: ContentType) {
@@ -231,8 +245,8 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
 
   applyComposition(comp: SavedComposition) {
     this.activeComposition.set(comp);
-    this.format = comp.format;
-    this.approach = comp.approach;
+    this.format.set(comp.format);
+    this.approach.set(comp.approach);
     if (comp.style) this.chosenStyle.set(comp.style);
     this.galleryOpen.set(false);
   }
@@ -260,6 +274,12 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
   async generate() {
     const idea = this.ideaText();
     if (this.busy() || !this.canGenerate()) return;
+    // Sin imágenes no hay pieza: avisar antes de gastar en investigar y dirigir.
+    const left = this.imagesLeft();
+    if (left !== null && left < this.imagesNeeded()) {
+      this.error.set(left === 0 ? MAINTENANCE_MESSAGE : "El servicio de imágenes está en mantenimiento parcial: ahora solo puedes crear una imagen suelta. Cambia a «Imagen» o vuelve en unas horas.");
+      return;
+    }
     this.busy.set(true);
     this.error.set("");
     let phase: keyof typeof STAGES = "research", step = 0;
@@ -270,10 +290,10 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
       const custom = this.customStyleOn(), comp = custom ? null : this.activeComposition(), kit = this.kit(), style = custom ? null : this.style();
       // Con «usar como estilo» la imagen de referencia es la de la persona; si no, la del estilo o la composición elegidos.
       const reference = custom ? this.styleRefImage() : comp?.thumbnailDataUrl;
-      const output = await this.studio.createFromIdea(this.brandId, {
+      const plan = await this.studio.planFromIdea({
         idea,
-        format: this.format,
-        approach: this.approach,
+        format: this.format(),
+        approach: this.approach(),
         guidance: `${this.typeInfo().guidance} ${brandContext(kit, this.type())}`,
         ...(style ? { style } : {}),
         ...(custom ? { customStyle: this.refsSummary() || "el de sus imágenes de referencia" } : {}),
@@ -283,7 +303,9 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
         ...(custom && this.refsSummary() ? { instruction: `Estilo propio de la persona (de sus referencias): ${this.refsSummary()}. Cópialo con contenido nuevo y mantén las reglas de calidad.` } : {}),
         ...(comp?.imageStyle ? { instruction: `Mantén fielmente la composición visual, ritmo y estética de la pieza guardada «${comp.name}»: ${comp.imageStyle}` } : {}),
       }, this.controller.signal, next => { phase = next; step = 0; this.stage.set(STAGES[next][0]!); });
-      await this.router.navigate(["/brands", this.brandId, "outputs", output.id]);
+      // Antes de gastar en imágenes, la persona revisa el contenido y el ángulo.
+      this.change.set("");
+      this.plan.set(plan);
     } catch (e) {
       if (!(e instanceof DOMException && e.name === "AbortError")) this.error.set(e instanceof Error ? e.message : "No se pudo crear la pieza.");
     } finally {
@@ -294,4 +316,71 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
   }
 
   cancel() { this.controller?.abort(); }
+
+  /* ---------- Revisión del plan ---------- */
+
+  intentLabel(intent: string, index: number, total: number) {
+    if (index === 0) return "Portada";
+    if (index === total - 1 && total > 2) return "Cierre";
+    return ({ comparison: "Comparativa", steps: "Pasos", stat: "Dato", summary: "Resumen", breakdown: "Desarrollo", explain: "Desarrollo", myth: "Mito" } as Record<string, string>)[intent] ?? "Desarrollo";
+  }
+
+  /** Textos de cada lámina: en Arte IA van entre comillas dentro del prompt; por capas, en sus capas. */
+  planTexts(slide: DirectedSlide): string[] {
+    if (slide.background.type === "full-ai") return [...slide.background.prompt.matchAll(QUOTED)].map(m => m[1] ?? m[2] ?? m[3] ?? "");
+    return slide.layers.flatMap(l => "text" in l && l.text ? [l.text] : []);
+  }
+
+  editText(slideIndex: number, textIndex: number, value: string) {
+    this.updatePiece(piece => {
+      const slide = structuredClone(piece.slides[slideIndex]!);
+      if (slide.background.type === "full-ai") {
+        let n = -1;
+        slide.background.prompt = slide.background.prompt.replace(QUOTED, (all, a, b, c) => ++n !== textIndex ? all : all.replace(a ?? b ?? c, value.replace(/["“”«»]/g, "'")));
+      } else {
+        const layers = slide.layers.filter(l => "text" in l && l.text);
+        const layer = layers[textIndex];
+        if (layer && "text" in layer) layer.text = value;
+      }
+      piece.slides[slideIndex] = slide;
+      if (slideIndex === 0 && textIndex === 0) piece.title = value.slice(0, 120) || piece.title;
+    });
+  }
+
+  removeSlide(index: number) {
+    this.updatePiece(piece => { if (piece.slides.length > 1) piece.slides.splice(index, 1); });
+  }
+
+  private updatePiece(fn: (piece: DirectedPiece) => void) {
+    const plan = this.plan(); if (!plan) return;
+    const piece = { ...plan.piece, slides: [...plan.piece.slides] };
+    fn(piece);
+    this.plan.set({ ...plan, piece });
+  }
+
+  async askChange() {
+    const plan = this.plan(), change = this.change().trim();
+    if (!plan || !change || this.planBusy()) return;
+    this.planBusy.set("Rehaciendo la propuesta…");
+    this.error.set("");
+    this.controller = new AbortController();
+    try { this.plan.set(await this.studio.replan(plan, change, this.controller.signal)); this.change.set(""); }
+    catch (e) { if (!(e instanceof DOMException && e.name === "AbortError")) this.error.set(e instanceof Error ? e.message : "No se pudo rehacer."); }
+    finally { this.planBusy.set(""); this.controller = undefined; }
+  }
+
+  async approvePlan() {
+    const plan = this.plan();
+    if (!plan || this.planBusy()) return;
+    this.planBusy.set(plan.request.approach === "full-ai" ? "Preparando las láminas…" : "Armando las capas…");
+    try {
+      const output = await this.studio.buildFromPlan(this.brandId, plan);
+      this.plan.set(null);
+      this.refreshUsage();
+      await this.router.navigate(["/brands", this.brandId, "outputs", output.id]);
+    } catch (e) { this.error.set(e instanceof Error ? e.message : "No se pudo crear la pieza."); }
+    finally { this.planBusy.set(""); }
+  }
+
+  closePlan() { if (!this.planBusy()) this.plan.set(null); else this.controller?.abort(); }
 }

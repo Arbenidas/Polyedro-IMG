@@ -97,6 +97,22 @@
 
               <div class="menu-sep" role="separator"></div>
 
+              <button type="button" class="menu-item" role="menuitem" (click)="closeMenu();openPanel('design')">
+                <poly-icon name="palette" [size]="15" />
+                <span class="menu-item-body">
+                  <strong>Cambiar estilo</strong>
+                  <small>Ambiente, textura y acabado de la pieza</small>
+                </span>
+              </button>
+
+              <button type="button" class="menu-item" role="menuitem" (click)="closeMenu();openPanel('slide')">
+                <poly-icon name="refresh" [size]="15" />
+                <span class="menu-item-body">
+                  <strong>Renovar lámina</strong>
+                  <small>Otra composición para la lámina actual</small>
+                </span>
+              </button>
+
               <button type="button" class="menu-item" role="menuitem" (click)="closeMenu();saveComposition.emit()">
                 <poly-icon name="bookmark" [size]="15" />
                 <span class="menu-item-body">
@@ -175,10 +191,6 @@
         }
       </div>
 
-      <button type="button" class="ghost-icon download-quick" [disabled]="exporting" (click)="export.emit()" [attr.aria-label]="exporting ? 'Exportando imágenes' : 'Descargar imágenes'" [title]="exporting ? 'Exportando…' : 'Descargar imágenes'">
-        <poly-icon name="download" [size]="16" />
-      </button>
-
       <button type="button" class="primary-cta" (click)="publish.emit()">
         <span>Publicar</span>
         <poly-icon name="arrow-right" [size]="14" />
@@ -217,13 +229,6 @@
           <span class="rail-icon" aria-hidden="true"><poly-icon [name]="tool.icon" [size]="19" /></span>
           <span>{{tool.label}}</span>
         </button>
-        @if(tool.id === 'image'){
-          <label class="rail-tool upload-tool" title="Subir imagen PNG, JPG o WebP">
-            <span class="rail-icon" aria-hidden="true"><poly-icon name="upload" [size]="19" /></span>
-            <span>Subir</span>
-            <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Subir imagen" (change)="upload($event)">
-          </label>
-        }
       }
     </nav>
 
@@ -349,11 +354,17 @@
         }@else if(panel() === 'image'){
           <section class="drawer-section" aria-label="Generar imagen IA y galería pública">
             <header class="drawer-head">
-              <div><span class="eyebrow">ASSETS E IA</span><h2>Imágenes y galería</h2></div>
+              <div><span class="eyebrow">IMÁGENES</span><h2>Sube, crea o reutiliza</h2></div>
               <button type="button" class="ghost-icon" (click)="collapsePanel()" aria-label="Ocultar panel" title="Ocultar panel">
                 <poly-icon name="panel-close" [size]="15" />
               </button>
             </header>
+
+            <label class="upload-inline" title="Subir imagen PNG, JPG o WebP">
+              <poly-icon name="upload" [size]="16" />
+              <span><b>Subir una imagen</b><small>PNG, JPG o WebP desde tu equipo</small></span>
+              <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Subir imagen" (change)="upload($event)">
+            </label>
 
             <div class="segmented-bar image-tabs" role="tablist" aria-label="Modo de assets">
               <button type="button" role="tab" [attr.aria-selected]="imageTab() === 'create'" [attr.aria-pressed]="imageTab() === 'create'" (click)="setImageTab('create')">Crear IA</button>
@@ -1034,28 +1045,28 @@
           <poly-icon name="plus" [size]="18" />
           <small>Lámina</small>
         </button>
-
-        @if(recipePickerOpen()){
-          <div class="recipe-picker-popover" role="dialog" aria-label="Elegir receta para nueva lámina">
-            <div class="recipe-picker-head">
-              <strong>Nueva lámina con receta</strong>
-              <button type="button" class="text-link-sm" (click)="openShowroom('all')">Ver showroom →</button>
-            </div>
-            <div class="recipe-picker-grid">
-              @for(rec of recipes; track rec.id){
-                <button type="button" class="recipe-pick-btn" (click)="addSlideWithRecipe(rec.id)">
-                  <strong>{{rec.label}}</strong>
-                  <small>{{rec.detail}}</small>
-                </button>
-              }
-            </div>
-            <button type="button" class="recipe-blank-btn" (click)="addBlankSlide()">
-              Crear lámina vacía
-            </button>
-          </div>
-        }
       </div>
     </div>
+
+    @if(recipePickerOpen()){
+      <div class="recipe-picker-popover" role="dialog" aria-label="Elegir receta para nueva lámina">
+        <div class="recipe-picker-head">
+          <strong>Nueva lámina con receta</strong>
+          <button type="button" class="text-link-sm" (click)="openShowroom('all')">Ver showroom →</button>
+        </div>
+        <div class="recipe-picker-grid">
+          @for(rec of recipes; track rec.id){
+            <button type="button" class="recipe-pick-btn" (click)="addSlideWithRecipe(rec.id)">
+              <strong>{{rec.label}}</strong>
+              <small>{{rec.detail}}</small>
+            </button>
+          }
+        </div>
+        <button type="button" class="recipe-blank-btn" (click)="addBlankSlide()">
+          Crear lámina vacía
+        </button>
+      </div>
+    }
 
     <div class="film-controls">
       <div class="film-actions" role="group" aria-label="Acciones de lámina activa">
@@ -1067,12 +1078,6 @@
         </button>
       </div>
 
-      <span class="bar-divider" aria-hidden="true"></span>
-
-      <button type="button" class="view-pill" [attr.aria-pressed]="viewAll()" (click)="toggleView()" title="Alternar vista de cuadrícula de todas las láminas">
-        <poly-icon name="layout" [size]="14" />
-        <span>{{viewAll() ? 'Una lámina' : 'Cuadrícula'}}</span>
-      </button>
 
       <div class="zoom-pill" role="group" aria-label="Zoom del lienzo">
         <button type="button" class="ghost-icon" aria-label="Alejar" (click)="zoomTo(zoom() - 0.06)"><poly-icon name="minus" [size]="14" /></button>

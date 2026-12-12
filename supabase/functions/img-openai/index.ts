@@ -403,7 +403,7 @@ Deno.serve(async request => {
     // Sin login: la web pide aquí la sesión del usuario compartido de Polyedro IMG.
     if (body.operation === "session") return new Response(JSON.stringify(await sharedSession(admin)), { headers });
     const user = await requireUser(request);
-    if (body.operation === "usage") return new Response(JSON.stringify(await today(admin)), { headers });
+    if (body.operation === "usage") return new Response(JSON.stringify(await today(admin, request)), { headers });
     if (!OPENAI_API_KEY) throw new HttpError(503, "not_configured", "Falta OPENAI_API_KEY en los secretos de la función.");
     const started = Date.now();
     if (body.operation === "research" || body.operation === "direct") {

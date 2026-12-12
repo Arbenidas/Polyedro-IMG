@@ -2143,6 +2143,7 @@ button.save-pill.dirty {
 
 /* ── Bottom Filmstrip Dock ────────────────────────────────────────────── */
 .filmstrip {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2496,10 +2497,12 @@ button.save-pill.dirty {
   flex: none;
 }
 
+/* Fuera de .film-items (que tiene scroll y lo recortaba): cuelga de la barra. */
 .recipe-picker-popover {
   position: absolute;
-  left: 0;
+  left: 14px;
   bottom: calc(100% + 10px);
+  animation: recipe-pop-in 180ms var(--ease-out, ease-out) both;
   z-index: 140;
   width: min(360px, 88vw);
   padding: 12px;
@@ -2917,3 +2920,13 @@ button.save-pill.dirty {
   font-size: 11px;
   line-height: 1.4;
 }
+
+@keyframes recipe-pop-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+
+/* Subir imagen dentro del panel de imágenes (antes era un botón suelto de la barra). */
+.upload-inline { position: relative; display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; border: 1px dashed var(--studio-border-strong); background: var(--studio-surface); color: var(--ink); cursor: pointer; transition: border-color var(--dur, .16s) ease, background var(--dur, .16s) ease; }
+.upload-inline:hover { border-color: var(--accent-warm); background: var(--studio-muted-bg); }
+.upload-inline span { display: grid; gap: 1px; }
+.upload-inline b { font-size: 13px; font-weight: 600; }
+.upload-inline small { font-size: 11.5px; color: var(--muted); }
+.upload-inline input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }

@@ -1,0 +1,9 @@
+{"skin":"swiss","tema":"Finanzas personales: la regla 50/30/20","kicker":"FINANZAS PERSONALES",
+"paleta":{"background":"#F4F2EC","ink":"#141414","muted":"#5C5A55","accent":"#1F5BD8","accent2":"#F2C230","panel":"#E7E4DB"},
+"portada":{"titulo":"Ordena tu sueldo con la regla 50/30/20","palabra_clave":"50/30/20","subtitulo":"Un reparto simple para saber cuánto gastar, cuánto disfrutar y cuánto ahorrar."},
+"pasos":{"titulo":"Cómo aplicarla este mes","items":[{"t":"Parte de tu ingreso neto","d":"Usa lo que entra de verdad a tu cuenta, después de impuestos."},{"t":"Separa necesidades y gustos","d":"Vivienda, comida y transporte son necesidades; salir a cenar es un gusto."},{"t":"Automatiza el ahorro","d":"Programa una transferencia el día que cobras, antes de gastar."}]},
+"comparativa":{"titulo":"¿Necesidad o deseo?","a":"Necesidad","b":"Deseo","a_items":["Alquiler o hipoteca","Compra del súper","Transporte al trabajo"],"b_items":["Suscripciones de streaming","Cenas fuera","Ropa que no hace falta"]},
+"dato":{"valor":"20 %","etiqueta":"Para ahorro y deudas","titulo":"Págate primero a ti","cuerpo":"Una de cada cinco partes de tu sueldo va a tu colchón, a inversiones o a pagar deudas antes que a nada más.","fuente":"Elizabeth Warren · All Your Worth (2005)"},
+"mito":{"mito":"Ahorrar es lo que sobra a fin de mes.","realidad":"Si esperas a que sobre, casi nunca sobra. El ahorro se aparta primero, como un gasto fijo más."},
+"cierre":{"titulo":"Haz la cuenta con tu sueldo hoy.","cuerpo":"Multiplica tu ingreso neto por 0,5, 0,3 y 0,2 y apunta las tres cifras.","boton":"Guarda la fórmula"},
+"imagen":{"estilo":"Clean studio product photography, soft daylight, crisp shadows, matte paper and metal textures.","objeto":"A small vintage brass coin bank shaped like a simple box with a coin slot, three-quarter view, isolated on a transparent background."}}

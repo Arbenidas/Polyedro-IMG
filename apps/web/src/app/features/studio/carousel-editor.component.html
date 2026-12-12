@@ -7,6 +7,17 @@
     </section>
   }
   @if(output();as o){
+    @if(failedArt(); as f){
+      <div class="art-failed" role="alert">
+        <span class="art-failed-dot" aria-hidden="true"></span>
+        @if(f.cap){
+          <p><b>Servicio en mantenimiento.</b> {{f.count === 1 ? 'Falta 1 imagen' : 'Faltan ' + f.count + ' imágenes'}} de esta pieza; vuelve en unas horas y pulsa Reintentar.</p>
+        } @else {
+          <p><b>{{f.count === 1 ? 'Falta 1 imagen' : 'Faltan ' + f.count + ' imágenes'}}:</b> {{f.reason}}</p>
+        }
+        <button type="button" (click)="retryFailedArt()" [disabled]="coverArtBusy()">{{coverArtBusy() ? 'Generando…' : 'Reintentar'}}</button>
+      </div>
+    }
     @if(canvasWorkbench()){
       <poly-social-workbench
         [localMode]="workspace.local"

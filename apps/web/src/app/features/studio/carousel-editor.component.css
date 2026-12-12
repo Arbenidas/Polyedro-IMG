@@ -15,3 +15,8 @@ dialog.publish-dialog::backdrop{background:rgb(15 18 14 / .42);backdrop-filter:b
 .publish-dialog-section input,.publish-dialog-section textarea{width:100%;box-sizing:border-box;padding:.7rem .8rem;border:1px solid var(--line);border-radius:6px;background:var(--paper);font:inherit;color:inherit}
 .publish-dialog-foot{display:flex;align-items:center;justify-content:flex-end;gap:.65rem;flex-wrap:wrap;padding:1rem 1.4rem;border-top:1px solid var(--line);background:var(--paper-raised,#fffdf8)}
 @media(max-width:720px){dialog.publish-dialog{width:100vw;border-radius:0;border-left:0}}
+.art-failed{display:flex;align-items:center;gap:.8rem;padding:.65rem 1.1rem;background:color-mix(in oklch,var(--danger,#e5484d) 16%,var(--surface,#1c1b19));border-bottom:1px solid color-mix(in oklch,var(--danger,#e5484d) 45%,transparent);color:var(--ink);font-size:.86rem;animation:art-failed-in .3s var(--ease-out,ease-out) both}
+.art-failed p{margin:0;flex:1}
+.art-failed-dot{width:8px;height:8px;border-radius:50%;background:var(--danger,#e5484d);flex:none}
+.art-failed button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:.4rem .9rem;font:inherit;font-weight:600;cursor:pointer}
+@keyframes art-failed-in{from{opacity:0;transform:translateY(-6px)}}

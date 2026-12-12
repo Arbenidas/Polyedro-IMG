@@ -1,0 +1,9 @@
+{"skin":"soft","tema":"Skincare básico: rutina de 3 pasos","kicker":"CUIDADO DE LA PIEL",
+"paleta":{"background":"#F5F3F0","ink":"#1D1B1A","muted":"#6A625C","accent":"#C2577A","accent2":"#E9B8C6","panel":"#FFFFFF"},
+"portada":{"titulo":"Tu rutina de piel en solo 3 pasos","palabra_clave":"3 pasos","subtitulo":"Lo básico que funciona, sin llenar el baño de productos."},
+"pasos":{"titulo":"El orden de cada mañana","items":[{"t":"Limpia","d":"Un limpiador suave y agua tibia, sin frotar."},{"t":"Hidrata","d":"Una crema adecuada a tu tipo de piel."},{"t":"Protege","d":"Protector solar de amplio espectro, también si está nublado."}]},
+"comparativa":{"titulo":"¿Mañana o noche?","a":"Mañana","b":"Noche","a_items":["Limpieza suave","Hidratante ligera","Protector solar"],"b_items":["Quita maquillaje y protector","Hidratante más rica","Sin protector solar"]},
+"dato":{"valor":"SPF 30","etiqueta":"Protección mínima","titulo":"El paso que no te puedes saltar","cuerpo":"Usa protector de amplio espectro y resistente al agua cada día, y renuévalo cada dos horas al aire libre.","fuente":"American Academy of Dermatology"},
+"mito":{"mito":"Si el día está nublado, no necesito protector solar.","realidad":"Gran parte de la radiación UV atraviesa las nubes. El protector va todos los días."},
+"cierre":{"titulo":"Constancia antes que cantidad.","cuerpo":"Tres pasos cada día valen más que diez productos de vez en cuando.","boton":"Guarda la rutina"},
+"imagen":{"estilo":"Soft beauty product photography, diffused light, gentle shadows, clean pastel tones.","objeto":"A minimal white frosted glass pump bottle of facial moisturizer with a soft pink cap, three-quarter view, isolated on a transparent background."}}

@@ -10,7 +10,11 @@
           <span>{{kitEmpty() ? 'Define tu marca' : (kit().name || 'Mi marca')}}</span>
         </a>
         @if(ideasLeft() !== null){
-          <span class="quota" aria-label="Cuota diaria del estudio"><strong>{{ideasLeft()}}</strong> ideas hoy</span>
+          @if(maintenance()){
+            <span class="quota low" role="status"><span class="maint-dot" aria-hidden="true"></span>En mantenimiento</span>
+          } @else {
+            <span class="quota" [class.low]="(imagesLeft() ?? 99) < imagesNeeded()" aria-label="Imágenes que te quedan hoy"><strong>{{imagesLeft()}}</strong> imágenes hoy</span>
+          }
         }
       </div>
     </header>
@@ -165,12 +169,12 @@
     <div class="go">
       <div class="go-settings">
         <div class="seg" role="radiogroup" aria-label="Formato">
-          <button type="button" role="radio" [attr.aria-checked]="format==='carousel'" [class.on]="format==='carousel'" (click)="format='carousel'" [disabled]="busy()">Carrusel</button>
-          <button type="button" role="radio" [attr.aria-checked]="format==='single'" [class.on]="format==='single'" (click)="format='single'" [disabled]="busy()">Imagen</button>
+          <button type="button" role="radio" [attr.aria-checked]="format()==='carousel'" [class.on]="format()==='carousel'" (click)="format.set('carousel')" [disabled]="busy()">Carrusel</button>
+          <button type="button" role="radio" [attr.aria-checked]="format()==='single'" [class.on]="format()==='single'" (click)="format.set('single')" [disabled]="busy()">Imagen</button>
         </div>
         <div class="seg" role="radiogroup" aria-label="Acabado">
-          <button type="button" role="radio" [attr.aria-checked]="approach==='full-ai'" [class.on]="approach==='full-ai'" (click)="approach='full-ai'" [disabled]="busy()" title="Cada lámina se pinta con IA: mejor acabado">Arte IA</button>
-          <button type="button" role="radio" [attr.aria-checked]="approach==='editorial'" [class.on]="approach==='editorial'" (click)="approach='editorial'" [disabled]="busy()" title="Texto y fotos en capas: todo editable">Por capas</button>
+          <button type="button" role="radio" [attr.aria-checked]="approach()==='full-ai'" [class.on]="approach()==='full-ai'" (click)="approach.set('full-ai')" [disabled]="busy()" title="Cada lámina se pinta con IA: mejor acabado">Arte IA</button>
+          <button type="button" role="radio" [attr.aria-checked]="approach()==='editorial'" [class.on]="approach()==='editorial'" (click)="approach.set('editorial')" [disabled]="busy()" title="Texto y fotos en capas: todo editable">Por capas</button>
         </div>
         @if(styleLabel()){<span class="go-style">Estilo: <b>{{styleLabel()}}</b></span>}
       </div>
@@ -178,18 +182,92 @@
         <p role="status" class="creating"><span class="spinner" aria-hidden="true"></span>@for(t of [stage()]; track t){<span class="stage-text">{{t}}</span>}</p>
         <button type="button" class="ghost-cancel" (click)="cancel()">Cancelar</button>
       } @else {
-        <button class="primary-studio generate" type="submit" [disabled]="!canGenerate()">
+        <button class="primary-studio generate" type="submit" [disabled]="!canGenerate() || maintenance()" [title]="maintenance() ? 'Servicio en mantenimiento' : ''">
           <poly-icon name="sparkles" [size]="15" />
-          <span>Crear {{format==='carousel' ? 'carrusel' : 'imagen'}}</span>
+          <span>Crear {{format()==='carousel' ? 'carrusel' : 'imagen'}}</span>
         </button>
       }
     </div>
 
     @if(busy()){<span class="busy-bar" aria-hidden="true"></span>}
-    @if(error()){<p class="error" role="alert">{{error()}}</p>}
+    @if(maintenance()){<p class="maint-note" role="status"><span class="maint-dot" aria-hidden="true"></span>El servicio de imágenes está en mantenimiento. Puedes preparar tu idea; podrás crearla en unas horas.</p>}
+    @else if(error()){<p class="error" role="alert">{{error()}}</p>}
   </form>
 
 </main>
+
+  <!-- Revisión del contenido antes de generar las imágenes -->
+  @if(plan(); as p){
+    <div class="plan-backdrop" animate.leave="closing">
+      <section class="plan" role="dialog" aria-modal="true" aria-labelledby="plan-title">
+        <header class="plan-head">
+          <div>
+            <span class="plan-kicker">Paso final · aún no se han generado imágenes</span>
+            <h2 id="plan-title">Revisa tu publicación</h2>
+            <p>Esto es lo que dirá cada lámina. Corrige cualquier texto, quita láminas o pide un cambio; cuando te guste, creamos las imágenes.</p>
+          </div>
+          <button type="button" class="icon-close" (click)="closePlan()" aria-label="Cerrar"><poly-icon name="x" [size]="16" /></button>
+        </header>
+
+        <div class="plan-body">
+          <aside class="plan-side">
+            <div class="plan-facts">
+              <span>{{p.request.format === 'carousel' ? 'Carrusel' : 'Imagen'}} · {{p.piece.slides.length}} {{p.piece.slides.length === 1 ? 'lámina' : 'láminas'}}</span>
+              <span>{{p.request.approach === 'full-ai' ? 'Arte IA' : 'Por capas'}}</span>
+              @if(styleLabel()){<span>{{styleLabel()}}</span>}
+            </div>
+            <h3>Ángulo elegido</h3>
+            <p class="plan-angle">{{p.piece.concept || p.piece.hook}}</p>
+            @if(p.piece.hook){<h3>Gancho</h3><p>{{p.piece.hook}}</p>}
+            <details>
+              <summary>Texto para la publicación</summary>
+              <p class="plan-caption">{{p.piece.caption}}</p>
+              @if(p.piece.cta){<p><b>Llamada a la acción:</b> {{p.piece.cta}}</p>}
+            </details>
+            @if(p.research.sources.length){
+              <details>
+                <summary>Fuentes ({{p.research.sources.length}})</summary>
+                <ul class="plan-sources">@for(src of p.research.sources; track src.url){<li><a [href]="src.url" target="_blank" rel="noopener">{{src.title || src.url}}</a></li>}</ul>
+              </details>
+            }
+          </aside>
+
+          <ol class="plan-slides">
+            @for(slide of p.piece.slides; track $index; let i = $index){
+              <li class="plan-slide" [style.animation-delay.ms]="i * 50">
+                <div class="plan-slide-head">
+                  <span class="plan-num">{{i + 1 < 10 ? '0' : ''}}{{i + 1}}</span>
+                  <b>{{slide.heading}}</b>
+                  <small>{{intentLabel(slide.intent, i, p.piece.slides.length)}}</small>
+                  @if(p.piece.slides.length > 1){<button type="button" class="plan-remove" (click)="removeSlide(i)" [disabled]="!!planBusy()" aria-label="Quitar esta lámina" data-tip="Quitar lámina"><poly-icon name="trash" [size]="14" /></button>}
+                </div>
+                @for(text of planTexts(slide); track $index; let t = $index){
+                  <textarea class="plan-text" [class.lead]="t === 0" rows="1" [value]="text" (change)="editText(i, t, $any($event.target).value)" [disabled]="!!planBusy()" aria-label="Texto de la lámina"></textarea>
+                } @empty { <p class="plan-empty">{{slide.intent}}</p> }
+              </li>
+            }
+          </ol>
+        </div>
+
+        <footer class="plan-foot">
+          <div class="plan-change">
+            <input type="text" [value]="change()" (input)="change.set($any($event.target).value)" (keydown.enter)="askChange()" placeholder="¿Algo que cambiar? Ej.: más corto, para principiantes, otro gancho…" [disabled]="!!planBusy()" aria-label="Pide un cambio" />
+            <button type="button" class="ghost-cancel" (click)="askChange()" [disabled]="!change().trim() || !!planBusy()">Rehacer</button>
+          </div>
+          @if(planBusy()){
+            <p role="status" class="creating"><span class="spinner" aria-hidden="true"></span>{{planBusy()}}</p>
+          } @else {
+            <button type="button" class="ghost-cancel" (click)="closePlan()">Volver</button>
+            <button type="button" class="primary-studio generate" (click)="approvePlan()">
+              <poly-icon name="sparkles" [size]="15" />
+              <span>{{p.request.approach === 'full-ai' ? 'Generar ' + p.piece.slides.length + (p.piece.slides.length === 1 ? ' lámina' : ' láminas') : 'Crear y editar'}}</span>
+            </button>
+          }
+        </footer>
+        @if(error()){<p class="error plan-error" role="alert">{{error()}}</p>}
+      </section>
+    </div>
+  }
 
   <!-- Galería de estilos en grande -->
   @if(galleryOpen()){

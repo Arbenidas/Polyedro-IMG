@@ -1,0 +1,654 @@
+{
+  "gemini-3.1-flash-image": {
+    "cafe-de-especialidad-en-casa-como-prepar": {
+      "tema": "Café de especialidad en casa: cómo preparar un buen filtrado",
+      "skin": "editorial",
+      "slides": {
+        "cover": {
+          "label": "Portada",
+          "ms": 8916,
+          "usage": {
+            "promptTokenCount": 799,
+            "candidatesTokenCount": 1627,
+            "totalTokenCount": 2426,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 799
+              }
+            ],
+            "candidatesTokensDetails": [
+              {
+                "modality": "IMAGE",
+                "tokenCount": 1120
+              }
+            ],
+            "serviceTier": "standard"
+          }
+        },
+        "steps": {
+          "label": "3 pasos",
+          "ms": 7852,
+          "usage": {
+            "promptTokenCount": 1110,
+            "candidatesTokenCount": 1689,
+            "totalTokenCount": 2799,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 852
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 258
+              }
+            ],
+            "candidatesTokensDetails": [
+              {
+                "modality": "IMAGE",
+                "tokenCount": 1120
+              }
+            ],
+            "serviceTier": "standard"
+          }
+        },
+        "compare": {
+          "label": "A vs B",
+          "ms": 8096,
+          "usage": {
+            "promptTokenCount": 1128,
+            "candidatesTokenCount": 1766,
+            "totalTokenCount": 2894,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 870
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 258
+              }
+            ],
+            "candidatesTokensDetails": [
+              {
+                "modality": "IMAGE",
+                "tokenCount": 1120
+              }
+            ],
+            "serviceTier": "standard"
+          }
+        },
+        "myth": {
+          "label": "Mito vs realidad",
+          "ms": 9193,
+          "usage": {
+            "promptTokenCount": 1084,
+            "candidatesTokenCount": 1650,
+            "totalTokenCount": 2734,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 826
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 258
+              }
+            ],
+            "candidatesTokensDetails": [
+              {
+                "modality": "IMAGE",
+                "tokenCount": 1120
+              }
+            ],
+            "serviceTier": "standard"
+          }
+        },
+        "stat": {
+          "label": "Cifra",
+          "ms": 10303,
+          "usage": {
+            "promptTokenCount": 1069,
+            "candidatesTokenCount": 1660,
+            "totalTokenCount": 2729,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 811
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 258
+              }
+            ],
+            "candidatesTokensDetails": [
+              {
+                "modality": "IMAGE",
+                "tokenCount": 1120
+              }
+            ],
+            "serviceTier": "standard"
+          }
+        },
+        "cta": {
+          "label": "Cierre",
+          "ms": 10772,
+          "usage": {
+            "promptTokenCount": 1075,
+            "candidatesTokenCount": 1686,
+            "totalTokenCount": 2761,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 817
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 258
+              }
+            ],
+            "candidatesTokensDetails": [
+              {
+                "modality": "IMAGE",
+                "tokenCount": 1120
+              }
+            ],
+            "serviceTier": "standard"
+          }
+        }
+      },
+      "model": "gemini-3.1-flash-image"
+    },
+    "plantas-de-interior-que-sobreviven-con-p": {
+      "tema": "Plantas de interior que sobreviven con poca luz",
+      "skin": "collage",
+      "slides": {
+        "cover": {
+          "label": "Portada",
+          "ms": 8927,
+          "usage": {
+            "promptTokenCount": 821,
+            "candidatesTokenCount": 1591,
+            "totalTokenCount": 2412,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 821
+              }
+            ],
+            "candidatesTokensDetails": [
+              {
+                "modality": "IMAGE",
+                "tokenCount": 1120
+              }
+            ],
+            "serviceTier": "standard"
+          }
+        },
+        "cta": {
+          "label": "Cierre",
+          "ms": 6271,
+          "usage": {
+            "promptTokenCount": 1100,
+            "candidatesTokenCount": 1613,
+            "totalTokenCount": 2713,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 842
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 258
+              }
+            ],
+            "candidatesTokensDetails": [
+              {
+                "modality": "IMAGE",
+                "tokenCount": 1120
+              }
+            ],
+            "serviceTier": "standard"
+          }
+        },
+        "myth": {
+          "label": "Mito vs realidad",
+          "ms": 7801,
+          "usage": {
+            "promptTokenCount": 1096,
+            "candidatesTokenCount": 1576,
+            "totalTokenCount": 2672,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 838
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 258
+              }
+            ],
+            "candidatesTokensDetails": [
+              {
+                "modality": "IMAGE",
+                "tokenCount": 1120
+              }
+            ],
+            "serviceTier": "standard"
+          }
+        },
+        "stat": {
+          "label": "Cifra",
+          "ms": 9948,
+          "usage": {
+            "promptTokenCount": 1090,
+            "candidatesTokenCount": 1789,
+            "totalTokenCount": 2879,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 832
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 258
+              }
+            ],
+            "candidatesTokensDetails": [
+              {
+                "modality": "IMAGE",
+                "tokenCount": 1120
+              }
+            ],
+            "serviceTier": "standard"
+          }
+        },
+        "compare": {
+          "label": "A vs B",
+          "ms": 10417,
+          "usage": {
+            "promptTokenCount": 1140,
+            "candidatesTokenCount": 1659,
+            "totalTokenCount": 2799,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 882
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 258
+              }
+            ],
+            "candidatesTokensDetails": [
+              {
+                "modality": "IMAGE",
+                "tokenCount": 1120
+              }
+            ],
+            "serviceTier": "standard"
+          }
+        },
+        "steps": {
+          "label": "3 pasos",
+          "ms": 11342,
+          "usage": {
+            "promptTokenCount": 1130,
+            "candidatesTokenCount": 1750,
+            "totalTokenCount": 2880,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 872
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 258
+              }
+            ],
+            "candidatesTokensDetails": [
+              {
+                "modality": "IMAGE",
+                "tokenCount": 1120
+              }
+            ],
+            "serviceTier": "standard"
+          }
+        }
+      },
+      "model": "gemini-3.1-flash-image"
+    }
+  },
+  "gemini-3-pro-image": {
+    "cafe-de-especialidad-en-casa-como-prepar": {
+      "tema": "Café de especialidad en casa: cómo preparar un buen filtrado",
+      "skin": "editorial",
+      "slides": {
+        "cover": {
+          "label": "Portada",
+          "ms": 19247,
+          "usage": {
+            "promptTokenCount": 799,
+            "candidatesTokenCount": 1544,
+            "totalTokenCount": 3123,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 799
+              }
+            ],
+            "candidatesTokensDetails": [
+              {
+                "modality": "IMAGE",
+                "tokenCount": 1120
+              }
+            ],
+            "thoughtsTokenCount": 780,
+            "serviceTier": "standard"
+          }
+        },
+        "cta": {
+          "label": "Cierre",
+          "ms": 12661,
+          "usage": {
+            "promptTokenCount": 1075,
+            "candidatesTokenCount": 1499,
+            "totalTokenCount": 2981,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 817
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 258
+              }
+            ],
+            "candidatesTokensDetails": [
+              {
+                "modality": "IMAGE",
+                "tokenCount": 1120
+              }
+            ],
+            "thoughtsTokenCount": 407,
+            "serviceTier": "standard"
+          }
+        },
+        "steps": {
+          "label": "3 pasos",
+          "ms": 13047,
+          "usage": {
+            "promptTokenCount": 1110,
+            "candidatesTokenCount": 1636,
+            "totalTokenCount": 3091,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 852
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 258
+              }
+            ],
+            "candidatesTokensDetails": [
+              {
+                "modality": "IMAGE",
+                "tokenCount": 1120
+              }
+            ],
+            "thoughtsTokenCount": 345,
+            "serviceTier": "standard"
+          }
+        },
+        "myth": {
+          "label": "Mito vs realidad",
+          "ms": 14949,
+          "usage": {
+            "promptTokenCount": 1084,
+            "candidatesTokenCount": 1593,
+            "totalTokenCount": 3066,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 826
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 258
+              }
+            ],
+            "candidatesTokensDetails": [
+              {
+                "modality": "IMAGE",
+                "tokenCount": 1120
+              }
+            ],
+            "thoughtsTokenCount": 389,
+            "serviceTier": "standard"
+          }
+        },
+        "compare": {
+          "label": "A vs B",
+          "ms": 15311,
+          "usage": {
+            "promptTokenCount": 1128,
+            "candidatesTokenCount": 1599,
+            "totalTokenCount": 3406,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 870
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 258
+              }
+            ],
+            "candidatesTokensDetails": [
+              {
+                "modality": "IMAGE",
+                "tokenCount": 1120
+              }
+            ],
+            "thoughtsTokenCount": 679,
+            "serviceTier": "standard"
+          }
+        },
+        "stat": {
+          "label": "Cifra",
+          "ms": 15832,
+          "usage": {
+            "promptTokenCount": 1069,
+            "candidatesTokenCount": 1573,
+            "totalTokenCount": 3481,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 811
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 258
+              }
+            ],
+            "candidatesTokensDetails": [
+              {
+                "modality": "IMAGE",
+                "tokenCount": 1120
+              }
+            ],
+            "thoughtsTokenCount": 839,
+            "serviceTier": "standard"
+          }
+        }
+      },
+      "model": "gemini-3-pro-image"
+    },
+    "plantas-de-interior-que-sobreviven-con-p": {
+      "tema": "Plantas de interior que sobreviven con poca luz",
+      "skin": "collage",
+      "slides": {
+        "cover": {
+          "label": "Portada",
+          "ms": 15594,
+          "usage": {
+            "promptTokenCount": 821,
+            "candidatesTokenCount": 1570,
+            "totalTokenCount": 3158,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 821
+              }
+            ],
+            "candidatesTokensDetails": [
+              {
+                "modality": "IMAGE",
+                "tokenCount": 1120
+              }
+            ],
+            "thoughtsTokenCount": 767,
+            "serviceTier": "standard"
+          }
+        },
+        "myth": {
+          "label": "Mito vs realidad",
+          "ms": 14221,
+          "usage": {
+            "promptTokenCount": 1096,
+            "candidatesTokenCount": 1591,
+            "totalTokenCount": 3004,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 838
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 258
+              }
+            ],
+            "candidatesTokensDetails": [
+              {
+                "modality": "IMAGE",
+                "tokenCount": 1120
+              }
+            ],
+            "thoughtsTokenCount": 317,
+            "serviceTier": "standard"
+          }
+        },
+        "stat": {
+          "label": "Cifra",
+          "ms": 14571,
+          "usage": {
+            "promptTokenCount": 1090,
+            "candidatesTokenCount": 1576,
+            "totalTokenCount": 3114,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 832
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 258
+              }
+            ],
+            "candidatesTokensDetails": [
+              {
+                "modality": "IMAGE",
+                "tokenCount": 1120
+              }
+            ],
+            "thoughtsTokenCount": 448,
+            "serviceTier": "standard"
+          }
+        },
+        "compare": {
+          "label": "A vs B",
+          "ms": 14712,
+          "usage": {
+            "promptTokenCount": 1140,
+            "candidatesTokenCount": 1685,
+            "totalTokenCount": 3195,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 882
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 258
+              }
+            ],
+            "candidatesTokensDetails": [
+              {
+                "modality": "IMAGE",
+                "tokenCount": 1120
+              }
+            ],
+            "thoughtsTokenCount": 370,
+            "serviceTier": "standard"
+          }
+        },
+        "cta": {
+          "label": "Cierre",
+          "ms": 15155,
+          "usage": {
+            "promptTokenCount": 1100,
+            "candidatesTokenCount": 1765,
+            "totalTokenCount": 3225,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 842
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 258
+              }
+            ],
+            "candidatesTokensDetails": [
+              {
+                "modality": "IMAGE",
+                "tokenCount": 1120
+              }
+            ],
+            "thoughtsTokenCount": 360,
+            "serviceTier": "standard"
+          }
+        },
+        "steps": {
+          "label": "3 pasos",
+          "ms": 18713,
+          "usage": {
+            "promptTokenCount": 1130,
+            "candidatesTokenCount": 1609,
+            "totalTokenCount": 3631,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 872
+              },
+              {
+                "modality": "IMAGE",
+                "tokenCount": 258
+              }
+            ],
+            "candidatesTokensDetails": [
+              {
+                "modality": "IMAGE",
+                "tokenCount": 1120
+              }
+            ],
+            "thoughtsTokenCount": 892,
+            "serviceTier": "standard"
+          }
+        }
+      },
+      "model": "gemini-3-pro-image"
+    }
+  }
+}

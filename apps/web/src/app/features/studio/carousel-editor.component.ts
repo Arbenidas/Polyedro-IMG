@@ -1,3 +1,4 @@
+import { isQuotaError } from "../../core/maintenance";
 import { CommonModule } from "@angular/common";
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
@@ -43,6 +44,8 @@ export class CarouselEditorComponent implements OnInit, OnDestroy {
   readonly busy = signal(false);
   readonly error = signal("");
   readonly notice = signal("");
+  /** Imágenes que la IA no pudo pintar: se muestran fijas con «Reintentar» hasta resolverlas. */
+  readonly failedArt = signal<{ count: number; reason: string; cap: boolean } | null>(null);
   readonly dirty = signal(false);
   readonly slideIndex = signal(0);
   readonly exporting = signal(false);
@@ -170,7 +173,21 @@ export class CarouselEditorComponent implements OnInit, OnDestroy {
    * - En modo «Editorial por capas»: genera los recortes/fondos en paralelo y añade
    *   sombra de estudio a los recortes para integrarlos sobre el papel.
    */
+  private syncFailedArt(o: EditorialOutput) {
+    const failed = ((o.content as DirectedContent).directorArt ?? []).filter(p => p.failed);
+    this.failedArt.set(failed.length ? { count: failed.length, reason: failed[0]!.failed!, cap: isQuotaError(failed[0]!.failed) } : null);
+  }
+
+  /** Limpia los fallos y vuelve a pedir las imágenes pendientes. */
+  retryFailedArt() {
+    const o = this.output(); if (!o || this.coverArtBusy()) return;
+    for (const item of (o.content as DirectedContent).directorArt ?? []) delete item.failed;
+    this.failedArt.set(null);
+    void this.ensureDirectorArt(o);
+  }
+
   private async ensureDirectorArt(o: EditorialOutput) {
+    this.syncFailedArt(o);
     const content = o.content as DirectedContent;
     const queue = (content.directorArt ?? []).filter(item => !item.failed);
     const design = content.directorDesign;
@@ -313,10 +330,11 @@ export class CarouselEditorComponent implements OnInit, OnDestroy {
     }
 
     this.coverArtBusy.set(false);
+    this.syncFailedArt(o);
     const failed = (content.directorArt ?? []).filter(p => p.failed);
     this.notice.set(
       failed.length
-        ? `${failed.length} imagen(es) no se pudieron generar (${failed[0]!.failed}). Puedes regenerarlas desde el panel Imagen IA.`
+        ? ""
         : isFullAi
           ? "Listo: tus láminas IA están terminadas. Puedes añadir capas encima o regenerar cualquier lámina."
           : "Listo: cada imagen es una capa que puedes mover, cambiar o regenerar.",
