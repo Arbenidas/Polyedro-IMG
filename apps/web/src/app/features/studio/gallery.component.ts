@@ -61,7 +61,7 @@ export class GalleryComponent implements OnInit, OnDestroy {
       this.cache.pieces.set(this.brandId, list);
       this.pieces.set(list);
       this.thumbs.set(this.cachedThumbs(list));
-      void this.renderThumbs(list.filter(p => this.cache.thumbs.get(p.id)?.version !== this.cache.version(p)));
+      void this.loadThumbs(list.filter(p => this.cache.thumbs.get(p.id)?.version !== this.cache.version(p)));
     } catch (e) {
       this.error.set(e instanceof Error ? e.message : "No se pudo cargar la galería.");
     } finally {
@@ -103,6 +103,35 @@ export class GalleryComponent implements OnInit, OnDestroy {
     return this.assetCache.get(path)!;
   };
 
+  /** Ruta de la miniatura guardada: cambia con cada edición de la pieza. */
+  private thumbPath(piece: EditorialOutput) {
+    const stamp = (Date.parse(piece.updated_at ?? "") || 0).toString(36);
+    return `${piece.owner_id}/thumbs/${piece.id}-${stamp}.jpg`;
+  }
+
+  /**
+   * Primero las miniaturas ya guardadas (una imagen de ~25 KB por pieza, una sola petición);
+   * solo las que faltan se dibujan a partir de las imágenes originales, y se guardan para la próxima vez.
+   */
+  private async loadThumbs(list: EditorialOutput[]) {
+    if (!list.length) return;
+    let missing = list;
+    if (!this.workspace.local) {
+      const found = await this.assets.signedUrls(list.map(p => this.thumbPath(p))).catch(() => ({} as Record<string, string>));
+      const ready: Record<string, string> = {};
+      for (const piece of list) {
+        const url = found[this.thumbPath(piece)];
+        if (!url) continue;
+        this.cache.thumbs.set(piece.id, { url, version: this.cache.version(piece) });
+        ready[piece.id] = url;
+      }
+      if (this.destroyed) return;
+      this.thumbs.update(prev => ({ ...prev, ...ready }));
+      missing = list.filter(p => !ready[p.id]);
+    }
+    await this.renderThumbs(missing);
+  }
+
   private async renderThumbs(list: EditorialOutput[]) {
     for (const piece of list) {
       if (this.destroyed) return;
@@ -110,8 +139,9 @@ export class GalleryComponent implements OnInit, OnDestroy {
       if (!scene) continue;
       try {
         await ensureFonts(sceneFamilies([scene])).catch(() => undefined);
-        const blob = await renderSocialScene(scene, this.resolveAsset, 0.32);
+        const blob = await toJpeg(await renderSocialScene(scene, this.resolveAsset, 0.32));
         if (this.destroyed) return;
+        if (!this.workspace.local) void this.assets.put(this.thumbPath(piece), blob).catch(() => undefined);
         const url = URL.createObjectURL(blob);
         const old = this.cache.thumbs.get(piece.id);
         if (old) URL.revokeObjectURL(old.url);
@@ -122,4 +152,16 @@ export class GalleryComponent implements OnInit, OnDestroy {
       }
     }
   }
+}
+
+/** Miniatura en JPEG: una décima parte de lo que pesa en PNG. */
+async function toJpeg(blob: Blob): Promise<Blob> {
+  const bitmap = await createImageBitmap(blob);
+  const canvas = document.createElement("canvas");
+  canvas.width = bitmap.width; canvas.height = bitmap.height;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0);
+  bitmap.close();
+  return await new Promise<Blob>((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error("No se pudo crear la miniatura.")), "image/jpeg", 0.82));
 }

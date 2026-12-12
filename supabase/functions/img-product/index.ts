@@ -5,6 +5,7 @@
 // tope diario y el usuario compartido con img-openai.
 import { createClient } from "npm:@supabase/supabase-js@2.110.0";
 import { BudgetError, reserve } from "../img-openai/budget.ts";
+import { appendFormat, dataUrl, sendWithFormat } from "../img-openai/format.ts";
 
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
 const PINNED_MODEL = Deno.env.get("OPENAI_IMAGE_MODEL");
@@ -82,13 +83,14 @@ async function productImage(body: Record<string, unknown>, q: Quality): Promise<
     form.append("size", sizeFor(ratio));
     if (fidelity) form.append("input_fidelity", "high");
     if (transparent) form.append("background", "transparent");
+    appendFormat(form);
     refs.forEach((m, i) => form.append("image[]", new Blob([Uint8Array.from(atob(m[2]!), c => c.charCodeAt(0))], { type: m[1] }), `reference-${i}.${m[1]!.split("/")[1]}`));
     return await fetch("https://api.openai.com/v1/images/edits", { method: "POST", headers: { "Authorization": `Bearer ${OPENAI_API_KEY}` }, body: form });
   };
-  let response = await send(true);
+  let response = await sendWithFormat(() => send(true));
   if (response.status === 400) {
     const message = ((await response.clone().json().catch(() => null)) as { error?: { message?: string } } | null)?.error?.message ?? "";
-    if (/input_fidelity/i.test(message)) response = await send(false);
+    if (/input_fidelity/i.test(message)) response = await sendWithFormat(() => send(false));
   }
   const data = await response.json().catch(() => null) as { data?: Array<{ b64_json?: string }>; error?: { message?: string } } | null;
   if (!response.ok) {
@@ -99,7 +101,7 @@ async function productImage(body: Record<string, unknown>, q: Quality): Promise<
   }
   const b64 = data?.data?.[0]?.b64_json;
   if (!b64) throw new HttpError(502, "invalid_provider_output", "OpenAI no devolvió ninguna imagen.");
-  return `data:image/png;base64,${b64}`;
+  return dataUrl(b64);
 }
 
 async function requireUser(request: Request): Promise<string> {

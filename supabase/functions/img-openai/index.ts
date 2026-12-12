@@ -5,6 +5,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.110.0";
 import { direction, directorPrompt, fullAiDirection, fullAiDirectorPrompt, researchPrompt, type Palette } from "./director.ts";
 import { BudgetError, reserve, today } from "./budget.ts";
+import { appendFormat, dataUrl, LIGHT, sendWithFormat } from "./format.ts";
 import { sharedSession } from "./shared-user.ts";
 
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
@@ -172,13 +173,13 @@ const missingModel = (status: number, message: string) => status === 404 || /doe
 async function generate(instruction: string, size: Size, transparent: boolean, q: Quality): Promise<string> {
   await ensureBestModel();
   const dalle = imageModel === "dall-e-3";
-  const response = await fetch("https://api.openai.com/v1/images/generations", {
+  const response = await sendWithFormat(() => fetch("https://api.openai.com/v1/images/generations", {
     method: "POST",
     headers: { "Authorization": `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify(dalle
       ? { model: imageModel, prompt: instruction.slice(0, 3900), size: size === "1024x1536" ? "1024x1792" : size === "1536x1024" ? "1792x1024" : size, quality: q === "high" ? "hd" : "standard", n: 1, response_format: "b64_json" }
-      : { model: imageModel, prompt: instruction, size, quality: q, n: 1, output_format: "png", ...(transparent ? { background: "transparent" } : {}) }),
-  });
+      : { model: imageModel, prompt: instruction, size, quality: q, n: 1, ...LIGHT(), ...(transparent ? { background: "transparent" } : {}) }),
+  }));
   if (!response.ok) {
     const copy = response.clone();
     const message = ((await copy.json().catch(() => null)) as { error?: { message?: string } } | null)?.error?.message ?? "";
@@ -216,7 +217,7 @@ async function fullSlideGenerate(body: Record<string, unknown>, q: Quality): Pro
           ? "Use the attached poster image strictly as a VISUAL ART-DIRECTION REFERENCE. Inherit its exact graphic design style, surface material/texture, lighting, shadow realism, typography treatment (such as paper strips, die-cut outlines, sticky notes, hand-drawn doodles, halftone cutouts, Swiss grid lines, or fluid masks), and print grain finish. Do NOT copy any text, words, or specific subject from the reference. Create a completely original publication slide with the new Spanish content and visuals below:"
           : "Create the NEXT slide in the exact same editorial Instagram/LinkedIn carousel series as the attached cover slide. Match the EXACT same background surface texture, lighting, color palette, typography hierarchy, graphic accents, shadow treatment, and print finish — do NOT copy the previous slide's text or topic. Replace ALL text and visuals with this new slide:";
         form.append("prompt", `${lead}\n\n${fullInstruction}`);
-        const response = await fetch("https://api.openai.com/v1/images/edits", { method: "POST", headers: { "Authorization": `Bearer ${OPENAI_API_KEY}` }, body: form });
+        const response = await sendWithFormat(() => { form.delete("output_format"); form.delete("output_compression"); appendFormat(form); return fetch("https://api.openai.com/v1/images/edits", { method: "POST", headers: { "Authorization": `Bearer ${OPENAI_API_KEY}` }, body: form }); });
         if (response.ok) return await readImage(response);
       }
     } catch {
@@ -240,7 +241,7 @@ async function edit(body: Record<string, unknown>, q: Quality) {
   form.append("quality", q);
   form.append("image", new Blob([bytes], { type: match[1] }), "source.png");
   if (body.transparent === true) form.append("background", "transparent");
-  const response = await fetch("https://api.openai.com/v1/images/edits", { method: "POST", headers: { "Authorization": `Bearer ${OPENAI_API_KEY}` }, body: form });
+  const response = await sendWithFormat(() => { form.delete("output_format"); form.delete("output_compression"); appendFormat(form); return fetch("https://api.openai.com/v1/images/edits", { method: "POST", headers: { "Authorization": `Bearer ${OPENAI_API_KEY}` }, body: form }); });
   return await readImage(response);
 }
 
@@ -254,7 +255,7 @@ async function readImage(response: Response) {
   }
   const b64 = data?.data?.[0]?.b64_json;
   if (!b64) throw new HttpError(502, "invalid_provider_output", "OpenAI no devolvió ninguna imagen.");
-  return `data:image/png;base64,${b64}`;
+  return dataUrl(b64);
 }
 
 function adminClient() {
