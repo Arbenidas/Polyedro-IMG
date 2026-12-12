@@ -1,0 +1,178 @@
+<poly-app-header section="Mi marca" [brandId]="brandId" />
+<main id="main-content" tabindex="-1" class="workspace-shell brand-shell">
+  <header class="page-head">
+    <div>
+      <h1>Mi marca</h1>
+      <p>Defínela una vez y el estudio la usa en cada publicación. Con lo básico ya funciona; cuanto más completes, más tuyas se sienten.</p>
+    </div>
+    <span class="save-state" [class.warn]="full()" role="status">
+      @if(full()){Sin espacio: quita alguna referencia} @else if(saved()){<poly-icon name="check" [size]="13" />Guardado} @else {Guardando…}
+    </span>
+  </header>
+
+  <section class="progress-card" aria-label="Qué tan completa está tu marca">
+    <div class="ring" [style.--p]="progress()"><span>{{progress()}}%</span></div>
+    <div class="progress-copy">
+      <strong>{{progress() < 35 ? 'Empecemos por lo básico' : progress() < 80 ? 'Tu marca va tomando forma' : 'Tu marca está muy completa'}}</strong>
+      <p>{{nextTip()}}</p>
+    </div>
+    <ol class="steps-mini">
+      <li [class.done]="basicsDone()"><poly-icon name="check" [size]="12" />Lo básico</li>
+      <li [class.done]="!!kit().logo"><poly-icon name="check" [size]="12" />Logo</li>
+      <li [class.done]="(kit().refs?.length ?? 0) > 0"><poly-icon name="check" [size]="12" />Tu estilo</li>
+      <li [class.done]="progress() >= 80"><poly-icon name="check" [size]="12" />Brief</li>
+    </ol>
+  </section>
+
+  <div class="cards">
+    <!-- Identidad -->
+    <section class="card" aria-labelledby="b-id">
+      <h2 id="b-id"><poly-icon name="megaphone" [size]="15" />Lo básico <em class="must">Imprescindible</em></h2>
+      <label class="f"><span>Nombre de la marca</span><input [value]="kit().name ?? ''" (input)="setText('name', $event)" maxlength="60" placeholder="Ej.: Barro Taller"></label>
+      <label class="f"><span>Usuario en redes</span><input [value]="kit().handle ?? ''" (input)="setText('handle', $event)" maxlength="60" placeholder="Ej.: @barro.taller"></label>
+      <label class="f"><span>A qué te dedicas o qué vendes</span><textarea rows="2" [value]="kit().bio ?? ''" (input)="setText('bio', $event)" maxlength="200" placeholder="Ej.: Cerámica hecha a mano en Lima: tazas, platos y jarrones."></textarea></label>
+      <div class="f"><span>Lo que más publicas</span>
+        <div class="seg3" role="radiogroup" aria-label="Lo que más publicas">
+          @for(t of types; track t.id){
+            <button type="button" role="radio" [attr.aria-checked]="kit().type===t.id" [class.on]="kit().type===t.id" (click)="setType(t.id)"><poly-icon [name]="t.icon" [size]="14" />{{t.label}}</button>
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- Logo y colores -->
+    <section class="card" aria-labelledby="b-look">
+      <h2 id="b-look"><poly-icon name="palette" [size]="15" />Logo y colores</h2>
+      <div class="logo-box">
+        @if(kit().logo; as logo){
+          <img [src]="logo" alt="Tu logo">
+          <button type="button" class="link danger" (click)="removeLogo()">Quitar</button>
+        } @else {
+          <label class="logo-add"><poly-icon name="upload" [size]="16" /><span><strong>Sube tu logo</strong><small>PNG con fondo transparente. Sacamos tus colores de él.</small></span>
+            <input type="file" accept="image/*" (change)="onLogo($any($event.target))"></label>
+        }
+      </div>
+      <div class="colors-head">
+        <span class="lbl">Colores de marca</span>
+        <div class="switch" role="radiogroup" aria-label="Qué colores usar">
+          <button type="button" role="radio" [attr.aria-checked]="!kit().useColors" [class.on]="!kit().useColors" (click)="set('useColors', false)">Los del estilo</button>
+          <button type="button" role="radio" [attr.aria-checked]="kit().useColors" [class.on]="kit().useColors" (click)="set('useColors', true)">Los míos</button>
+        </div>
+      </div>
+      <div class="swatches" [class.off]="!kit().useColors">
+        <label><span class="dot" [style.background]="kit().palette.primary"></span><span>Principal<small>{{kit().palette.primary}}</small></span><input type="color" [value]="kit().palette.primary" (input)="setColor('primary', $event)"></label>
+        <label><span class="dot" [style.background]="kit().palette.secondary"></span><span>Acento<small>{{kit().palette.secondary}}</small></span><input type="color" [value]="kit().palette.secondary" (input)="setColor('secondary', $event)"></label>
+        <label><span class="dot" [style.background]="kit().palette.tertiary"></span><span>Fondo<small>{{kit().palette.tertiary}}</small></span><input type="color" [value]="kit().palette.tertiary" (input)="setColor('tertiary', $event)"></label>
+      </div>
+      <label class="app-colors" [class.off]="!kit().useColors">
+        <input type="checkbox" [checked]="kit().appColors !== false" [disabled]="!kit().useColors" (change)="set('appColors', $any($event.target).checked)">
+        <span class="tick" aria-hidden="true"><poly-icon name="check" [size]="11" /></span>
+        <span>Usar mi color de acento también en la app<small>{{kit().useColors ? 'Botones y selecciones con el color de tu marca, en modo claro y oscuro.' : 'Elige «Los míos» para activarlo.'}}</small></span>
+      </label>
+    </section>
+
+    <!-- Brief -->
+    <section class="card wide" aria-labelledby="b-brief">
+      <h2 id="b-brief"><poly-icon name="book" [size]="15" />Tu brief <em>opcional · afina los textos y el enfoque</em></h2>
+      <div class="tabs" role="tablist" aria-label="Cómo completar el brief">
+        <button type="button" role="tab" [attr.aria-selected]="briefTab()==='guided'" [class.on]="briefTab()==='guided'" (click)="briefTab.set('guided')">
+          <strong>Te guiamos</strong><small>Responde lo que sepas, con sugerencias</small></button>
+        <button type="button" role="tab" [attr.aria-selected]="briefTab()==='paste'" [class.on]="briefTab()==='paste'" (click)="briefTab.set('paste')">
+          <strong>Ya tengo mi brief</strong><small>Pégalo y listo</small></button>
+      </div>
+      @if(briefTab()==='guided'){
+        <div class="wizard">
+          <!-- Pasos: se puede saltar a cualquiera -->
+          <ol class="wz-steps" aria-label="Pasos del brief">
+            @for(f of briefFields; track f.key; let i = $index){
+              <li><button type="button" [class.on]="briefStep()===i" [class.done]="!!briefValue(f.key).trim()" (click)="goStep(i)" [attr.aria-current]="briefStep()===i ? 'step' : null" [attr.aria-label]="'Paso ' + (i+1) + ': ' + f.label">
+                <span class="wz-dot">@if(briefValue(f.key).trim() && briefStep()!==i){<poly-icon name="check" [size]="11" />}@else{{{i+1}}}</span>
+                <span class="wz-name">{{f.short}}</span>
+              </button></li>
+            }
+            <li><button type="button" [class.on]="briefStep()===briefFields.length" (click)="goStep(briefFields.length)" aria-label="Resumen">
+              <span class="wz-dot"><poly-icon name="check" [size]="11" /></span><span class="wz-name">Resumen</span></button></li>
+          </ol>
+          <div class="wz-bar"><i [style.width.%]="(briefStep() / briefFields.length) * 100"></i></div>
+
+          @if(currentField(); as f){
+            @for(k of [f.key]; track k){
+              <div class="wz-card" [attr.data-dir]="stepDir()">
+                <p class="wz-count">Pregunta {{briefStep() + 1}} de {{briefFields.length}}</p>
+                <h3>{{f.label}}</h3>
+                <p class="wz-help">{{f.help}}</p>
+                <textarea #answer class="wz-input" rows="1" [value]="briefValue(f.key)" (input)="setBrief(f.key, $any($event.target).value)" maxlength="200"
+                  [placeholder]="'Ej.: ' + f.placeholder" (keydown.enter)="$event.preventDefault(); nextStep()" [attr.aria-label]="f.label"></textarea>
+                <p class="wz-chips-label">¿No sabes qué poner? Toca una o varias:</p>
+                <div class="chips big">
+                  @for(c of f.chips; track c){<button type="button" [class.on]="hasChip(f.key, c)" (click)="toggleChip(f.key, c)">@if(hasChip(f.key, c)){<poly-icon name="check" [size]="12" />}@else{<poly-icon name="plus" [size]="12" />}{{c}}</button>}
+                </div>
+              </div>
+            }
+            <div class="wz-nav">
+              <button type="button" class="wz-back" (click)="prevStep()" [disabled]="briefStep()===0"><poly-icon name="arrow-left" [size]="14" />Atrás</button>
+              <span class="wz-spacer"></span>
+              @if(!briefValue(f.key).trim()){<button type="button" class="wz-skip" (click)="nextStep()">Saltar</button>}
+              <button type="button" class="wz-next" (click)="nextStep()">{{briefStep() === briefFields.length - 1 ? 'Ver resumen' : 'Siguiente'}}<poly-icon name="arrow-right" [size]="14" /></button>
+            </div>
+          } @else {
+            <div class="wz-card wz-summary" data-dir="next">
+              <h3>{{answeredCount() === briefFields.length ? '¡Brief completo!' : 'Tu brief'}}</h3>
+              <p class="wz-help">{{answeredCount()}} de {{briefFields.length}} respondidas. Lo usamos en cada publicación; puedes cambiarlo cuando quieras.</p>
+              <ul class="wz-list">
+                @for(f of briefFields; track f.key; let i = $index){
+                  <li [class.empty]="!briefValue(f.key).trim()">
+                    <span class="wz-q">{{f.label}}</span>
+                    <span class="wz-a">{{briefValue(f.key).trim() || 'Sin responder'}}</span>
+                    <button type="button" class="link" (click)="goStep(i)">{{briefValue(f.key).trim() ? 'Editar' : 'Responder'}}</button>
+                  </li>
+                }
+              </ul>
+            </div>
+            <div class="wz-nav">
+              <button type="button" class="wz-back" (click)="prevStep()"><poly-icon name="arrow-left" [size]="14" />Atrás</button>
+              <span class="wz-spacer"></span>
+              @if(answeredCount() < briefFields.length){<button type="button" class="wz-next" (click)="goStep(firstEmpty())">Responder lo que falta<poly-icon name="arrow-right" [size]="14" /></button>}
+              @else{<button type="button" class="wz-back" (click)="goStep(0)">Revisar desde el principio</button>}
+            </div>
+          }
+        </div>
+      } @else {
+        <label class="f"><span>Pega aquí tu brief, manual de marca o descripción</span>
+          <textarea rows="8" class="grow paste" [value]="briefValue('raw')" (input)="setBrief('raw', $any($event.target).value)" maxlength="3000" placeholder="Público, propuesta de valor, tono de voz, pilares de contenido, palabras prohibidas…"></textarea></label>
+        <p class="hint">Lo leemos antes de cada publicación. Máximo 3000 caracteres: si es más largo, quédate con lo esencial.</p>
+      }
+    </section>
+
+    <!-- Referencias de marca -->
+    <section class="card wide" aria-labelledby="b-refs">
+      <h2 id="b-refs"><poly-icon name="image" [size]="15" />Tu estilo visual <em>{{refCount()}} / {{maxRefs}}</em></h2>
+      <p class="hint">Publicaciones tuyas o que te gustan, que muestren cómo quieres verte. Con ellas te recomendamos estilos y, si marcas «usar como estilo» al crear, copiamos su estética. Mejor si se parecen entre sí.</p>
+      <div class="refs">
+        @for(r of kit().refs ?? []; track $index; let i = $index){
+          <figure class="ref"><img [src]="r" alt="Referencia {{i+1}}"><button type="button" class="ref-x" (click)="removeRef(i)" aria-label="Quitar referencia {{i+1}}"><poly-icon name="x" [size]="12" /></button></figure>
+        }
+        @if(refCount() < maxRefs){
+          <label class="ref-add"><poly-icon name="upload" [size]="18" /><span>Añadir</span><input type="file" accept="image/*" multiple (change)="onRefs($any($event.target))"></label>
+        }
+      </div>
+      @if(refCount()){<button type="button" class="link" (click)="colorsFromRefs()">Usar los colores de estas referencias</button>}
+    </section>
+
+    <!-- Tienda -->
+    <section class="card wide" aria-labelledby="b-store">
+      <h2 id="b-store"><poly-icon name="send" [size]="15" />Tienda <em>{{isStore() ? 'se usa al cerrar tus publicaciones de producto' : 'opcional, si vendes algo'}}</em></h2>
+      <div class="grid2">
+        <label class="f"><span>WhatsApp para pedidos</span><input [value]="kit().store?.whatsapp ?? ''" (input)="setStore('whatsapp', $event)" placeholder="Ej.: +51 999 999 999"></label>
+        <label class="f"><span>Web o tienda online</span><input [value]="kit().store?.url ?? ''" (input)="setStore('url', $event)" placeholder="Ej.: barrotaller.com"></label>
+        <label class="f"><span>Ciudad</span><input [value]="kit().store?.city ?? ''" (input)="setStore('city', $event)" placeholder="Ej.: Lima"></label>
+        <label class="f"><span>Envíos</span><input [value]="kit().store?.shipping ?? ''" (input)="setStore('shipping', $event)" placeholder="Ej.: A todo el país, 48 h"></label>
+        <label class="f full"><span>Formas de pago</span><input [value]="kit().store?.payments ?? ''" (input)="setStore('payments', $event)" placeholder="Ej.: Yape, transferencia, tarjeta"></label>
+      </div>
+    </section>
+  </div>
+
+  <footer class="page-foot">
+    <a class="primary-studio" [routerLink]="['/brands', brandId, 'estudio']"><poly-icon name="sparkles" [size]="15" />Crear una publicación</a>
+  </footer>
+</main>

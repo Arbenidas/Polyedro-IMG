@@ -21,6 +21,8 @@ export const APP_ROUTES: Routes = [
   ...HOME_ROUTE,
   { path: "brands/:brandId", redirectTo: "brands/:brandId/estudio", pathMatch: "full" },
   { path: "brands/:brandId/estudio", loadComponent: () => import("./features/studio/studio-home.component").then(m => m.StudioHomeComponent), canActivate: guards },
+  { path: "brands/:brandId/galeria", loadComponent: () => import("./features/studio/gallery.component").then(m => m.GalleryComponent), canActivate: guards },
+  { path: "brands/:brandId/marca", loadComponent: () => import("./features/studio/brand-kit.component").then(m => m.BrandKitComponent), canActivate: guards },
   { path: "brands/:brandId/ideas/new", redirectTo: "brands/:brandId/estudio" },
   { path: "brands/:brandId/outputs/:outputId", loadComponent: () => import("./features/studio/carousel-editor.component").then(m => m.CarouselEditorComponent), canActivate: guards, canDeactivate: [(component: { canDeactivate: () => boolean }) => component.canDeactivate()] },
   // Las fichas y el radar viven en polyedro-editorial; aquí se vuelve al estudio.

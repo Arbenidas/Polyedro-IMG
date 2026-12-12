@@ -1,21 +1,17 @@
-import { DatePipe } from "@angular/common";
-import { Component, OnDestroy, OnInit, signal } from "@angular/core";
+import { Component, computed, effect, OnDestroy, OnInit, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
-import type { EditorialOutput } from "@polyedro/contracts";
 import { AppHeaderComponent } from "../../shared/app-header.component";
 import { IconComponent } from "../../shared/icon.component";
-import { RemoteAssetService } from "../editor/remote-asset.service";
-import { LocalVisualsService } from "../workspace/local-visuals.service";
-import { renderSocialScene } from "../workspace/social-canvas";
-import { WorkspaceService } from "../workspace/workspace.service";
-import { ensureFonts, sceneFamilies } from "./director-compose";
 import { OpenAiImagesService } from "./openai-images.service";
-import { COLOR_PALETTE_PRESETS, SavedCompositionsService, type ColorPalettePreset, type SavedComposition } from "./saved-compositions.service";
-import { CAROUSEL_STYLES, StudioService, styleReferenceImageFor, type IdeaFormat, type StudioStyleId } from "./studio.service";
+import { SavedCompositionsService, type SavedComposition } from "./saved-compositions.service";
+import { CAROUSEL_STYLES, StudioService, type IdeaFormat, type StudioStyleId } from "./studio.service";
+import { SPOT_LABEL, spotsFor, spotText, STYLE_TRAITS, type Spot, type SpotKind } from "./style-details";
+import { average, brandContext, CONTENT_TYPES, contentTypeInfo, describe, kitIsEmpty, loadKit, measure, styleCover, productIdea, recommendStyles, shrink, type BrandKit, type ContentType, type ProductFields, type StyleSuggestion, type VisualTraits } from "./studio-profile";
 
 type Usage = { images: number; ideas: number; limits: { images: number; ideas: number } };
 export type CreationApproach = "editorial" | "full-ai";
+type RefImage = { id: string; url: string; traits: VisualTraits };
 
 /** Mensajes mientras GPT investiga y escribe: el proceso real tarda 30–90 s. */
 const STAGES = {
@@ -23,141 +19,222 @@ const STAGES = {
   direct: ["Definiendo el concepto visual…", "Eligiendo paleta y tipografías…", "Componiendo cada lámina…", "Dirigiendo las imágenes…"],
   compose: ["Armando las capas…"],
 };
-const EXAMPLES = [
-  "API REST vs MCP: por qué cambia cómo conectamos servicios",
-  "Supabase vs Firebase: cuál conviene para tu proyecto",
-  "5 errores comunes al pedir un préstamo",
-];
+const MAX_REFS = 3;
 
 @Component({
   selector: "poly-studio-home",
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe, AppHeaderComponent, IconComponent],
+  imports: [FormsModule, RouterLink, AppHeaderComponent, IconComponent],
   templateUrl: "./studio-home.component.html",
   styleUrls: ["../workspace/workspace.css", "./studio-home.component.css"],
+  host: { "(document:keydown.escape)": "onEscape()", "(document:keydown.arrowleft)": "onArrow(-1)", "(document:keydown.arrowright)": "onArrow(1)" },
 })
 export class StudioHomeComponent implements OnInit, OnDestroy {
   readonly brandId = this.route.snapshot.paramMap.get("brandId") ?? "local-brand";
-  readonly pieces = signal<EditorialOutput[]>([]);
-  readonly thumbs = signal<Record<string, string>>({});
-  readonly loading = signal(true);
   readonly error = signal("");
   readonly busy = signal(false);
   readonly stage = signal(STAGES.research[0]!);
   readonly usage = signal<Usage | null>(null);
-  readonly styles = CAROUSEL_STYLES;
-  readonly colorPresets = COLOR_PALETTE_PRESETS;
-  readonly examples = EXAMPLES;
+  readonly types = CONTENT_TYPES;
   readonly compositions = signal<SavedComposition[]>([]);
-  readonly visualTab = signal<"styles" | "saved">("styles");
   readonly activeComposition = signal<SavedComposition | null>(null);
-  readonly savedToast = signal("");
+
+  /* Marca: se define en «Mi marca»; aquí solo se usa. */
+  readonly kit = signal<BrandKit>(loadKit(this.brandId));
+  readonly kitEmpty = computed(() => kitIsEmpty(this.kit()));
+  private readonly brandTraits = signal<VisualTraits | null>(null);
+
+  /* Paso 1 · qué publica: empieza en lo que más publica la marca. */
+  readonly type = signal<ContentType>(this.kit().type);
+  readonly typeInfo = computed(() => contentTypeInfo(this.type()));
+
+  /* Paso 2 · idea y referencias de esta publicación (si no hay, se usan las de la marca). */
   idea = "";
+  product: ProductFields = { name: "", price: "", details: "" };
+  readonly refs = signal<RefImage[]>([]);
+  readonly usingBrandRefs = computed(() => !this.refs().length && !!this.kit().refs?.length);
+  readonly refsTraits = computed(() => { const list = this.refs(); return list.length ? average(list.map(r => r.traits)) : this.brandTraits(); });
+  readonly refsSummary = computed(() => { const t = this.refsTraits(); return t ? describe(t) : ""; });
+  readonly guideOpen = signal(false);
+  /** Si está marcado, las referencias son el estilo y no se usa ningún estilo predeterminado. */
+  readonly refsAsStyle = signal(false);
+  readonly hasAnyRefs = computed(() => !!this.refs().length || !!this.kit().refs?.length);
+  readonly customStyleOn = computed(() => this.refsAsStyle() && this.hasAnyRefs());
+  readonly styleRefImage = computed(() => this.refs()[0]?.url ?? this.kit().refs?.[0] ?? null);
+  readonly dragging = signal(false);
+
+  /* Paso 3 · estilo: una carta a la vez, ordenadas de más a menos recomendada; galería en diálogo. */
+  readonly suggestions = signal<StyleSuggestion[]>([]);
+  readonly chosenStyle = signal<StudioStyleId | null>(null);
+  readonly galleryOpen = signal(false);
+  /** Hacia dónde se movió la última carta: decide de qué lado entra la siguiente. */
+  readonly dir = signal<"next" | "prev">("next");
+  readonly style = computed(() => this.chosenStyle() ?? this.suggestions()[0]?.id ?? null);
+  readonly deckIndex = computed(() => Math.max(0, this.suggestions().findIndex(s => s.id === this.style())));
+  readonly current = computed(() => this.suggestions()[this.deckIndex()] ?? null);
+  readonly styleById = new Map(CAROUSEL_STYLES.map(s => [s.id, s]));
+
+  /* Detalle de un estilo: imagen grande, puntos sobre cada elemento y descripción. */
+  readonly detailId = signal<StudioStyleId | null>(null);
+  readonly detailDir = signal<"next" | "prev">("next");
+  readonly detailSpots = signal<Spot[]>([]);
+  readonly activeSpot = signal<number | null>(null);
+  readonly activeKind = computed(() => { const n = this.activeSpot(); return n === null ? null : this.detailSpots()[n]?.[0] ?? null; });
+  readonly spotLabel = SPOT_LABEL;
+  readonly spotText = spotText;
+  readonly detail = computed(() => {
+    const id = this.detailId(); if (!id) return null;
+    const st = this.styleById.get(id), traits = STYLE_TRAITS[id]; if (!st || !traits) return null;
+    const list = this.suggestions(), rank = Math.max(0, list.findIndex(s => s.id === id));
+    const spots = this.detailSpots(), num = (k: SpotKind) => { const i = spots.findIndex(s => s[0] === k); return i < 0 ? 0 : i + 1; };
+    const rows: { kind: SpotKind | "color" | "layout"; label: string; text: string; n: number }[] = [
+      { kind: "type", label: "Tipografía", text: traits.type, n: num("type") },
+      { kind: "visual", label: "Imagen", text: traits.visual, n: num("visual") },
+      { kind: "accent", label: "Detalle del estilo", text: traits.accent, n: num("accent") },
+      { kind: "close", label: this.type() === "product" ? "Precio y cierre" : "Cierre", text: traits.close, n: num("close") || num("price") },
+      { kind: "color", label: "Color", text: traits.color, n: 0 },
+      { kind: "layout", label: "Composición", text: traits.layout, n: 0 },
+    ];
+    return { id, label: st.label, detail: st.detail, traits, rank, reason: list[rank]?.reason ?? "", rows };
+  });
+
+  /* Ajustes con valores por defecto: casi nadie necesita tocarlos. */
   format: IdeaFormat = "carousel";
   approach: CreationApproach = "full-ai";
-  style: StudioStyleId | "" = "";
-  colorPresetId: string = "auto";
-  palette = { primary: "#171613", secondary: "#E85527", tertiary: "#F7DF64" };
+
   private controller?: AbortController;
   private ticker?: ReturnType<typeof setInterval>;
   private destroyed = false;
-  private readonly assetCache = new Map<string, Promise<string>>();
-  private readonly thumbUrls: string[] = [];
+  private recommendRun = 0;
 
   constructor(
     private readonly route: ActivatedRoute,
     private readonly router: Router,
-    private readonly workspace: WorkspaceService,
     private readonly studio: StudioService,
     private readonly openai: OpenAiImagesService,
-    private readonly assets: RemoteAssetService,
-    private readonly localVisuals: LocalVisualsService,
     private readonly savedCompositions: SavedCompositionsService,
-  ) {}
+  ) {
+    effect(() => { const type = this.type(), traits = this.refsTraits(); void this.recommend(type, traits); });
+    const brandRefs = this.kit().refs ?? [];
+    if (brandRefs.length) void Promise.all(brandRefs.map(measure)).then(t => this.brandTraits.set(average(t))).catch(() => undefined);
+  }
 
-  async ngOnInit() {
+  ngOnInit() {
     void this.openai.invoke<Usage>({ operation: "usage" }).then(usage => this.usage.set(usage)).catch(() => undefined);
     void this.savedCompositions.list(this.brandId).then(list => this.compositions.set(list)).catch(() => undefined);
-    try {
-      const list = await this.workspace.socialGalleryOutputs(this.brandId, 24);
-      this.pieces.set(list);
-      void this.renderGalleryThumbs(list);
-    } catch (e) {
-      this.error.set(e instanceof Error ? e.message : "No se pudo cargar la galería.");
-    } finally {
-      this.loading.set(false);
-    }
   }
 
   ngOnDestroy() {
     this.destroyed = true;
     this.controller?.abort();
     clearInterval(this.ticker);
-    for (const url of this.thumbUrls) URL.revokeObjectURL(url);
   }
 
   ideasLeft() { const u = this.usage(); return u ? Math.max(0, u.limits.ideas - u.ideas) : null; }
 
-  selectedStyleLabel(): string {
-    const comp = this.activeComposition();
-    if (comp) return comp.name;
-    return this.styles.find(s => s.id === this.style)?.label ?? "Automático";
-  }
-
-  chooseStyle(id: StudioStyleId | "") {
-    this.style = id;
+  /* ── Paso 1 ── */
+  chooseType(type: ContentType) {
+    this.type.set(type);
+    this.chosenStyle.set(null);
     this.activeComposition.set(null);
   }
 
-  chooseColorPreset(preset: ColorPalettePreset | "auto") {
-    if (preset === "auto") {
-      this.colorPresetId = "auto";
-      return;
-    }
-    this.colorPresetId = preset.id;
-    this.palette = { ...preset.palette };
+  /* ── Paso 2 ── */
+  ideaText(): string {
+    return this.type() === "product" ? productIdea(this.product) : this.idea.trim();
   }
 
-  onCustomColorChange() {
-    this.colorPresetId = "custom";
+  canGenerate(): boolean {
+    return this.type() === "product" ? this.product.name.trim().length >= 2 : this.idea.trim().length >= 4;
   }
+
+  onDrop(event: DragEvent) {
+    event.preventDefault();
+    this.dragging.set(false);
+    void this.addRefs(Array.from(event.dataTransfer?.files ?? []));
+  }
+
+  onPickRefs(input: HTMLInputElement) {
+    void this.addRefs(Array.from(input.files ?? []));
+    input.value = "";
+  }
+
+  async addRefs(files: File[]) {
+    const room = MAX_REFS - this.refs().length;
+    const images = files.filter(f => f.type.startsWith("image/")).slice(0, Math.max(0, room));
+    if (!images.length) {
+      if (files.length && room <= 0) this.error.set(`Máximo ${MAX_REFS} referencias: quita una para añadir otra.`);
+      return;
+    }
+    this.error.set("");
+    for (const file of images) {
+      try {
+        const url = await shrink(file, 1024, "image/jpeg");
+        const traits = await measure(url);
+        this.refs.update(list => [...list, { id: crypto.randomUUID(), url, traits }]);
+      } catch {
+        this.error.set("No se pudo leer una de las imágenes. Prueba con JPG o PNG.");
+      }
+    }
+    this.chosenStyle.set(null);
+  }
+
+
+  removeRef(id: string) {
+    this.refs.update(list => list.filter(r => r.id !== id));
+    this.chosenStyle.set(null);
+  }
+
+  /* ── Paso 3 ── */
+  private async recommend(type: ContentType, traits: VisualTraits | null) {
+    const run = ++this.recommendRun;
+    const list = await recommendStyles(type, traits);
+    if (run === this.recommendRun && !this.destroyed) this.suggestions.set(list);
+  }
+
+  chooseStyle(id: StudioStyleId) {
+    this.chosenStyle.set(id);
+    this.activeComposition.set(null);
+  }
+
+  /** Pasa a la carta anterior o siguiente (da la vuelta al llegar al final). */
+  step(delta: number) {
+    const list = this.suggestions(); if (!list.length) return;
+    this.dir.set(delta > 0 ? "next" : "prev");
+    this.chooseStyle(list[(this.deckIndex() + delta + list.length) % list.length]!.id);
+  }
+
+  openDetail(id: StudioStyleId) { this.detailDir.set("next"); this.activeSpot.set(null); this.detailId.set(id); }
+  closeDetail() { this.detailId.set(null); }
+  onDetailLoad(event: Event) { this.detailSpots.set(spotsFor((event.target as HTMLImageElement).currentSrc)); }
+  detailStep(delta: number) {
+    const list = this.suggestions(), id = this.detailId(); if (!list.length || !id) return;
+    const i = list.findIndex(s => s.id === id);
+    this.detailDir.set(delta > 0 ? "next" : "prev");
+    this.activeSpot.set(null);
+    this.detailId.set(list[(i + delta + list.length) % list.length]!.id);
+  }
+  /** Resalta en la imagen el punto que corresponde a la fila de la descripción. */
+  hoverKind(kind: string) {
+    const spots = this.detailSpots(), i = spots.findIndex(s => s[0] === kind || (kind === "close" && s[0] === "price"));
+    this.activeSpot.set(i < 0 ? null : i);
+  }
+  useDetail() {
+    const id = this.detailId(); if (!id) return;
+    this.dir.set("next");
+    this.chooseStyle(id);
+    this.detailId.set(null);
+    this.galleryOpen.set(false);
+  }
+  onEscape() { if (this.detailId()) this.closeDetail(); else this.galleryOpen.set(false); }
+  onArrow(delta: number) { if (this.detailId()) this.detailStep(delta); }
 
   applyComposition(comp: SavedComposition) {
     this.activeComposition.set(comp);
     this.format = comp.format;
     this.approach = comp.approach;
-    this.style = comp.style ?? "";
-    if (comp.palette) {
-      this.palette = { primary: comp.palette.primary, secondary: comp.palette.secondary, tertiary: comp.palette.tertiary };
-      this.colorPresetId = "custom";
-    } else {
-      this.colorPresetId = "auto";
-    }
-  }
-
-  clearComposition() {
-    this.activeComposition.set(null);
-  }
-
-  async saveCurrentPreset() {
-    const styleLabel = this.styles.find(s => s.id === this.style)?.label ?? "Automático";
-    const colorLabel = this.colorPresetId === "auto"
-      ? "colores del estilo"
-      : this.colorPresets.find(p => p.id === this.colorPresetId)?.label ?? "paleta propia";
-    const name = `${styleLabel} · ${colorLabel}`;
-    const refUrl = styleReferenceImageFor(this.style || undefined);
-    const saved = await this.savedCompositions.save({
-      brandId: this.brandId,
-      name,
-      format: this.format,
-      approach: this.approach,
-      ...(this.style ? { style: this.style } : {}),
-      ...(this.colorPresetId !== "auto" ? { palette: { ...this.palette } } : {}),
-      ...(refUrl ? { thumbnailDataUrl: refUrl } : {}),
-    });
-    this.compositions.update(list => [saved, ...list]);
-    this.savedToast.set(`Composición «${name}» guardada`);
-    setTimeout(() => this.savedToast.set(""), 3000);
+    if (comp.style) this.chosenStyle.set(comp.style);
+    this.galleryOpen.set(false);
   }
 
   async deleteComposition(id: string, event: Event) {
@@ -167,59 +244,22 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
     if (this.activeComposition()?.id === id) this.activeComposition.set(null);
   }
 
-  slideCount(piece: EditorialOutput): number {
-    return piece.content?.slides?.length ?? 1;
-  }
+  cover(id: StudioStyleId): string { return styleCover(id, this.type()); }
 
-  coverBg(piece: EditorialOutput): string {
-    return piece.content?.slides?.[0]?.scene?.background || "#22211e";
-  }
+  /** Si aún no existe la portada de ese tipo, enseña la imagen original del estilo. */
+  coverFallback(event: Event, id: StudioStyleId) { const img = event.target as HTMLImageElement, src = this.styleById.get(id)?.image; if (src && !img.src.endsWith(src)) img.src = src; }
 
-  coverHeading(piece: EditorialOutput): string {
-    return piece.content?.slides?.[0]?.heading || piece.title || "Sin título";
-  }
-
-  private readonly resolveAsset = async (path: string) => {
-    if (path.startsWith("local:")) return this.localVisuals.resolve(path.slice(6));
-    if (!this.assetCache.has(path)) {
-      this.assetCache.set(path, (async () => {
-        const { data, error } = await this.assets.signedUrl(path);
-        if (error || !data?.signedUrl) throw error ?? new Error("No se pudo abrir la imagen.");
-        const response = await fetch(data.signedUrl);
-        if (!response.ok) throw new Error("No se pudo descargar la imagen.");
-        const blob = await response.blob();
-        return await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result));
-          reader.onerror = () => reject(reader.error);
-          reader.readAsDataURL(blob);
-        });
-      })().catch(err => { this.assetCache.delete(path); throw err; }));
-    }
-    return this.assetCache.get(path)!;
-  };
-
-  private async renderGalleryThumbs(list: EditorialOutput[]) {
-    for (const piece of list) {
-      if (this.destroyed) return;
-      const scene = piece.content?.slides?.[0]?.scene;
-      if (!scene) continue;
-      try {
-        await ensureFonts(sceneFamilies([scene])).catch(() => undefined);
-        const blob = await renderSocialScene(scene, this.resolveAsset, 0.32);
-        if (this.destroyed) return;
-        const url = URL.createObjectURL(blob);
-        this.thumbUrls.push(url);
-        this.thumbs.update(prev => ({ ...prev, [piece.id]: url }));
-      } catch {
-        // Conserva la vista previa tipográfica de respaldo si una escena no se puede rasterizar.
-      }
-    }
+  styleLabel(): string {
+    if (this.customStyleOn()) return "Tu estilo propio";
+    const comp = this.activeComposition();
+    if (comp) return comp.name;
+    const id = this.style();
+    return id ? this.styleById.get(id)?.label ?? "" : "";
   }
 
   async generate() {
-    const idea = this.idea.trim();
-    if (this.busy() || idea.length < 4) return;
+    const idea = this.ideaText();
+    if (this.busy() || !this.canGenerate()) return;
     this.busy.set(true);
     this.error.set("");
     let phase: keyof typeof STAGES = "research", step = 0;
@@ -227,15 +267,20 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
     this.ticker = setInterval(() => { const list = STAGES[phase]; this.stage.set(list[Math.min(++step, list.length - 1)]!); }, 9_000);
     this.controller = new AbortController();
     try {
-      const comp = this.activeComposition();
-      const customPalette = this.colorPresetId !== "auto" ? this.palette : undefined;
+      const custom = this.customStyleOn(), comp = custom ? null : this.activeComposition(), kit = this.kit(), style = custom ? null : this.style();
+      // Con «usar como estilo» la imagen de referencia es la de la persona; si no, la del estilo o la composición elegidos.
+      const reference = custom ? this.styleRefImage() : comp?.thumbnailDataUrl;
       const output = await this.studio.createFromIdea(this.brandId, {
         idea,
         format: this.format,
         approach: this.approach,
-        ...(this.style ? { style: this.style } : {}),
-        ...(customPalette ? { palette: customPalette } : {}),
-        ...(comp?.thumbnailDataUrl ? { referenceImageUrl: comp.thumbnailDataUrl } : {}),
+        guidance: `${this.typeInfo().guidance} ${brandContext(kit, this.type())}`,
+        ...(style ? { style } : {}),
+        ...(custom ? { customStyle: this.refsSummary() || "el de sus imágenes de referencia" } : {}),
+        ...(kit.useColors ? { palette: kit.palette } : {}),
+        ...(kit.logo ? { logo: kit.logo } : {}),
+        ...(reference ? { referenceImageUrl: reference } : {}),
+        ...(custom && this.refsSummary() ? { instruction: `Estilo propio de la persona (de sus referencias): ${this.refsSummary()}. Cópialo con contenido nuevo y mantén las reglas de calidad.` } : {}),
         ...(comp?.imageStyle ? { instruction: `Mantén fielmente la composición visual, ritmo y estética de la pieza guardada «${comp.name}»: ${comp.imageStyle}` } : {}),
       }, this.controller.signal, next => { phase = next; step = 0; this.stage.set(STAGES[next][0]!); });
       await this.router.navigate(["/brands", this.brandId, "outputs", output.id]);

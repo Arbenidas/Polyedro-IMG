@@ -71,6 +71,7 @@
   --surface: oklch(25% 0.006 60);
   --surface-muted: oklch(20% 0.005 60);
   --surface-strong: oklch(14% 0.004 60);
+  --canvas: oklch(15% 0.004 60);
   --ink: oklch(96% 0.004 92);
   --ink-soft: oklch(89% 0.004 92);
   --muted: oklch(74% 0.006 92);
@@ -104,6 +105,7 @@
   --surface: #ffffff;
   --surface-muted: #ebe5d8;
   --surface-strong: oklch(21% 0.006 60);
+  --canvas: #ece7dd;
   --ink: #171613;
   --ink-soft: #3d3c37;
   --muted: #66635b;
@@ -239,15 +241,20 @@ select:focus {
 button,
 a {
   transition:
-    color var(--dur-fast) var(--ease-out),
-    background-color var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out),
-    opacity var(--dur-fast) var(--ease-out),
-    transform var(--dur-fast) var(--ease-snap);
+    color var(--dur) var(--ease-out),
+    background-color var(--dur) var(--ease-out),
+    border-color var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out),
+    opacity var(--dur) var(--ease-out),
+    filter var(--dur) var(--ease-out),
+    transform var(--dur) var(--ease-out),
+    scale var(--dur-fast) var(--ease-out);
 }
 
+/* Al pulsar se encoge un poco con `scale` (no con transform), así no pisa la
+   posición de botones que ya usan transform para centrarse. */
 button:active:not(:disabled),
-a:active { transform: translateY(1px); }
+a:active { scale: .97; transition-duration: var(--dur-instant); }
 
 /* Bloque accionable moderno con bordes suaves y elevación sutil */
 .block,
@@ -768,6 +775,19 @@ poly-topic-review * { box-sizing: border-box; }
 
 .reveal { animation: poly-rise var(--dur-slow) var(--ease-out) both; }
 
+/* Cambio de módulo (Crear, Galería, Mi marca): la barra lateral se queda quieta
+   y solo el contenido se funde y sube unos píxeles. */
+.workspace-header { view-transition-name: poly-rail; }
+#main-content { view-transition-name: poly-page; }
+::view-transition-group(poly-rail) { animation: none; }
+::view-transition-old(poly-rail), ::view-transition-new(poly-rail) { animation: none; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--dur-slow); }
+::view-transition-old(poly-page) { animation: poly-page-out 160ms var(--ease-in) both; }
+::view-transition-new(poly-page) { animation: poly-page-in 340ms var(--ease-out) both; }
+::view-transition-group(poly-page) { animation-duration: 340ms; animation-timing-function: var(--ease-out); }
+@keyframes poly-page-out { to { opacity: 0; transform: translateY(-6px); filter: blur(2px); } }
+@keyframes poly-page-in { from { opacity: 0; transform: translateY(14px); filter: blur(3px); } }
+
 /* Punto vivo: marca que el dato es de hoy sin gastar una palabra. */
 .live-dot {
   display: inline-block;
@@ -805,10 +825,10 @@ poly-topic-review * { box-sizing: border-box; }
 
 /* La navegación acompaña al espacio de trabajo sin ocupar el área de edición. */
 @media (min-width: 901px) {
-  body:has(poly-app-header) { margin-left: 236px; transition: margin-left .18s ease; }
+  body:has(poly-app-header) { margin-left: 236px; transition: margin-left var(--dur-slow) var(--ease-out); }
   body:has(poly-app-header) .skip-link { left: 248px; }
-  body.sidebar-collapsed:has(poly-app-header) { margin-left: 68px; }
-  body.sidebar-collapsed:has(poly-app-header) .skip-link { left: 80px; }
+  body.sidebar-collapsed:has(poly-app-header) { margin-left: 72px; }
+  body.sidebar-collapsed:has(poly-app-header) .skip-link { left: 84px; }
 }
 
 /* Carrusel v2: caras de los cuatro sistemas visuales. */
@@ -842,4 +862,12 @@ poly-topic-review * { box-sizing: border-box; }
   font-weight: 400;
   font-display: swap;
   src: url("/fonts/instrument-serif-latin-400-italic.woff2") format("woff2");
+}
+
+/* Acento de la marca: «Mi marca» lo pone en <html> como --brand-accent y toda la
+   app (botones, activos, focos) lo usa en lugar del naranja de Polyedro. */
+:root[data-brand-accent] {
+  --accent-warm: var(--brand-accent);
+  --accent-warm-ink: var(--brand-accent-ink);
+  --accent-warm-soft: color-mix(in oklch, var(--brand-accent) 20%, var(--paper));
 }

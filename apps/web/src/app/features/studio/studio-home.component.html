@@ -1,284 +1,281 @@
 <poly-app-header section="Estudio" [brandId]="brandId" />
 <main id="main-content" tabindex="-1" class="workspace-shell studio-shell">
-  <form id="idea" class="idea-panel" (ngSubmit)="generate()" aria-labelledby="idea-title">
-    <div class="idea-top">
-      <div class="idea-heading">
-        <div class="title-row">
-          <h1 id="idea-title">Trae una idea. Sale lista para publicar.</h1>
-        </div>
-        <p class="intro">Elige formato, estilo y colores a simple vista. Investigamos el tema y diseñamos cada lámina.</p>
+  <form id="idea" class="create" [class.is-busy]="busy()" (ngSubmit)="generate()" aria-labelledby="idea-title">
+    <header class="create-head">
+      <h1 id="idea-title">Crea tu próxima publicación</h1>
+      <div class="head-right">
+        <a class="brand-chip" [routerLink]="['/brands', brandId, 'marca']" [title]="kitEmpty() ? 'Define tu marca' : 'Editar mi marca'">
+          @if(kit().logo; as logo){<img [src]="logo" alt="">}
+          @else {<span class="chip-dots"><i [style.background]="kit().palette.primary"></i><i [style.background]="kit().palette.secondary"></i></span>}
+          <span>{{kitEmpty() ? 'Define tu marca' : (kit().name || 'Mi marca')}}</span>
+        </a>
+        @if(ideasLeft() !== null){
+          <span class="quota" aria-label="Cuota diaria del estudio"><strong>{{ideasLeft()}}</strong> ideas hoy</span>
+        }
       </div>
-      @if(ideasLeft() !== null){
-        <div class="quota-pill" aria-label="Cuota diaria del estudio">
-          <strong>{{ideasLeft()}}</strong>
-          <span>ideas hoy</span>
-        </div>
-      }
-    </div>
+    </header>
 
-    <fieldset class="idea-body studio-split" [disabled]="busy()">
-      <!-- Columna izquierda: Idea + Controles + Paleta amigable -->
-      <div class="studio-left">
-        <div class="controls-strip">
-          <div class="segmented" role="radiogroup" aria-label="Formato de publicación">
-            <button type="button" role="radio" [attr.aria-checked]="format==='carousel'" [class.selected]="format==='carousel'" (click)="format='carousel'">
-              <strong>Carrusel</strong><small>5–7 láminas</small>
-            </button>
-            <button type="button" role="radio" [attr.aria-checked]="format==='single'" [class.selected]="format==='single'" (click)="format='single'">
-              <strong>Imagen</strong><small>1 pieza</small>
-            </button>
-          </div>
-
-          <div class="segmented" role="radiogroup" aria-label="Motor visual">
-            <button type="button" role="radio" [attr.aria-checked]="approach==='full-ai'" [class.selected]="approach==='full-ai'" (click)="approach='full-ai'">
-              <poly-icon name="sparkles" [size]="14" />
-              <span><strong>Arte IA</strong><small>Acabado estudio</small></span>
-            </button>
-            <button type="button" role="radio" [attr.aria-checked]="approach==='editorial'" [class.selected]="approach==='editorial'" (click)="approach='editorial'">
-              <poly-icon name="layers" [size]="14" />
-              <span><strong>Por capas</strong><small>100% editable</small></span>
-            </button>
-          </div>
-        </div>
-
-        @if(activeComposition(); as comp){
-          <div class="active-comp-banner" role="status">
-            @if(comp.thumbnailDataUrl){
-              <img [src]="comp.thumbnailDataUrl" alt="" class="active-comp-thumb">
-            }
-            <div class="active-comp-info">
-              <strong>Usando composición: {{comp.name}}</strong>
-              <small>Mantendremos este estilo y colores con tu nueva información.</small>
-            </div>
-            <button type="button" class="active-comp-clear" (click)="clearComposition()" aria-label="Quitar composición">✕</button>
-          </div>
-        }
-
-        <div class="prompt-box">
-          <label class="sr-only" for="idea-text">Tu idea</label>
-          <textarea
-            id="idea-text"
-            name="idea"
-            rows="4"
-            maxlength="4000"
-            [(ngModel)]="idea"
-            required
-            placeholder="Escribe un tema, una comparación o pega un enlace…"
-            (keydown.meta.enter)="generate()"
-            (keydown.control.enter)="generate()"></textarea>
-          <div class="prompt-bar">
-            <span class="shortcut-hint">⌘↵ generar</span>
-            <div class="prompt-actions">
-              @if(busy()){
-                <p role="status" class="creating"><span class="spinner" aria-hidden="true"></span>{{stage()}}</p>
-                <button type="button" class="ghost-cancel" (click)="cancel()">Cancelar</button>
-              } @else {
-                <button type="button" class="ghost-save-preset" (click)="saveCurrentPreset()" title="Guardar este estilo y colores como composición reutilizable">
-                  <poly-icon name="bookmark" [size]="14" />
-                  <span>Guardar ajuste</span>
-                </button>
-                <button class="primary-studio generate" type="submit" [disabled]="idea.trim().length < 4">
-                  <poly-icon name="sparkles" [size]="15" />
-                  <span>Generar {{format==='carousel' ? 'carrusel' : 'imagen'}}</span>
-                  <poly-icon name="arrow-right" [size]="15" />
-                </button>
-              }
-            </div>
-          </div>
-        </div>
-
-        @if(!idea.trim()){
-          <div class="examples" aria-label="Ideas de ejemplo">
-            @for(example of examples;track example){
-              <button type="button" (click)="idea=example">{{example}}</button>
-            }
-          </div>
-        }
-
-        <!-- Selector de colores user-friendly (1 clic + chips editables sin scroll) -->
-        <div class="color-studio">
-          <div class="color-studio-head">
-            <span class="section-label">
-              <poly-icon name="palette" [size]="13" />
-              Paleta de colores
-            </span>
-            @if(savedToast()){
-              <span class="saved-toast" role="status">{{savedToast()}}</span>
-            }
-          </div>
-
-          <div class="color-presets" role="radiogroup" aria-label="Paletas rápidas">
-            <button type="button" class="palette-chip" role="radio" [attr.aria-checked]="colorPresetId==='auto'" [class.selected]="colorPresetId==='auto'" (click)="chooseColorPreset('auto')">
-              <span class="dots dots-auto" aria-hidden="true">✦</span>
-              <span>Del estilo</span>
-            </button>
-            @for(preset of colorPresets; track preset.id){
-              <button type="button" class="palette-chip" role="radio" [attr.aria-checked]="colorPresetId===preset.id" [class.selected]="colorPresetId===preset.id" (click)="chooseColorPreset(preset)">
-                <span class="dots" aria-hidden="true">
-                  <i [style.background]="preset.palette.primary"></i>
-                  <i [style.background]="preset.palette.secondary"></i>
-                  <i [style.background]="preset.palette.tertiary"></i>
-                </span>
-                <span>{{preset.label}}</span>
+    <fieldset class="create-fields" [disabled]="busy()"><div class="create-grid">
+      <div class="steps">
+        <!-- 1 · Qué publicas -->
+        <section class="step" aria-labelledby="s1">
+          <h2 id="s1"><span class="num">1</span>¿Qué vas a publicar?</h2>
+          <div class="types" role="radiogroup" aria-labelledby="s1">
+            @for(t of types; track t.id){
+              <button type="button" class="type" role="radio" [attr.aria-checked]="type()===t.id" [class.on]="type()===t.id" (click)="chooseType(t.id)">
+                <poly-icon [name]="t.icon" [size]="16" />
+                <span><strong>{{t.label}}</strong><small>{{t.detail}}</small></span>
               </button>
             }
           </div>
+        </section>
 
-          <div class="custom-swatches" aria-label="Ajustar colores manualmente">
-            <label class="swatch-pill" [class.active]="colorPresetId!=='auto'">
-              <span class="swatch-dot" [style.background]="palette.primary"></span>
-              <span class="swatch-text"><strong>Principal</strong><small>{{palette.primary}}</small></span>
-              <input type="color" name="primary" [(ngModel)]="palette.primary" (ngModelChange)="onCustomColorChange()">
-            </label>
-            <label class="swatch-pill" [class.active]="colorPresetId!=='auto'">
-              <span class="swatch-dot" [style.background]="palette.secondary"></span>
-              <span class="swatch-text"><strong>Acento</strong><small>{{palette.secondary}}</small></span>
-              <input type="color" name="secondary" [(ngModel)]="palette.secondary" (ngModelChange)="onCustomColorChange()">
-            </label>
-            <label class="swatch-pill" [class.active]="colorPresetId!=='auto'">
-              <span class="swatch-dot" [style.background]="palette.tertiary"></span>
-              <span class="swatch-text"><strong>Detalle</strong><small>{{palette.tertiary}}</small></span>
-              <input type="color" name="tertiary" [(ngModel)]="palette.tertiary" (ngModelChange)="onCustomColorChange()">
-            </label>
-          </div>
-        </div>
-      </div>
-
-      <!-- Columna derecha: Estilos curados + Mis composiciones guardadas -->
-      <div class="studio-right">
-        <div class="visual-tabs-head">
-          <div class="visual-tabs" role="tablist" aria-label="Origen del estilo visual">
-            <button type="button" role="tab" [attr.aria-selected]="visualTab()==='styles'" [class.active]="visualTab()==='styles'" (click)="visualTab.set('styles')">
-              Estilos
-              <span class="tab-count">{{styles.length}}</span>
-            </button>
-            <button type="button" role="tab" [attr.aria-selected]="visualTab()==='saved'" [class.active]="visualTab()==='saved'" (click)="visualTab.set('saved')">
-              Mis composiciones
-              <span class="tab-count">{{compositions().length}}</span>
-            </button>
-          </div>
-          <span class="style-active-pill">{{selectedStyleLabel()}}</span>
-        </div>
-
-        @if(visualTab() === 'styles'){
-          <div class="ref-style-grid" role="radiogroup" aria-label="Estilo visual de referencia">
-            <button type="button" class="ref-card ref-card-auto" role="radio" [attr.aria-checked]="!activeComposition() && style===''" [class.selected]="!activeComposition() && style===''" (click)="chooseStyle('')">
-              <div class="ref-thumb ref-thumb-auto" aria-hidden="true">
-                <poly-icon name="sparkles" [size]="20" />
-                <span>AUTO</span>
-              </div>
-              <div class="ref-overlay">
-                <strong>Automático</strong>
-              </div>
-              @if(!activeComposition() && style===''){<span class="ref-check" aria-hidden="true">✓</span>}
-            </button>
-            @for(item of styles;track item.id){
-              <button type="button" class="ref-card" role="radio" [attr.aria-checked]="!activeComposition() && style===item.id" [class.selected]="!activeComposition() && style===item.id" (click)="chooseStyle(item.id)" [title]="item.label + ' — ' + item.detail">
-                <div class="ref-thumb">
-                  <img [src]="item.image" [alt]="'Referencia ' + item.label" loading="lazy">
-                </div>
-                <div class="ref-overlay">
-                  <strong>{{item.label}}</strong>
-                </div>
-                @if(!activeComposition() && style===item.id){<span class="ref-check" aria-hidden="true">✓</span>}
-              </button>
-            }
-          </div>
-        } @else {
-          @if(!compositions().length){
-            <div class="saved-empty">
-              <poly-icon name="bookmark" [size]="22" />
-              <strong>Aún no tienes composiciones guardadas</strong>
-              <p>Cuando te guste cómo quedó una pieza en el editor, pulsa <b>«Guardar composición»</b> (o «Guardar ajuste» aquí) para reutilizar su estilo y colores con nueva información.</p>
+        <!-- 2 · Idea y referencias -->
+        <section class="step" aria-labelledby="s2">
+          <h2 id="s2"><span class="num">2</span>{{type()==='product' ? 'Tu producto' : 'Tu idea'}}</h2>
+          @if(type()==='product'){
+            <div class="product-fields">
+              <label class="pfield grow"><span>Nombre</span><input name="pname" [(ngModel)]="product.name" maxlength="80" placeholder="Taza Mar de gres"></label>
+              <label class="pfield price"><span>Precio</span><input name="pprice" [(ngModel)]="product.price" maxlength="20" placeholder="$24"></label>
+              <label class="pfield full"><span>Detalles</span><textarea name="pdetails" rows="2" [(ngModel)]="product.details" maxlength="1200" [placeholder]="typeInfo().placeholder" (keydown.meta.enter)="generate()" (keydown.control.enter)="generate()"></textarea></label>
             </div>
           } @else {
-            <div class="saved-grid">
-              @for(comp of compositions(); track comp.id){
-                <div class="saved-card" role="button" tabindex="0" [class.selected]="activeComposition()?.id === comp.id" (click)="applyComposition(comp)" (keydown.enter)="applyComposition(comp)">
-                  <div class="saved-thumb">
-                    @if(comp.thumbnailDataUrl){
-                      <img [src]="comp.thumbnailDataUrl" [alt]="comp.name" loading="lazy">
-                    } @else {
-                      <div class="ref-thumb-auto"><poly-icon name="layers" [size]="18" /></div>
-                    }
-                    <button type="button" class="saved-delete" title="Eliminar composición" aria-label="Eliminar composición" (click)="deleteComposition(comp.id, $event)">✕</button>
-                    @if(activeComposition()?.id === comp.id){<span class="ref-check" aria-hidden="true">✓</span>}
-                  </div>
-                  <div class="saved-meta">
-                    <strong>{{comp.name}}</strong>
-                    <div class="saved-sub">
-                      <span>{{comp.format === 'carousel' ? 'Carrusel' : 'Imagen'}} · {{comp.approach === 'full-ai' ? 'IA' : 'Capas'}}</span>
-                      @if(comp.palette){
-                        <span class="dots mini" aria-hidden="true">
-                          <i [style.background]="comp.palette.primary"></i>
-                          <i [style.background]="comp.palette.secondary"></i>
-                          <i [style.background]="comp.palette.tertiary"></i>
-                        </span>
-                      }
-                    </div>
-                  </div>
+            <label class="sr-only" for="idea-text">Tu idea</label>
+            <textarea id="idea-text" class="idea" name="idea" rows="2" maxlength="4000" [(ngModel)]="idea" [placeholder]="typeInfo().placeholder"
+              (keydown.meta.enter)="generate()" (keydown.control.enter)="generate()"></textarea>
+            @if(!idea.trim()){
+              <div class="examples" aria-label="Ideas de ejemplo">
+                @for(example of typeInfo().examples; track example){
+                  <button type="button" (click)="idea=example">{{example}}</button>
+                }
+              </div>
+            }
+          }
+
+          <div class="refs" [class.drag]="dragging()" (dragover)="$event.preventDefault(); dragging.set(true)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
+            <div class="refs-head">
+              <span class="label"><poly-icon name="image" [size]="14" />Referencias <em>opcional</em></span>
+              <button type="button" class="link" (click)="guideOpen.set(!guideOpen())" [attr.aria-expanded]="guideOpen()">
+                <poly-icon name="help" [size]="13" />¿Qué imágenes subo?
+              </button>
+            </div>
+            @if(guideOpen()){
+              <div class="guide">
+                <p>Sube <b>1 a 3 publicaciones que te gusten</b> y copiaremos su estilo, no su contenido.</p>
+                <ul>
+                  <li><poly-icon name="check" [size]="13" />Publicaciones o carruseles con el estilo que buscas: colores, fotos, tipografía.</li>
+                  <li><poly-icon name="check" [size]="13" />Que se parezcan entre sí: un solo estilo da mejor resultado que tres distintos.</li>
+                  <li><poly-icon name="x" [size]="13" />Capturas con mucho texto, memes o fotos borrosas.</li>
+                </ul>
+                <p class="small">La primera es la principal. Las referencias fijas de tu marca se guardan en <a [routerLink]="['/brands', brandId, 'marca']">Mi marca</a>.</p>
+              </div>
+            }
+            <div class="ref-row">
+              @for(r of refs(); track r.id; let i = $index){
+                <figure class="ref">
+                  <img [src]="r.url" alt="Referencia {{i+1}}">
+                  @if(i===0){<span class="main">Principal</span>}
+                  <button type="button" class="ref-x" (click)="removeRef(r.id)" aria-label="Quitar referencia {{i+1}}"><poly-icon name="x" [size]="12" /></button>
+                </figure>
+              }
+              @if(refs().length < 3){
+                <label class="ref-add">
+                  <poly-icon name="upload" [size]="18" />
+                  <span>{{refs().length ? 'Añadir' : 'Arrastra o elige imágenes'}}</span>
+                  <input type="file" accept="image/*" multiple (change)="onPickRefs($any($event.target))">
+                </label>
+              }
+            </div>
+            @if(usingBrandRefs()){
+              <p class="refs-read"><poly-icon name="bookmark" [size]="13" />Sin referencias propias: usamos las de tu marca ({{refsSummary()}}).</p>
+            } @else if(refs().length && refsSummary()){
+              <p class="refs-read"><poly-icon name="eye" [size]="13" />Vemos {{refsSummary()}}.</p>
+            }
+            @if(hasAnyRefs()){
+              <label class="as-style" [class.on]="refsAsStyle()">
+                <input type="checkbox" [checked]="refsAsStyle()" (change)="refsAsStyle.set($any($event.target).checked)">
+                <span class="tick" aria-hidden="true"><poly-icon name="check" [size]="12" /></span>
+                <span><strong>Usar {{refs().length > 1 || (!refs().length && (kit().refs?.length ?? 0) > 1) ? 'estas imágenes' : 'esta imagen'}} como estilo</strong>
+                <small>Si no lo marcas, solo nos ayudan a recomendarte un estilo.</small></span>
+              </label>
+              @if(refsAsStyle()){
+                <div class="as-style-note" role="note">
+                  <poly-icon name="help" [size]="15" />
+                  <p>Copiaremos el estilo visual de {{refs().length ? 'tus referencias' : 'las referencias de tu marca'}}: colores, tipografía, tratamiento de la foto y composición. <b>Los estilos predeterminados no se usarán.</b> Seguimos aplicando nuestras reglas de calidad: texto legible, retícula ordenada, márgenes seguros y español sin errores.</p>
                 </div>
               }
+            }
+          </div>
+        </section>
+      </div>
+
+      <!-- 3 · Estilo: una carta a la vez -->
+      <aside class="deck" aria-labelledby="s3">
+        <div class="deck-head">
+          <h2 id="s3"><span class="num">3</span>Estilo</h2>
+          @if(!customStyleOn()){<button type="button" class="link" (click)="galleryOpen.set(true)"><poly-icon name="layout" [size]="13" />Ver todos</button>}
+        </div>
+        @if(customStyleOn()){
+          <div class="card-stage">
+            <div class="card-face custom" data-dir="next">
+              <span class="badge">Tu estilo propio</span>
+              @if(styleRefImage(); as img){<img [src]="img" alt="Tu referencia de estilo" (load)="$any($event.target).classList.add('ready')">}
+            </div>
+          </div>
+          <div class="card-meta" data-dir="next">
+            <strong>Estilo de tus referencias</strong>
+            <small>{{refsSummary() ? 'Vemos ' + refsSummary() : 'Copiamos su estética con contenido nuevo'}}</small>
+            <em>Desmarca «usar como estilo» para volver a los estilos predeterminados</em>
+          </div>
+        } @else if(activeComposition(); as comp){
+          <div class="card-face">
+            @if(comp.thumbnailDataUrl){<img [src]="comp.thumbnailDataUrl" [alt]="comp.name">}
+            <div class="card-meta"><strong>{{comp.name}}</strong><small>Tu composición guardada</small></div>
+          </div>
+          <button type="button" class="link" (click)="activeComposition.set(null)">Volver a los estilos</button>
+        } @else if(current(); as sug){
+          @if(styleById.get(sug.id); as st){
+            <div class="card-stage">
+              <button type="button" class="nav prev" (click)="step(-1)" aria-label="Estilo anterior"><poly-icon name="arrow-left" [size]="16" /></button>
+              @for(k of [sug.id]; track k){
+                <button type="button" class="card-face zoomable" [attr.data-dir]="dir()" (click)="openDetail(sug.id)" [attr.aria-label]="'Ver en detalle el estilo ' + st.label">
+                  @if(deckIndex() < 3){<span class="badge">{{deckIndex()===0 ? 'Mejor opción' : 'Recomendado'}}</span>}
+                  <span class="zoom-hint"><poly-icon name="eye" [size]="14" />Ver en detalle</span>
+                  <img [src]="cover(sug.id)" (load)="$any($event.target).classList.add('ready')" (error)="coverFallback($event, sug.id)" [alt]="'Ejemplo del estilo ' + st.label">
+                </button>
+              }
+              <button type="button" class="nav next" (click)="step(1)" aria-label="Estilo siguiente"><poly-icon name="arrow-right" [size]="16" /></button>
+            </div>
+            @for(k of [sug.id]; track k){
+              <div class="card-meta" [attr.data-dir]="dir()">
+                <strong>{{st.label}}</strong>
+                <small>{{st.detail}}</small>
+                <em>{{sug.reason}}</em>
+              </div>
+            }
+            <div class="dots" aria-hidden="true">
+              @for(s of suggestions(); track s.id; let i = $index){<i [class.on]="i===deckIndex()" [class.rec]="i < 3"></i>}
             </div>
           }
         }
-      </div>
-    </fieldset>
+      </aside>
+    </div></fieldset>
 
+    <!-- Barra final: dos ajustes y un solo botón -->
+    <div class="go">
+      <div class="go-settings">
+        <div class="seg" role="radiogroup" aria-label="Formato">
+          <button type="button" role="radio" [attr.aria-checked]="format==='carousel'" [class.on]="format==='carousel'" (click)="format='carousel'" [disabled]="busy()">Carrusel</button>
+          <button type="button" role="radio" [attr.aria-checked]="format==='single'" [class.on]="format==='single'" (click)="format='single'" [disabled]="busy()">Imagen</button>
+        </div>
+        <div class="seg" role="radiogroup" aria-label="Acabado">
+          <button type="button" role="radio" [attr.aria-checked]="approach==='full-ai'" [class.on]="approach==='full-ai'" (click)="approach='full-ai'" [disabled]="busy()" title="Cada lámina se pinta con IA: mejor acabado">Arte IA</button>
+          <button type="button" role="radio" [attr.aria-checked]="approach==='editorial'" [class.on]="approach==='editorial'" (click)="approach='editorial'" [disabled]="busy()" title="Texto y fotos en capas: todo editable">Por capas</button>
+        </div>
+        @if(styleLabel()){<span class="go-style">Estilo: <b>{{styleLabel()}}</b></span>}
+      </div>
+      @if(busy()){
+        <p role="status" class="creating"><span class="spinner" aria-hidden="true"></span>@for(t of [stage()]; track t){<span class="stage-text">{{t}}</span>}</p>
+        <button type="button" class="ghost-cancel" (click)="cancel()">Cancelar</button>
+      } @else {
+        <button class="primary-studio generate" type="submit" [disabled]="!canGenerate()">
+          <poly-icon name="sparkles" [size]="15" />
+          <span>Crear {{format==='carousel' ? 'carrusel' : 'imagen'}}</span>
+        </button>
+      }
+    </div>
+
+    @if(busy()){<span class="busy-bar" aria-hidden="true"></span>}
     @if(error()){<p class="error" role="alert">{{error()}}</p>}
   </form>
 
-  <section class="studio-pieces" aria-labelledby="pieces-title">
-    <header class="gallery-head">
-      <div>
-        <h2 id="pieces-title">Galería del estudio</h2>
-        <p class="muted">Abre cualquier pieza en el editor para retocar capas, generar arte IA o exportar en 2×.</p>
-      </div>
-      @if(pieces().length){
-        <span class="gallery-count">{{pieces().length}} {{pieces().length === 1 ? 'pieza' : 'piezas'}}</span>
-      }
-    </header>
-
-    @if(loading()){
-      <div class="piece-grid skeleton-grid" role="status" aria-label="Cargando galería">
-        @for(n of [1,2,3,4]; track n){
-          <div class="piece-skeleton">
-            <span class="sk-thumb"></span>
-            <span class="sk-line"></span>
-            <span class="sk-line short"></span>
-          </div>
-        }
-      </div>
-    } @else if(!pieces().length){
-      <div class="empty-gallery">
-        <poly-icon name="layout" [size]="24" />
-        <p>Todavía no hay piezas en el estudio. Escribe tu primera idea arriba.</p>
-      </div>
-    } @else {
-      <ul class="piece-grid">
-        @for(piece of pieces();track piece.id){
-          <li>
-            <a class="piece-card" [routerLink]="['/brands',brandId,'outputs',piece.id]">
-              <div class="piece-thumb" [style.background]="coverBg(piece)">
-                @if(thumbs()[piece.id]; as url){
-                  <img [src]="url" [alt]="piece.title || 'Vista previa de pieza'" loading="lazy">
-                }@else{
-                  <div class="piece-thumb-fallback">
-                    <span>{{coverHeading(piece)}}</span>
-                  </div>
-                }
-                <span class="slide-badge">
-                  {{slideCount(piece) > 1 ? slideCount(piece) + ' láminas' : 'Imagen'}}
-                </span>
-              </div>
-              <div class="piece-meta">
-                <strong>{{piece.title || 'Sin título'}}</strong>
-                <small>{{piece.updated_at | date:'d MMM, HH:mm'}}</small>
-              </div>
-            </a>
-          </li>
-        }
-      </ul>
-    }
-  </section>
 </main>
+
+  <!-- Galería de estilos en grande -->
+  @if(galleryOpen()){
+    <div class="gallery-backdrop" animate.leave="closing" (click)="galleryOpen.set(false)">
+      <div class="gallery" role="dialog" aria-modal="true" aria-labelledby="gal-title" (click)="$event.stopPropagation()">
+        <header>
+          <div>
+            <h2 id="gal-title">Estilos para {{typeInfo().label.toLowerCase()}}</h2>
+            <p>Pasa el cursor para ver de qué va cada estilo. Haz clic para verlo en detalle.</p>
+          </div>
+          <button type="button" class="close" (click)="galleryOpen.set(false)" aria-label="Cerrar galería"><poly-icon name="x" [size]="18" /></button>
+        </header>
+        <div class="gal-scroll">
+          @if(compositions().length){
+            <h3>Tus composiciones</h3>
+            <div class="gal-grid">
+              @for(comp of compositions(); track comp.id){
+                <div class="gal-card" role="button" tabindex="0" [class.on]="activeComposition()?.id===comp.id" (click)="applyComposition(comp)" (keydown.enter)="applyComposition(comp)">
+                  @if(comp.thumbnailDataUrl){<img [src]="comp.thumbnailDataUrl" [alt]="comp.name" loading="lazy">}@else{<span class="mini-empty"><poly-icon name="layers" [size]="18" /></span>}
+                  <span class="gal-hover"><strong>{{comp.name}}</strong><small>{{comp.format === 'carousel' ? 'Carrusel' : 'Imagen'}} · {{comp.approach === 'full-ai' ? 'Arte IA' : 'Por capas'}}</small></span>
+                  <button type="button" class="ref-x" (click)="deleteComposition(comp.id, $event)" aria-label="Eliminar composición"><poly-icon name="x" [size]="11" /></button>
+                </div>
+              }
+            </div>
+            <h3>Estilos</h3>
+          }
+          <div class="gal-grid">
+            @for(sug of suggestions(); track sug.id; let i = $index){
+              @if(styleById.get(sug.id); as st){
+                <button type="button" class="gal-card" [class.on]="!activeComposition() && style()===sug.id" (click)="openDetail(sug.id)">
+                  <img [src]="cover(sug.id)" (error)="coverFallback($event, sug.id)" [alt]="'Ejemplo del estilo ' + st.label" loading="lazy">
+                  @if(i < 3){<span class="badge">{{i===0 ? 'Mejor opción' : 'Recomendado'}}</span>}
+                  <span class="gal-name">{{st.label}}</span>
+                  <span class="gal-hover"><strong>{{st.label}}</strong><small>{{st.detail}}</small><em>{{sug.reason}}</em></span>
+                </button>
+              }
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+<!-- Detalle de un estilo: imagen grande con puntos sobre cada elemento y la descripción al lado -->
+@if(detail(); as d){
+  <div class="detail-backdrop" animate.leave="closing" (click)="closeDetail()">
+    <div class="detail" role="dialog" aria-modal="true" aria-labelledby="detail-title" (click)="$event.stopPropagation()">
+      <button type="button" class="close detail-close" (click)="closeDetail()" aria-label="Cerrar detalle"><poly-icon name="x" [size]="18" /></button>
+      <div class="detail-media">
+        <button type="button" class="nav prev" (click)="detailStep(-1)" aria-label="Estilo anterior"><poly-icon name="arrow-left" [size]="16" /></button>
+        @for(k of [d.id]; track k){
+          <figure class="detail-figure" [attr.data-dir]="detailDir()">
+            <img [src]="cover(d.id)" (load)="onDetailLoad($event)" (error)="coverFallback($event, d.id)" [alt]="'Ejemplo del estilo ' + d.label">
+            @for(sp of detailSpots(); track $index; let n = $index){
+              <button type="button" class="spot" [class.on]="activeSpot()===n" [style.left.%]="sp[1]" [style.top.%]="sp[2]" [style.--d]="n"
+                (mouseenter)="activeSpot.set(n)" (mouseleave)="activeSpot.set(null)" (focus)="activeSpot.set(n)" (blur)="activeSpot.set(null)"
+                [attr.aria-label]="spotLabel[sp[0]] + ': ' + spotText(d.traits, sp[0])">
+                <span class="spot-dot">{{n + 1}}</span>
+                <span class="spot-tip" [class.left]="sp[1] > 58" [class.up]="sp[2] > 70"><strong>{{spotLabel[sp[0]]}}</strong>{{spotText(d.traits, sp[0])}}</span>
+              </button>
+            }
+          </figure>
+        }
+        <button type="button" class="nav next" (click)="detailStep(1)" aria-label="Estilo siguiente"><poly-icon name="arrow-right" [size]="16" /></button>
+      </div>
+      @for(k of [d.id]; track k){
+        <aside class="detail-info">
+          @if(d.rank < 3){<span class="badge static">{{d.rank===0 ? 'Mejor opción' : 'Recomendado'}}</span>}
+          <h2 id="detail-title">{{d.label}}</h2>
+          <p class="detail-sub">{{d.detail}}</p>
+          @if(d.reason){<p class="detail-reason"><poly-icon name="sparkles" [size]="13" />{{d.reason}}</p>}
+          <ul class="traits">
+            @for(row of d.rows; track row.kind){
+              <li [class.on]="activeKind()===row.kind" (mouseenter)="hoverKind(row.kind)" (mouseleave)="activeSpot.set(null)">
+                @if(row.n){<span class="spot-dot sm">{{row.n}}</span>}@else{<span class="spot-dot sm ghost"></span>}
+                <span><strong>{{row.label}}</strong>{{row.text}}</span>
+              </li>
+            }
+          </ul>
+          <p class="best"><b>Ideal para:</b> {{d.traits.best}}</p>
+          <div class="detail-actions">
+            <span class="detail-count">{{d.rank + 1}} / {{suggestions().length}}</span>
+            <button type="button" class="primary-studio use" (click)="useDetail()"><poly-icon name="check" [size]="15" />{{style()===d.id && !activeComposition() ? 'Estilo elegido' : 'Usar este estilo'}}</button>
+          </div>
+        </aside>
+      }
+    </div>
+  </div>
+}

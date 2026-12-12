@@ -3,7 +3,7 @@
   @if(!loading() && !output()){
     <section class="studio-status">
       <p role="alert" class="error">{{error() || 'No se encontró esta pieza.'}}</p>
-      <a class="secondary" [routerLink]="['/brands',brandId,'estudio']">← Volver a mis piezas</a>
+      <a class="secondary" [routerLink]="['/brands',brandId,'galeria']">← Volver a la galería</a>
     </section>
   }
   @if(output();as o){

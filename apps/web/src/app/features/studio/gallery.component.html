@@ -1,0 +1,62 @@
+<poly-app-header section="Galería" [brandId]="brandId" />
+<main id="main-content" tabindex="-1" class="workspace-shell gallery-shell">
+    @if(error()){<p class="error" role="alert">{{error()}}</p>}
+  <section class="studio-pieces" aria-labelledby="pieces-title">
+    <header class="gallery-head">
+      <div>
+        <h1 id="pieces-title">Galería</h1>
+        <p class="muted">Abre cualquier pieza en el editor para retocar capas, generar arte IA o exportar en 2×.</p>
+      </div>
+      <a class="new-btn" [routerLink]="['/brands', brandId, 'estudio']"><poly-icon name="plus" [size]="15" />Nueva publicación</a>
+    </header>
+    @if(pieces().length){
+      <div class="filters" role="radiogroup" aria-label="Filtrar por formato">
+        <button type="button" role="radio" [attr.aria-checked]="filter()==='all'" [class.on]="filter()==='all'" (click)="filter.set('all')">Todo <em>{{pieces().length}}</em></button>
+        <button type="button" role="radio" [attr.aria-checked]="filter()==='carousel'" [class.on]="filter()==='carousel'" (click)="filter.set('carousel')">Carruseles</button>
+        <button type="button" role="radio" [attr.aria-checked]="filter()==='single'" [class.on]="filter()==='single'" (click)="filter.set('single')">Imágenes</button>
+      </div>
+    }
+
+    @if(loading()){
+      <div class="piece-grid skeleton-grid" role="status" aria-label="Cargando galería">
+        @for(n of [1,2,3,4]; track n){
+          <div class="piece-skeleton">
+            <span class="sk-thumb"></span>
+            <span class="sk-line"></span>
+            <span class="sk-line short"></span>
+          </div>
+        }
+      </div>
+    } @else if(!pieces().length){
+      <div class="empty-gallery">
+        <poly-icon name="layout" [size]="24" />
+        <p>Todavía no hay piezas. Crea tu primera publicación en el estudio.</p>
+      </div>
+    } @else {
+      <ul class="piece-grid">
+        @for(piece of shown();track piece.id; let i = $index){
+          <li [style.--i]="i">
+            <a class="piece-card" [routerLink]="['/brands',brandId,'outputs',piece.id]">
+              <div class="piece-thumb" [style.background]="coverBg(piece)">
+                @if(thumbs()[piece.id]; as url){
+                  <img [src]="url" [alt]="piece.title || 'Vista previa de pieza'" loading="lazy">
+                }@else{
+                  <div class="piece-thumb-fallback">
+                    <span>{{coverHeading(piece)}}</span>
+                  </div>
+                }
+                <span class="slide-badge">
+                  {{slideCount(piece) > 1 ? slideCount(piece) + ' láminas' : 'Imagen'}}
+                </span>
+              </div>
+              <div class="piece-meta">
+                <strong>{{piece.title || 'Sin título'}}</strong>
+                <small>{{piece.updated_at | date:'d MMM, HH:mm'}}</small>
+              </div>
+            </a>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</main>

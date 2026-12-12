@@ -46,7 +46,11 @@ export type StudioStyleId =
   | "data-editorial"
   | "anatomy-grid"
   | "clay-editorial";
-export type IdeaRequest = { idea: string; format: IdeaFormat; approach?: IdeaApproach; style?: StudioStyleId; palette?: CarouselPalette; instruction?: string; referenceImageUrl?: string };
+export type IdeaRequest = { idea: string; format: IdeaFormat; approach?: IdeaApproach; style?: StudioStyleId; /** Estilo propio sacado de las referencias: sustituye a los estilos predeterminados. */ customStyle?: string; palette?: CarouselPalette; instruction?: string; referenceImageUrl?: string;
+  /** Guía según el tipo de publicación (marca personal, técnico, producto). */
+  guidance?: string;
+  /** Logo de la marca en data URL: se coloca como capa en cada lámina. */
+  logo?: string };
 /** Contenido de una pieza dirigida por la IA: imágenes por generar y su estilo común. */
 export type DirectedContent = EditorialOutputContent & { directorArt?: PendingArt[]; directorDesign?: DirectorDesign };
 
@@ -109,10 +113,14 @@ export class StudioService {
   async createFromIdea(brandId: string, request: IdeaRequest, signal?: AbortSignal, onStage?: (stage: "research" | "direct" | "compose") => void): Promise<EditorialOutput> {
     // 1. Investigar: brief con datos, ángulo y referencias visuales.
     onStage?.("research");
-    const research = await this.job<{ brief: string; sources: Array<{ title: string; url: string }> }>("research", { idea: request.idea, instruction: request.instruction }, signal);
+    const instruction = [request.guidance, request.instruction].filter(Boolean).join(" ").slice(0, 600) || undefined;
+    const research = await this.job<{ brief: string; sources: Array<{ title: string; url: string }> }>("research", { idea: request.idea, instruction }, signal);
     // 2. Dirigir: concepto, paleta, tipografía y capas de cada lámina.
     onStage?.("direct");
-    const piece = await this.job<DirectedPiece>("direct", { ...request, brief: research.brief, sources: research.sources }, signal);
+    const { logo, guidance, customStyle, ...direct } = request;
+    if (customStyle) Object.assign(direct, { style: `propio: ${customStyle}`.slice(0, 200) });
+    const idea = guidance ? `${request.idea}\n\nTIPO DE PUBLICACIÓN: ${guidance}` : request.idea;
+    const piece = await this.job<DirectedPiece>("direct", { ...direct, idea, brief: research.brief, sources: research.sources }, signal);
     // 3. Componer las capas; las imágenes quedan pendientes para el editor.
     onStage?.("compose");
     await ensureFonts([piece.fonts.display, piece.fonts.text, piece.fonts.accent]);
@@ -131,6 +139,7 @@ export class StudioService {
       const words = slide.layers.flatMap(l => l.type === "text" ? [l.text] : []);
       slides.push({ id, heading: slide.heading || words[0] || piece.title, body: words.slice(1).join(" "), kicker: "", type: (index === 0 ? "cover" : index === piece.slides.length - 1 ? "closing" : "explain") as "cover" | "explain" | "closing", scene });
     }
+    if (logo) await this.placeLogo(brandId, logo, slides.map(s => s.scene));
     const styleReferenceUrl = request.referenceImageUrl ?? styleReferenceImageFor(request.style);
     const content: DirectedContent = {
       format: request.format, hook: piece.hook, caption: piece.caption, cta: piece.cta,
@@ -144,6 +153,17 @@ export class StudioService {
       },
     };
     return this.insert(brandId, piece.title, dossier, content);
+  }
+
+  /** Añade el logo como capa editable, arriba a la izquierda y del mismo tamaño en todas las láminas. */
+  private async placeLogo(brandId: string, logo: string, scenes: SocialCanvasScene[]) {
+    const blob = await (await fetch(logo)).blob();
+    const size = await new Promise<{ w: number; h: number }>(resolve => { const img = new Image(); img.onload = () => resolve({ w: img.naturalWidth, h: img.naturalHeight }); img.onerror = () => resolve({ w: 1, h: 1 }); img.src = logo; });
+    const asset = await this.store(brandId, blob, "logo.png");
+    for (const scene of scenes) {
+      const box = 84, ratio = size.w / size.h, width = Math.round(Math.min(260, box * Math.max(1, ratio))), height = Math.round(width / Math.max(ratio, 0.01));
+      scene.elements.push({ id: crypto.randomUUID(), type: "image", role: "logo", name: "Logo", x: scene.width - 56 - width, y: scene.height - 48 - Math.min(height, box), width, height: Math.min(height, box), imageFit: "contain", ...asset });
+    }
   }
 
   /**
