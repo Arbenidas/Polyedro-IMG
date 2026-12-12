@@ -16,7 +16,7 @@ import { IconComponent, type IconName } from '../../shared/icon.component';
 import { SLIDE_RECIPES, buildRecipeScene, type SlideRecipeCategory, type SlideRecipeId } from './slide-recipes';
 import { PublicAssetsService, type PublicAssetItem, type PublicAssetKind } from '../studio/public-assets.service';
 
-export type WorkbenchPanel = 'design' | 'text' | 'shapes' | 'image' | 'background' | 'layers' | 'slide' | 'element';
+export type WorkbenchPanel = 'templates' | 'design' | 'text' | 'shapes' | 'image' | 'background' | 'layers' | 'slide' | 'element';
 
 export const WORKBENCH_FONTS = [
   { id: 'Inter', label: 'Inter' },
@@ -101,7 +101,7 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
    * paleta ni receta que cambiar. Solo se dejan los retoques: texto, imágenes y elementos encima.
    */
   @Input() fullAi = false;
-  railTools() { return this.fullAi ? this.tools.filter(t => t.id !== 'background') : this.tools; }
+  railTools() { return this.fullAi ? this.tools.filter(t => t.id !== 'background' && t.id !== 'templates') : this.tools; }
   isGenerating(id: string | undefined) { return !!id && this.generatingSlides.includes(id); }
   generatingIndex(id: string | undefined) { return this.generatingSlides.indexOf(id ?? ''); }
   @Input() externalError = '';
@@ -151,6 +151,59 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
   readonly showroomStyleId = signal<string>('paper-cream');
   readonly showroomCategory = signal<SlideRecipeCategory | 'all'>('all');
   readonly showroomThumbs = signal<Record<string, string>>({});
+
+  /* ---------- Plantillas: todas las composiciones × ambientes, con buscador y vista previa real ---------- */
+  readonly templateQuery = signal('');
+  readonly templateCategory = signal<SlideRecipeCategory | 'all'>('all');
+  readonly templateLimit = signal(16);
+  readonly templateCategories: Array<{ id: SlideRecipeCategory | 'all'; label: string }> = [
+    { id: 'all', label: 'Todas' }, { id: 'portada', label: 'Portada' }, { id: 'contenido', label: 'Contenido' },
+    { id: 'datos', label: 'Datos' }, { id: 'visual', label: 'Visual' }, { id: 'cierre', label: 'Cierre' },
+  ];
+  private templateRun = 0;
+  templateEntries() {
+    const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const words = norm(this.templateQuery()).split(/\s+/).filter(Boolean);
+    const cat = this.templateCategory();
+    const R = this.recipes.length, A = this.ambientPresets.length;
+    const list: Array<{ key: string; recipe: (typeof SLIDE_RECIPES)[number]; ambient: AmbientPreset; order: number }> = [];
+    this.recipes.forEach((recipe, r) => {
+      if (cat !== 'all' && recipe.category !== cat) return;
+      this.ambientPresets.forEach((ambient, a) => {
+        const hay = norm([recipe.label, recipe.detail, recipe.tag, recipe.category, ambient.label, ambient.detail].join(' '));
+        if (words.some(w => !hay.includes(w))) return;
+        // Orden en diagonal: cada fila mezcla composiciones y ambientes distintos.
+        list.push({ key: `${ambient.id}:${recipe.id}`, recipe, ambient, order: ((r + a) % A) * R + r });
+      });
+    });
+    return list.sort((x, y) => x.order - y.order);
+  }
+  shownTemplates() { return this.templateEntries().slice(0, this.templateLimit()); }
+  setTemplateQuery(value: string) { this.templateQuery.set(value); this.templateLimit.set(16); this.scheduleTemplateThumbs(); }
+  setTemplateCategory(value: SlideRecipeCategory | 'all') { this.templateCategory.set(value); this.templateLimit.set(16); this.scheduleTemplateThumbs(); }
+  moreTemplates() { this.templateLimit.update(n => n + 16); this.scheduleTemplateThumbs(); }
+  private templateTimer?: ReturnType<typeof setTimeout>;
+  scheduleTemplateThumbs() { clearTimeout(this.templateTimer); this.templateTimer = setTimeout(() => void this.renderTemplateThumbs(), 120); }
+  private async renderTemplateThumbs() {
+    const run = ++this.templateRun;
+    const existing = { ...this.showroomThumbs() };
+    for (const entry of this.shownTemplates()) {
+      if (existing[entry.key]) continue;
+      if (run !== this.templateRun || this.panel() !== 'templates') return;
+      const scene = buildRecipeScene(
+        entry.recipe.id,
+        { background: entry.ambient.background, ink: entry.ambient.ink, muted: entry.ambient.muted, accent: entry.ambient.accent, panel: entry.ambient.panel },
+        { displayFont: this.activeFontId() || 'Space Grotesk Variable', texture: this.textureForAmbient(entry.ambient.id), index: 0, total: 5, brand: this.design?.brand },
+      );
+      try {
+        const blob = await renderSocialScene(scene, this.resolveAsset, 0.24);
+        existing[entry.key] = URL.createObjectURL(blob);
+        this.showroomThumbs.set({ ...existing });
+      } catch { /* queda el nombre */ }
+    }
+  }
+  useTemplate(entry: { recipe: (typeof SLIDE_RECIPES)[number]; ambient: AmbientPreset }) { this.applyRecipeToCurrent(entry.recipe.id, entry.ambient.id); }
+  addTemplateSlide(entry: { recipe: (typeof SLIDE_RECIPES)[number]; ambient: AmbientPreset }) { this.addSlideWithRecipe(entry.recipe.id, entry.ambient.id); }
   readonly recipePickerOpen = signal(false);
   readonly imageTab = signal<'create' | 'remix' | 'gallery'>('create');
   readonly galleryItems = signal<PublicAssetItem[]>([]);
@@ -202,6 +255,7 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
   readonly fonts = WORKBENCH_FONTS;
   readonly tools: Array<{ id: WorkbenchPanel; label: string; icon: IconName }> = [
     // Solo lo que se usa a diario; «Estilo» y «Renovar lámina» viven en Opciones.
+    { id: 'templates', label: 'Plantillas', icon: 'layout' },
     { id: 'text', label: 'Texto', icon: 'type' },
     { id: 'image', label: 'Imágenes', icon: 'sparkles' },
     { id: 'shapes', label: 'Elementos', icon: 'shapes' },
@@ -210,6 +264,9 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
   ];
 
   readonly toolbar = signal<{ left: number; top: number; below: boolean } | null>(null);
+  /** Mini menú de acciones pegado al objeto (como en Canva): duplicar, bloquear, eliminar y orden. */
+  readonly objectPill = signal<{ left: number; top: number } | null>(null);
+  readonly pillMore = signal(false);
   readonly dragging = signal(false);
   readonly dragFrom = signal<number | null>(null);
   readonly dragOver = signal<number | null>(null);
@@ -340,13 +397,23 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
    */
   placeToolbar() {
     const desk = this.desk?.nativeElement;
-    if (!this.elementId() || !desk) { this.toolbar.set(null); return; }
+    if (!this.elementId() || !desk) { this.toolbar.set(null); this.objectPill.set(null); this.pillMore.set(false); return; }
     this.toolbar.set({ left: desk.scrollLeft + desk.clientWidth / 2, top: desk.scrollTop + 12, below: false });
+    const bounds = this.dragging() ? null : this.canvas()?.bounds();
+    if (!bounds) { this.objectPill.set(null); return; }
+    const area = desk.getBoundingClientRect();
+    const centerX = bounds.left + bounds.width / 2 - area.left + desk.scrollLeft;
+    // Encima del objeto, salvo que choque con la franja de la barra: entonces debajo, pasado el asa de giro.
+    const aboveTop = bounds.top - area.top - 46;
+    const top = aboveTop >= 66 ? aboveTop : bounds.top + bounds.height - area.top + 52;
+    this.objectPill.set({ left: Math.max(90, Math.min(desk.scrollWidth - 90, centerX)), top: top + desk.scrollTop });
   }
 
   setDragging(value: boolean) {
-    // La barra está fija arriba: puede quedarse visible mientras se arrastra.
+    // La barra de arriba se queda; el mini menú se esconde mientras se mueve y vuelve al soltar.
     this.dragging.set(value);
+    if (value) { this.objectPill.set(null); this.pillMore.set(false); }
+    else requestAnimationFrame(() => this.placeToolbar());
   }
 
   private isDecorativeLayer(layer: SocialCanvasElement): boolean {
@@ -1237,7 +1304,7 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
 
   openPanel(value: WorkbenchPanel) {
     // En Arte IA no hay estilo ni composición que cambiar.
-    if (this.fullAi && (value === 'design' || value === 'slide' || value === 'background')) { if (this.panel() === 'image') return; value = 'image'; }
+    if (this.fullAi && (value === 'design' || value === 'slide' || value === 'background' || value === 'templates')) { if (this.panel() === 'image') return; value = 'image'; }
     if (value === 'image' && this.panel() !== 'image') {
       this.openImagePrompt();
       requestAnimationFrame(() => this.fit());
@@ -1263,6 +1330,7 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
     }
     const opening = this.panel() !== value;
     this.panel.set(opening ? value : null);
+    if (value === 'templates' && opening) this.scheduleTemplateThumbs();
     if (value === 'design' && opening) {
       this.directionId = this.currentDirection();
       this.releaseDirectionPreview();

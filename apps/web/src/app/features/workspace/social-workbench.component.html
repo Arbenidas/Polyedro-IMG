@@ -330,6 +330,42 @@
             </div>
           </section>
 
+        }@else if(panel() === 'templates'){
+          <section class="drawer-section templates" aria-label="Plantillas">
+            <header class="drawer-head">
+              <div><span class="eyebrow">PLANTILLAS</span><h2>Elige un diseño</h2></div>
+              <button type="button" class="ghost-icon" (click)="collapsePanel()" aria-label="Ocultar panel"><poly-icon name="panel-close" [size]="16" /></button>
+            </header>
+            <label class="tpl-search">
+              <poly-icon name="search" [size]="16" />
+              <input type="search" placeholder="Busca: portada, datos, cita, oscuro…" [value]="templateQuery()" (input)="setTemplateQuery($any($event.target).value)" aria-label="Buscar plantillas">
+              @if(templateQuery()){<button type="button" (click)="setTemplateQuery('')" aria-label="Borrar búsqueda"><poly-icon name="x" [size]="13" /></button>}
+            </label>
+            <div class="tpl-cats" role="group" aria-label="Tipo de lámina">
+              @for(cat of templateCategories; track cat.id){
+                <button type="button" [attr.aria-pressed]="templateCategory() === cat.id" (click)="setTemplateCategory(cat.id)">{{cat.label}}</button>
+              }
+            </div>
+            @if(templateEntries().length){
+              <div class="tpl-grid">
+                @for(tpl of shownTemplates(); track tpl.key){
+                  <div class="tpl-card">
+                    <button type="button" class="tpl-use" (click)="useTemplate(tpl)" [attr.aria-label]="'Usar ' + tpl.recipe.label + ' en ' + tpl.ambient.label + ' en esta lámina'">
+                      @if(showroomThumbs()[tpl.key]; as url){<img [src]="url" alt="" draggable="false">}@else{<i class="style-wait" [style.background-color]="tpl.ambient.background"></i>}
+                    </button>
+                    <span class="tpl-meta"><strong>{{tpl.recipe.label}}</strong><small>{{tpl.ambient.label}}</small></span>
+                    <button type="button" class="tpl-add" (click)="addTemplateSlide(tpl)" [disabled]="slides.length >= 8" aria-label="Añadir como lámina nueva" data-tip="Lámina nueva"><poly-icon name="plus" [size]="14" /></button>
+                  </div>
+                }
+              </div>
+              @if(templateEntries().length > templateLimit()){
+                <button type="button" class="secondary-btn wide-btn" (click)="moreTemplates()">Ver más ({{templateEntries().length - templateLimit()}})</button>
+              }
+            }@else{
+              <p class="tpl-empty">No hay plantillas para «{{templateQuery()}}». Prueba con «portada», «lista» o «datos».</p>
+            }
+          </section>
+
         }@else if(panel() === 'text'){
           <section class="drawer-section" aria-label="Añadir bloques de texto">
             <header class="drawer-head">
@@ -1004,15 +1040,21 @@
                 </label>
               </div>
             }
-            <span class="bar-sep" role="separator" aria-orientation="vertical"></span>
-            <div class="bar-cluster" role="group" aria-label="Orden y acciones de capa">
-              <button type="button" aria-label="Subir un nivel" title="Subir nivel · ⌘]" (click)="moveLayer(el.id, 1)"><poly-icon name="arrow-up" [size]="15" /></button>
-              <button type="button" aria-label="Bajar un nivel" title="Bajar nivel · ⌘[" (click)="moveLayer(el.id, -1)"><poly-icon name="arrow-down" [size]="15" /></button>
-              <button type="button" aria-label="Duplicar capa" title="Duplicar · ⌘D" (click)="duplicate()"><poly-icon name="copy" [size]="15" /></button>
-              <button type="button" aria-label="Bloquear capa" title="Bloquear" (click)="lockSelected()"><poly-icon name="lock" [size]="15" /></button>
-              <button type="button" class="danger" aria-label="Eliminar capa" title="Eliminar · Supr" (click)="remove()"><poly-icon name="trash" [size]="15" /></button>
-            </div>
           </div>
+          @if(objectPill(); as pill){
+            <div class="object-pill" role="toolbar" [attr.aria-label]="'Acciones de ' + layerLabel(el)" [style.left.px]="pill.left" [style.top.px]="pill.top" (pointerdown)="$event.stopPropagation()">
+              <button type="button" aria-label="Duplicar" data-tip="Duplicar · ⌘D" (click)="duplicate()"><poly-icon name="copy" [size]="15" /></button>
+              <button type="button" aria-label="Bloquear" data-tip="Bloquear" (click)="lockSelected()"><poly-icon name="lock" [size]="15" /></button>
+              <button type="button" class="danger" aria-label="Eliminar" data-tip="Eliminar · Supr" (click)="remove()"><poly-icon name="trash" [size]="15" /></button>
+              <button type="button" aria-label="Más acciones" [attr.aria-expanded]="pillMore()" (click)="pillMore.set(!pillMore())"><poly-icon name="more" [size]="15" /></button>
+              @if(pillMore()){
+                <div class="pill-menu" role="menu">
+                  <button type="button" role="menuitem" (click)="moveLayer(el.id, 1)"><poly-icon name="arrow-up" [size]="14" /> Traer adelante <kbd>⌘]</kbd></button>
+                  <button type="button" role="menuitem" (click)="moveLayer(el.id, -1)"><poly-icon name="arrow-down" [size]="14" /> Enviar atrás <kbd>⌘[</kbd></button>
+                </div>
+              }
+            </div>
+          }
         }
       }
     </div>

@@ -2966,3 +2966,45 @@ button.save-pill.dirty {
 @media (hover: hover) { .style-opt:hover .style-shot { border-color: var(--studio-border-strong); transform: translateY(-2px); } }
 @keyframes style-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .style-shot, .style-shot img, .style-wait { animation: none; transition: none; } }
+
+/* Barra de formato: entra suave */
+.float-bar { animation: bar-in .22s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes bar-in { from { opacity: 0; transform: translateX(-50%) translateY(-6px); } }
+
+/* Mini menú pegado al objeto */
+.object-pill { position: absolute; z-index: 34; transform: translateX(-50%); display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; border: 1px solid var(--studio-border-strong); background: color-mix(in srgb, var(--studio-panel) 94%, #000); box-shadow: 0 10px 26px -8px rgb(0 0 0 / 55%); animation: pill-in .2s cubic-bezier(.2,.8,.2,1) both; transition: left .12s ease-out, top .12s ease-out; }
+.object-pill > button { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; transition: background .12s ease, color .12s ease; }
+.object-pill > button.danger { color: #ff7a6b; }
+@media (hover: hover) { .object-pill > button:hover { background: rgb(255 255 255 / 9%); } }
+.pill-menu { position: absolute; top: calc(100% + 6px); right: 0; min-width: 200px; padding: 4px; border-radius: 12px; border: 1px solid var(--studio-border-strong); background: var(--studio-panel); box-shadow: 0 14px 34px -8px rgb(0 0 0 / 55%); animation: pill-in .16s ease-out both; }
+.pill-menu button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
+.pill-menu kbd { margin-left: auto; font: inherit; font-size: 11px; color: var(--studio-muted, var(--muted)); }
+@media (hover: hover) { .pill-menu button:hover { background: rgb(255 255 255 / 7%); } }
+@keyframes pill-in { from { opacity: 0; transform: translateX(-50%) translateY(4px) scale(.96); } }
+.pill-menu { transform: none; }
+@keyframes pill-menu-in { from { opacity: 0; transform: translateY(-4px); } }
+.pill-menu { animation-name: pill-menu-in; }
+@media (prefers-reduced-motion: reduce) { .float-bar, .object-pill, .pill-menu { animation: none; transition: none; } }
+
+/* Plantillas */
+.tpl-search { display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 42px; border-radius: 12px; border: 1px solid var(--studio-border-strong); background: var(--studio-surface); color: var(--studio-muted, var(--muted)); transition: border-color .15s ease; }
+.tpl-search:focus-within { border-color: var(--accent-warm); }
+.tpl-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px; outline: none; }
+.tpl-search input::-webkit-search-cancel-button { display: none; }
+.tpl-search button { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgb(255 255 255 / 12%); color: var(--ink); cursor: pointer; }
+.tpl-cats { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.tpl-cats button { flex: none; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--studio-border); background: transparent; color: var(--studio-muted, var(--muted)); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; transition: all .15s ease; }
+.tpl-cats button[aria-pressed="true"] { background: var(--ink); color: var(--studio-bg); border-color: var(--ink); }
+.tpl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
+.tpl-card { position: relative; display: grid; gap: 6px; min-width: 0; }
+.tpl-use { position: relative; display: block; padding: 0; aspect-ratio: 4 / 5; border-radius: 12px; overflow: hidden; border: 1px solid var(--studio-border); background: var(--studio-surface); cursor: pointer; transition: transform .18s cubic-bezier(.2,.8,.2,1), box-shadow .18s ease, border-color .18s ease; }
+.tpl-use img { display: block; width: 100%; height: 100%; object-fit: cover; animation: style-in .3s ease-out both; }
+.tpl-meta { display: grid; min-width: 0; padding-right: 30px; }
+.tpl-meta strong { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tpl-meta small { font-size: 11px; color: var(--studio-muted, var(--muted)); }
+.tpl-add { position: absolute; right: 0; bottom: 2px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; border: 1px solid var(--studio-border); background: transparent; color: var(--ink); cursor: pointer; transition: all .15s ease; }
+@media (hover: hover) {
+  .tpl-use:hover { transform: translateY(-3px); border-color: var(--studio-border-strong); box-shadow: 0 14px 28px -14px rgb(0 0 0 / 70%); }
+  .tpl-add:hover:not(:disabled) { border-color: var(--accent-warm); color: var(--accent-warm); }
+}
+.tpl-empty { margin: 8px 0; font-size: 13px; line-height: 1.5; color: var(--studio-muted, var(--muted)); }

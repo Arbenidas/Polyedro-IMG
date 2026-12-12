@@ -396,6 +396,7 @@ export async function mountSocialCanvas(element:HTMLCanvasElement,scene:SocialCa
 }
 
 /* ---------- Aspecto de la selección: borde fino de marca, asas pequeñas y rotación aparte ---------- */
+// Girar va debajo del objeto (como en Canva): arriba queda el mini menú de acciones.
 const SELECT_ACCENT="#FF6B35";
 function renderHandle(ctx:CanvasRenderingContext2D,left:number,top:number){
   ctx.save();
@@ -430,7 +431,7 @@ function styleControls(object:CanvasObject){
   const next:Record<string,Control>={};
   for(const [key,control] of Object.entries(controls)){
     if(key==="mtr"){
-      next[key]=new Control({x:0,y:-0.5,offsetY:-34,withConnection:false,cursorStyleHandler:controlsUtils.rotationStyleHandler,actionHandler:controlsUtils.rotationWithSnapping,actionName:"rotate",sizeX:24,sizeY:24,render:renderRotateHandle});
+      next[key]=new Control({x:0,y:0.5,offsetY:32,withConnection:false,cursorStyleHandler:controlsUtils.rotationStyleHandler,actionHandler:controlsUtils.rotationWithSnapping,actionName:"rotate",sizeX:24,sizeY:24,render:renderRotateHandle});
     }else{
       const side=key==="ml"||key==="mr"||key==="mt"||key==="mb";
       next[key]=new Control({...control,render:side?renderSideHandle:renderHandle});
