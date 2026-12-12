@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-sr="productos">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -33,6 +33,7 @@
   body.sheet main { padding: 0; max-width: none; } body.sheet h1, body.sheet .lead, body.sheet .head, body.sheet .ups, body.sheet .lbl { display: none; }
   body.sheet .row { gap: 4px; } body.sheet section { margin: 0 0 8px; }
 </style>
+<link rel="stylesheet" href="../mobile.css?v=2">
 </head>
 <body>
 <main>
@@ -81,5 +82,7 @@
   const fit = () => document.querySelectorAll('.cell').forEach(c => { if (c.firstElementChild) c.firstElementChild.style.transform = `scale(${c.clientWidth / L.W})`; });
   const ro = new ResizeObserver(fit); document.querySelectorAll('.cell').forEach(c => ro.observe(c));
 </script>
+<script src="../list.js?v=1"></script>
+<script src="../showroom.js?v=3"></script>
 </body>
 </html>

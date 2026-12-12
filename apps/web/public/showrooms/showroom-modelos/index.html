@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-sr="modelos" data-viewer="off">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -54,6 +54,7 @@
   #lb button { background: none; border: 1px solid var(--line); color: var(--ink); border-radius: 99px; padding: 6px 14px; cursor: pointer; font: inherit; }
   @media (max-width: 960px) { .row { grid-template-columns: 1fr; } .strip { grid-template-columns: repeat(3, 1fr); } #lb .imgs { grid-template-columns: 1fr; overflow: auto; } }
 </style>
+<link rel="stylesheet" href="../mobile.css?v=2">
 </head>
 <body>
 <header>
@@ -154,5 +155,7 @@ priceTable(); verdicts(); pills(); list();
 </script>
 <script src="quality.js"></script>
 <script>if (window.QUALITY) { Object.assign(QUALITY, window.QUALITY); priceTable(); verdicts(); }</script>
+<script src="../list.js?v=1"></script>
+<script src="../showroom.js?v=3"></script>
 </body>
 </html>

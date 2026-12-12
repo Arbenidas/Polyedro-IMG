@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-sr="catalogo-ia">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -45,6 +45,7 @@
   body.solo { padding: 0; background: #111; }
   body.solo > *:not(#sheet) { display: none; }
 </style>
+<link rel="stylesheet" href="../mobile.css?v=2">
 </head>
 <body>
 <header>
@@ -90,5 +91,7 @@ document.addEventListener('click', e => {
 });
 if (!qs.get('sheet')) render();
 </script>
+<script src="../list.js?v=1"></script>
+<script src="../showroom.js?v=3"></script>
 </body>
 </html>

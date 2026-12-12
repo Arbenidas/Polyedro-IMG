@@ -1,0 +1,91 @@
+/* Capa común de los showrooms: barra de navegación, visor a pantalla completa y ajustes para celular. */
+
+/* ---------- Barra superior ---------- */
+.srbar { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 10px; padding: 10px 16px; padding-top: max(10px, env(safe-area-inset-top)); background: rgb(14 14 17 / 86%); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid rgb(255 255 255 / 8%); font: 600 13px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; color: #f2f1f5; }
+.srbar a { color: inherit; text-decoration: none; }
+.srbar .back { display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px 7px 8px; border-radius: 99px; background: rgb(255 255 255 / 8%); }
+.srbar .where { min-width: 0; flex: 1; display: grid; }
+.srbar .where b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.srbar .where small { color: #9b9aa6; font-weight: 500; font-size: 11.5px; }
+.srbar .step { display: flex; gap: 4px; }
+.srbar .step a { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: rgb(255 255 255 / 8%); font-size: 16px; }
+.srbar .step a[aria-disabled="true"] { opacity: .3; pointer-events: none; }
+body.solo .srbar, body.sheet .srbar, body.solo .srnext, body.sheet .srnext { display: none; }
+
+/* Pie: siguiente y anterior showroom */
+.srnext { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 1500px; margin: 8px auto 0; padding: 0 16px calc(28px + env(safe-area-inset-bottom)); font: 14px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.srnext a { display: grid; gap: 3px; padding: 14px 16px; border-radius: 14px; background: #1b1a20; border: 1px solid rgb(255 255 255 / 8%); color: #f2f1f5; text-decoration: none; }
+.srnext a.next { text-align: right; }
+.srnext small { color: #9b9aa6; font-size: 12px; }
+.srnext .empty { visibility: hidden; }
+
+/* ---------- Visor a pantalla completa ---------- */
+.srview { position: fixed; inset: 0; z-index: 1000; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: #000; color: #fff; font: 14px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; animation: srfade .18s ease-out both; touch-action: none; overscroll-behavior: contain; }
+.srview header { position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 12px 14px; padding-top: max(12px, env(safe-area-inset-top)); transition: opacity .2s ease; }
+.srview header .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #cfcdd8; }
+.srview header .n { font-variant-numeric: tabular-nums; font-weight: 700; }
+.srview button { border: 0; background: rgb(255 255 255 / 14%); color: #fff; width: 42px; height: 42px; border-radius: 50%; font-size: 20px; cursor: pointer; display: grid; place-items: center; flex: none; }
+.srview .track { display: flex; min-height: 0; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-x; }
+.srview .track.zoomed { overflow-x: hidden; touch-action: none; }
+.srview .track::-webkit-scrollbar { display: none; }
+.srview .track figure { flex: 0 0 100%; min-width: 0; margin: 0; display: grid; place-items: center; overflow: hidden; scroll-snap-align: center; scroll-snap-stop: always; }
+.srview .zw { display: grid; place-items: center; max-width: 100%; max-height: 100%; transform-origin: center; will-change: transform; padding: 0 10px; }
+.srview .zw img { display: block; max-width: 100%; max-height: calc(100dvh - 150px); object-fit: contain; border-radius: 6px; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.srview .sv-scene { position: relative; overflow: hidden; border-radius: 6px; pointer-events: none; }
+.srview footer { display: flex; justify-content: center; gap: 6px; padding: 14px 0; padding-bottom: max(14px, env(safe-area-inset-bottom)); transition: opacity .2s ease; }
+.srview footer i { width: 6px; height: 6px; border-radius: 50%; background: rgb(255 255 255 / 30%); transition: all .2s ease; }
+.srview footer i.on { width: 18px; border-radius: 3px; background: #fff; }
+.srview.zooming footer, .srview.zooming .nav, .srview.zooming .hint { opacity: 0; pointer-events: none; }
+.srview .nav { position: absolute; top: 50%; translate: 0 -50%; z-index: 2; }
+.srview .nav.prev { left: 14px; } .srview .nav.next { right: 14px; }
+.srview .hint { position: absolute; left: 50%; bottom: max(44px, calc(env(safe-area-inset-bottom) + 34px)); translate: -50% 0; margin: 0; padding: 8px 14px; border-radius: 99px; background: rgb(255 255 255 / 14%); backdrop-filter: blur(8px); font-size: 13px; white-space: nowrap; pointer-events: none; animation: srhint 3.2s ease both; }
+@keyframes srhint { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+@media (hover: none), (max-width: 720px) { .srview .nav { display: none; } }
+@keyframes srfade { from { opacity: 0; } }
+html.srlock, html.srlock body { overflow: hidden; }
+
+/* ---------- Celular ---------- */
+@media (max-width: 720px) {
+  [data-sr] main { padding: 20px 16px 40px !important; }
+  [data-sr] h1 { font-size: 24px !important; line-height: 1.15 !important; }
+  [data-sr] .lead, [data-sr] header p { font-size: 14px; }
+
+  /* Cada serie de láminas se vuelve un carrusel que se desliza, con láminas grandes. */
+  :is(
+    [data-sr="estilos"] .row, [data-sr="referencias"] .row, [data-sr="zona-urbanas"] .row,
+    [data-sr="capas-ia"] .row, [data-sr="productos-estilo"] .row, [data-sr="productos"] .row,
+    [data-sr="uno"] .row, [data-sr="modelos"] .strip, [data-sr="full-ia"] .grid, [data-sr="tech"] .grid,
+    [data-sr="capas"] .row, [data-sr="catalogo"] .row, [data-sr="catalogo-ia"] .row
+  ) {
+    display: flex !important; gap: 10px !important; overflow-x: auto; scroll-snap-type: x mandatory;
+    margin-inline: -16px; padding: 0 16px 10px; scroll-padding-inline: 16px;
+    scrollbar-width: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+  }
+  :is(
+    [data-sr="estilos"] .row, [data-sr="referencias"] .row, [data-sr="zona-urbanas"] .row,
+    [data-sr="capas-ia"] .row, [data-sr="productos-estilo"] .row, [data-sr="productos"] .row,
+    [data-sr="uno"] .row, [data-sr="modelos"] .strip, [data-sr="full-ia"] .grid, [data-sr="tech"] .grid,
+    [data-sr="capas"] .row, [data-sr="catalogo"] .row, [data-sr="catalogo-ia"] .row
+  ) > * { flex: 0 0 min(80vw, 360px) !important; max-width: min(80vw, 360px) !important; scroll-snap-align: start; }
+  :is([data-sr] .row, [data-sr] .grid, [data-sr] .strip)::-webkit-scrollbar { display: none; }
+
+  /* Lo que se salía de la pantalla */
+  [data-sr="catalogo"] .seller, [data-sr="catalogo-ia"] .seller { grid-template-columns: 1fr !important; }
+  [data-sr="catalogo"] .seller .ups, [data-sr="catalogo-ia"] .seller .ups { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  [data-sr="productos"] .ups { grid-template-columns: 1fr 1fr !important; }
+  [data-sr="v2"] .brief { grid-template-columns: minmax(0, 1fr) !important; }
+  [data-sr="v2"] .swatches { flex-wrap: wrap; }
+  [data-sr="v2"] .sw b { width: 44px; height: 32px; }
+  /* Las cabeceras fijas con filtros ocupaban media pantalla: en celular se desplazan con la página
+     y los filtros van en una sola fila que se desliza. */
+  [data-sr="v2"] header, [data-sr="recetas"] header.top { position: static !important; padding: 14px 16px !important; }
+  :is([data-sr="v2"] .pills, [data-sr="recetas"] .pill-row, [data-sr="full-ia"] .pills, [data-sr="tech"] .pills) {
+    flex-wrap: nowrap !important; overflow-x: auto; margin-inline: -16px; padding: 2px 16px 4px; scrollbar-width: none;
+  }
+  :is([data-sr="v2"] .pills, [data-sr="recetas"] .pill-row, [data-sr="full-ia"] .pills, [data-sr="tech"] .pills) > * { flex: none; }
+  [data-sr="recetas"] main, [data-sr="v2"] main { padding-top: 14px !important; }
+  [data-sr="v2"] .grid { grid-template-columns: 1fr !important; }
+  [data-sr="modelos"] table { display: block; overflow-x: auto; max-width: 100%; }
+  [data-sr="full-ia"] .topic, [data-sr="tech"] .topic { margin-bottom: 36px; }
+  [data-sr] .head { flex-wrap: wrap; }
+}

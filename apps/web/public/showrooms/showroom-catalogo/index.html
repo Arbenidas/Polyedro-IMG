@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-sr="catalogo">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -79,6 +79,7 @@
   .seller .up div em { color: #FFB27A; font-style: normal; font-weight: 600; }
   .arrow { font: 600 12px 'JetBrains Mono'; color: var(--acc); letter-spacing: .1em; text-transform: uppercase; margin: 0 0 10px; }
 </style>
+<link rel="stylesheet" href="../mobile.css?v=2">
 </head>
 <body>
 <header>
@@ -214,5 +215,7 @@ addEventListener('keydown', e => {
 });
 if (!qs.get('solo') && !qs.get('sheet')) { pills(); list(); afterFonts(refreshThumbs); }
 </script>
+<script src="../list.js?v=1"></script>
+<script src="../showroom.js?v=3"></script>
 </body>
 </html>

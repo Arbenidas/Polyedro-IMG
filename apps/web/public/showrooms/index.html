@@ -2,52 +2,85 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0e11">
 <title>Polyedro · Showrooms</title>
 <style>
-  :root { color-scheme: dark; }
+  :root { color-scheme: dark; --bg: #0e0e11; --card: #17161c; --line: #2a2932; --ink: #f2f1f5; --muted: #9f9eaa; --acc: #8c7cf0; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: #0e0e11; color: #f2f1f5; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { max-width: 880px; margin: 0 auto; padding: 48px 24px 80px; }
-  h1 { margin: 0 0 6px; font-size: 30px; letter-spacing: -.02em; }
-  .lead { margin: 0 0 36px; color: #a09fab; }
-  ol { list-style: none; margin: 0; padding: 0; border-left: 2px solid #2a2932; }
-  li { position: relative; padding: 0 0 26px 26px; }
-  li::before { content: counter(list-item, decimal-leading-zero); position: absolute; left: -17px; top: 0; width: 32px; height: 32px; border-radius: 50%; background: #1d1c23; border: 2px solid #2a2932; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #a09fab; }
-  a.card { display: block; padding: 4px 18px 16px; border-radius: 12px; color: inherit; text-decoration: none; }
-  a.card:hover { background: #18171d; }
-  .meta { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8c7cf0; }
-  h2 { margin: 2px 0 4px; font-size: 19px; }
-  p { margin: 0; color: #b9b8c3; }
-  code { font-size: 12px; color: #77768a; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-text-size-adjust: 100%; }
+  main { max-width: 920px; margin: 0 auto; padding: max(40px, env(safe-area-inset-top)) 20px 80px; }
+  h1 { margin: 0 0 6px; font-size: clamp(28px, 7vw, 38px); letter-spacing: -.025em; line-height: 1.05; }
+  .lead { margin: 0 0 18px; color: var(--muted); max-width: 560px; }
+  .stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 34px; }
+  .stats span { padding: 6px 12px; border-radius: 99px; background: var(--card); border: 1px solid var(--line); font-size: 13px; color: #d8d6e2; }
+  .stats b { color: var(--ink); }
+  .day { position: sticky; top: 0; z-index: 2; margin: 0 -20px 14px; padding: 12px 20px; background: rgb(14 14 17 / 88%); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--acc); }
+  ol { list-style: none; margin: 0 0 30px; padding: 0 0 0 22px; border-left: 2px solid var(--line); }
+  li { position: relative; margin: 0 0 18px; }
+  li::before { content: attr(data-n); position: absolute; left: -38px; top: 16px; width: 30px; height: 30px; border-radius: 50%; background: var(--bg); border: 2px solid var(--line); display: grid; place-items: center; font-size: 11px; font-weight: 800; color: var(--muted); }
+  li.last::before { border-color: var(--acc); color: var(--ink); }
+  a.card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 18px; padding: 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); color: inherit; text-decoration: none; transition: border-color .15s ease, transform .15s ease; }
+  @media (hover: hover) { a.card:hover { border-color: #45434f; transform: translateY(-2px); } }
+  a.card:active { transform: scale(.99); }
+  .txt { display: grid; align-content: start; gap: 4px; padding: 2px 2px 0; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11px; font-weight: 700; }
+  .tags span { padding: 3px 8px; border-radius: 99px; background: #24232b; color: #d8d6e2; }
+  .tags .k-ia { background: #3a2a14; color: #f4c47a; }
+  .tags .k-capas { background: #262046; color: #b9aef8; }
+  .tags .k-ambos { background: #16312a; color: #8fe0c2; }
+  .tags .k-comp { background: #3a1f2c; color: #ffb4cf; }
+  .tags code { padding: 3px 0; color: #77768a; font: 600 11px ui-monospace, Menlo, monospace; }
+  h2 { margin: 2px 0 0; font-size: 18px; line-height: 1.2; letter-spacing: -.01em; }
+  p { margin: 0; color: var(--muted); font-size: 14px; }
+  .go { color: var(--ink); font-weight: 600; font-size: 13px; margin-top: 4px; }
+  .shots { display: flex; gap: 6px; }
+  .shots img { width: 96px; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 8px; background: #222; display: block; }
+  @media (max-width: 640px) {
+    main { padding-inline: 16px; }
+    .day { margin-inline: -16px; padding-inline: 16px; }
+    ol { padding-left: 18px; }
+    li::before { left: -34px; top: 14px; width: 28px; height: 28px; font-size: 10px; }
+    a.card { grid-template-columns: minmax(0, 1fr); padding: 12px; gap: 12px; }
+    .shots { order: -1; }
+    .shots { min-width: 0; }
+    .shots img { width: 0; flex: 1 1 0; min-width: 0; }
+    .go { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { a.card { transition: none; } }
 </style>
 </head>
 <body>
 <main>
   <h1>Showrooms</h1>
-  <p class="lead">Todas las pruebas de diseño, en el orden en que se hicieron, para ver cómo ha ido evolucionando.</p>
-  <ol id="list"></ol>
+  <p class="lead">Todas las pruebas de diseño de Polyedro, en el orden en que se hicieron. Toca una para ver sus láminas; dentro, desliza cada serie y toca una lámina para verla en grande.</p>
+  <div class="stats" id="stats"></div>
+  <div id="list"></div>
 </main>
+<script src="list.js?v=1"></script>
 <script>
-  const items = [
-    ['showroom-recetas', 'Commit fb0c13e', 'Design showroom: 20 recetas × 6 estilos', 'La primera prueba: las mismas 20 recetas de composición en 6 estilos visuales, todo en HTML.'],
-    ['showroom-v2', 'Commit 87ffc61', 'Showroom v2 con pieles', 'Piezas con contenido generado por GPT, compuestas con recetas y pieles.'],
-    ['showroom-full-ia', 'Commit 87ffc61', 'Showroom full IA', 'GPT Image compone la lámina completa: imagen, texto y diseño.'],
-    ['showroom-modelos', 'Sin subir', 'OpenAI vs Nano Banana 2 vs Pro', 'El mismo carrusel dibujado por tres modelos, con precio, velocidad y calidad lado a lado.'],
-    ['showroom-tech', 'Commit 515c518', 'Showroom tech · full IA', 'Contenido de tecnología con láminas generadas enteras por IA.'],
-    ['showroom-capas', 'Commit 515c518', 'Showroom tech · por capas', 'El mismo contenido tech con capas editables y logos oficiales.'],
-    ['showroom-catalogo', 'Commit 515c518 en adelante', 'Catálogo de productos · por capas', 'Tiendas de prueba con su logo, colores y fotos de producto. Foto a sangre y tarjeta compacta.'],
-    ['showroom-catalogo-ia', 'Commit 1caadf1', 'Catálogo de productos · solo IA', 'Las mismas tiendas y productos, con la lámina entera compuesta por GPT Image.'],
-    ['showroom-zona-urbanas', 'Commits 1caadf1 y 14a8bb4', 'Zona Urbanas 03 · vendedor real', 'Primer vendedor real: camisas y tenis, por capas (estética streetwear) y solo IA.'],
-    ['showroom-estilos', 'Commit 577c9db', 'Estilos del Studio · solo IA', 'Un carrusel de tecnología o marca personal por cada uno de los 8 estilos del Studio, generado como lo haría el producto.'],
-    ['showroom-referencias', 'Commit 577c9db', 'Desde tu referencia · solo IA', 'El usuario sube una imagen de referencia y la IA hace un carrusel con ese look sobre otro tema: 5 referencias, 5 temas.'],
-    ['showroom-capas-ia', 'Commit 577c9db', 'Capas con calidad IA (piloto)', 'La IA pinta la escena sin texto y la tipografía va en capas editables. Piloto con 3 estilos, comparado con su versión solo IA.'],
-    ['showroom-productos-estilo', 'Sin commitear aún', 'Productos con estilos del Studio (descartado)', 'Primer intento: productos tratados como publicaciones normales con estilos del Studio. El estilo mandaba más que el producto.'],
-    ['showroom-productos', 'Sin commitear aún', 'Productos · formato catálogo', 'Tres tiendas más (audio, cosmética y cerámica) con el formato de catálogo: producto al centro, precio y ficha. Solo IA y por capas.'],
-    ['showroom-productos/uno.html', 'Sin commitear aún', 'Un producto, varios ángulos', 'Carruseles de un solo producto: cada lámina lo muestra desde otro ángulo, layouts sin tarjeta que se alternan, portada nueva y ficha final. Solo IA y por capas.'],
-  ];
-  document.getElementById('list').innerHTML = items.map(([dir, when, title, desc]) =>
-    `<li><a class="card" href="${dir.endsWith(".html") ? dir : dir + "/"}"><div class="meta">${when}</div><h2>${title}</h2><p>${desc}</p><code>showrooms/${dir.endsWith(".html") ? dir : dir + "/"}</code></a></li>`).join('');
+  const L = window.SHOWROOMS;
+  const kind = { 'Solo IA': 'k-ia', 'Por capas': 'k-capas', 'Ambos': 'k-ambos', 'Comparativa': 'k-comp' };
+  const label = { 'Ambos': 'Capas + IA' };
+  const cover = dir => dir === 'showroom-productos/uno.html' ? 'uno' : dir.replace('showroom-', '');
+  const days = [...new Set(L.map(x => x[1]))];
+  document.getElementById('stats').innerHTML =
+    `<span><b>${L.length}</b> showrooms</span><span><b>${days.length}</b> días</span><span>Último: <b>${L.at(-1)[3]}</b></span>`;
+  let n = 0;
+  document.getElementById('list').innerHTML = days.map((day, d) => `
+    <div class="day">Día ${d + 1} · ${day}</div>
+    <ol>${L.filter(x => x[1] === day).map(([dir, , commit, title, desc, k]) => { n++; const c = cover(dir); return `
+      <li data-n="${String(n).padStart(2, '0')}"${n === L.length ? ' class="last"' : ''}>
+        <a class="card" href="${dir.endsWith('.html') ? dir : dir + '/'}">
+          <span class="txt">
+            <span class="tags"><span class="${kind[k]}">${label[k] || k}</span><code>${commit}</code></span>
+            <h2>${title}</h2>
+            <p>${desc}</p>
+            <span class="go">Ver láminas →</span>
+          </span>
+          <span class="shots">${[1, 2, 3].map(i => `<img src="covers/${c}-${i}.webp" alt="" loading="lazy" decoding="async">`).join('')}</span>
+        </a>
+      </li>`; }).join('')}</ol>`).join('');
 </script>
 </body>
 </html>

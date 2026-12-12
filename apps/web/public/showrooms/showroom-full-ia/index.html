@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-sr="full-ia">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -44,6 +44,7 @@
   #lb .nav { position: absolute; top: 50%; color: #fff; font-size: 40px; background: none; border: 0; cursor: pointer; padding: 20px; }
   @media (max-width: 860px) { .topic { grid-template-columns: 1fr; } .brief { position: static; } }
 </style>
+<link rel="stylesheet" href="../mobile.css?v=2">
 </head>
 <body>
 <header>
@@ -107,5 +108,7 @@ lb.onclick = e => { const d = e.target.dataset.d; if (d) { show(k + +d); e.stopP
 addEventListener('keydown', e => { if (!lb.classList.contains('on')) return; if (e.key === 'Escape') lb.classList.remove('on'); if (e.key === 'ArrowRight') show(k + 1); if (e.key === 'ArrowLeft') show(k - 1); });
 pills(); list();
 </script>
+<script src="../list.js?v=1"></script>
+<script src="../showroom.js?v=3"></script>
 </body>
 </html>
