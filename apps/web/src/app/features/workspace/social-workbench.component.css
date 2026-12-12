@@ -1900,7 +1900,8 @@ button.save-pill.dirty {
   min-height: 100%;
   justify-content: center;
   align-items: center;
-  padding: 20px 56px 28px;
+  /* Arriba queda libre la franja de la barra de herramientas. */
+  padding: 68px 56px 28px;
 }
 
 .artboards.overview {
@@ -1918,6 +1919,8 @@ button.save-pill.dirty {
   flex: none;
   min-width: 0;
   display: grid;
+  /* La columna no crece con el lienzo anterior: así el lienzo encoge cuando baja el zoom. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 7px;
 }
 
@@ -1984,14 +1987,18 @@ button.save-pill.dirty {
   cursor: pointer;
 }
 
+/* Fuera del flujo: antes flotaban y empujaban la lámina hacia abajo (scroll incómodo). */
+.canvas-step.prev,
+.canvas-step.next {
+  position: absolute;
+}
+
 .canvas-step.prev {
-  float: left;
-  margin-left: 12px;
+  left: 12px;
 }
 
 .canvas-step.next {
-  float: right;
-  margin-right: 12px;
+  right: 12px;
 }
 
 @media (hover: hover) {
@@ -2930,3 +2937,32 @@ button.save-pill.dirty {
 .upload-inline b { font-size: 13px; font-weight: 600; }
 .upload-inline small { font-size: 11.5px; color: var(--muted); }
 .upload-inline input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+/* Láminas que la IA está creando */
+.film-thumb { position: relative; }
+.film-thumb.generating img { filter: blur(3px) saturate(.6); opacity: .5; }
+.gen-veil { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; background: linear-gradient(110deg, transparent 30%, color-mix(in srgb, var(--accent-warm) 22%, transparent) 50%, transparent 70%) 0 0 / 250% 100%, color-mix(in srgb, var(--studio-surface) 70%, transparent); animation: gen-sweep 1.6s linear infinite; }
+.gen-stage { grid-row: 2; grid-column: 1; align-self: stretch; z-index: 3; display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center; border-radius: 4px; background: linear-gradient(110deg, transparent 30%, color-mix(in srgb, var(--accent-warm) 14%, transparent) 50%, transparent 70%) 0 0 / 250% 100%, color-mix(in srgb, #141312 86%, transparent); color: var(--ink); animation: gen-sweep 2s linear infinite; pointer-events: none; }
+.gen-stage strong { font-size: 1.05rem; }
+.gen-stage small { color: var(--muted); font-size: .85rem; }
+.gen-spin { width: 18px; height: 18px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--accent-warm) 30%, transparent); border-top-color: var(--accent-warm); animation: gen-rotate .8s linear infinite; }
+.gen-spin.big { width: 34px; height: 34px; border-width: 3px; }
+@keyframes gen-sweep { from { background-position: 150% 0, 0 0; } to { background-position: -100% 0, 0 0; } }
+@keyframes gen-rotate { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .gen-veil, .gen-stage { animation: none; } .gen-spin { animation-duration: 2.4s; } }
+.artboard > poly-social-canvas { grid-row: 2; grid-column: 1; }
+
+/* Estilo visual: cada opción es la lámina actual con ese cambio */
+.style-hint { margin: 2px 0 4px; font-size: 12px; line-height: 1.45; color: var(--studio-muted, var(--muted)); }
+.style-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.style-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.style-opt { display: grid; gap: 6px; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; text-align: left; font: inherit; min-width: 0; }
+.style-shot { position: relative; display: block; aspect-ratio: 4 / 5; border-radius: 8px; overflow: hidden; border: 1px solid var(--studio-border); background: var(--studio-surface); transition: border-color .15s ease, transform .15s ease, box-shadow .15s ease; }
+.style-shot img { display: block; width: 100%; height: 100%; object-fit: cover; animation: style-in .25s ease-out both; }
+.style-name { font-size: 11.5px; font-weight: 600; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: color-mix(in srgb, var(--ink) 82%, transparent); }
+.style-opt.selected .style-shot { border-color: var(--accent-warm); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-warm) 35%, transparent); }
+.style-opt.selected .style-name { color: var(--accent-warm); }
+.style-wait { position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 7%) 50%, transparent 70%) 0 0 / 250% 100%; animation: gen-sweep 1.4s linear infinite; }
+@media (hover: hover) { .style-opt:hover .style-shot { border-color: var(--studio-border-strong); transform: translateY(-2px); } }
+@keyframes style-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .style-shot, .style-shot img, .style-wait { animation: none; transition: none; } }

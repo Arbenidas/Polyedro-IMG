@@ -21,7 +21,14 @@ const PREVIEW_ORIGIN = /^https:\/\/[a-z0-9-]+--polyedro-img\.netlify\.app$/;
 const ALLOW_ANONYMOUS = Deno.env.get("POLYEDRO_IMG_ALLOW_ANONYMOUS") === "true";
 
 type Quality = "low" | "medium" | "high";
-type Size = "1024x1024" | "1024x1536" | "1536x1024";
+type Size = "1024x1024" | "1024x1536" | "1536x1024" | "1088x1360";
+/**
+ * Las láminas se piden ya en 4:5 (1088x1360) para no recortar nada al encajarlas;
+ * si el modelo no acepta ese tamaño se vuelve a 2:3 y el editor recorta con cuidado.
+ */
+let portraitOk = true;
+const SLIDE_SIZE = (): Size => portraitOk ? "1088x1360" : "1024x1536";
+const sizeRejected = (status: number, message: string) => status === 400 && /\bsize\b|resolution|dimension/i.test(message);
 
 const TECHNIQUES: Record<string, string> = {
   "risograph": "risograph print in two flat inks with grain and slight misregistration",
@@ -177,13 +184,14 @@ async function generate(instruction: string, size: Size, transparent: boolean, q
     method: "POST",
     headers: { "Authorization": `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify(dalle
-      ? { model: imageModel, prompt: instruction.slice(0, 3900), size: size === "1024x1536" ? "1024x1792" : size === "1536x1024" ? "1792x1024" : size, quality: q === "high" ? "hd" : "standard", n: 1, response_format: "b64_json" }
+      ? { model: imageModel, prompt: instruction.slice(0, 3900), size: size === "1024x1536" || size === "1088x1360" ? "1024x1792" : size === "1536x1024" ? "1792x1024" : size, quality: q === "high" ? "hd" : "standard", n: 1, response_format: "b64_json" }
       : { model: imageModel, prompt: instruction, size, quality: q, n: 1, ...LIGHT(), ...(transparent ? { background: "transparent" } : {}) }),
   }));
   if (!response.ok) {
     const copy = response.clone();
     const message = ((await copy.json().catch(() => null)) as { error?: { message?: string } } | null)?.error?.message ?? "";
     if (missingModel(response.status, message) && await pickImageModel()) return generate(instruction, size, transparent, q);
+    if (size === "1088x1360" && sizeRejected(response.status, message)) { portraitOk = false; return generate(instruction, "1024x1536", transparent, q); }
   }
   return await readImage(response);
 }
@@ -193,7 +201,7 @@ async function fullSlideGenerate(body: Record<string, unknown>, q: Quality): Pro
   const prompt = text(body.prompt, "prompt", 3200);
   const styleBible = text(body.style, "style", 3000, false);
   const paletteList = colors(body.palette);
-  const typographyGuard = " CRITICAL CRAFT & SAFE-ZONE RULES: Design must look genuinely human-crafted by a top editorial/Swiss print studio (tactile paper/clean matte surfaces, strict 8pt grid alignment, 60-30-10 color balance, crisp high-contrast value separation). NEVER use generic dark-neon AI clichés, glowing cyan/purple glassmorphism, futuristic robots, or glowing brains. SAFE ZONE: Generated at 2:3 (1024x1536) and center-cropped to 4:5 (1080x1350) with 3:4 Instagram profile preview — keep ALL text, headlines, cards, icons, and CTA buttons strictly inside the vertical middle 72% (14% clean background margin top & bottom) and inside the horizontal middle 84% (8% clean margin left & right). TRIM: the top 9% and bottom 9% bands are cut away, so they hold ONLY background texture — start the series header at 12% and end the footer at 88% of the height. LIGHTING: the page background is evenly lit and the same tone edge to edge — no dark corners, vignette, smoke, fog or burnt edges; any photographic mood applies only to the photographed object. Render every quoted Spanish text string verbatim with 100% accurate Spanish spelling, accents (á, é, í, ó, ú, ñ, ¿, ¡), crisp kerning, and zero garbled letters or watermarks.";
+  const typographyGuard = ` CRITICAL CRAFT & SAFE-ZONE RULES: Design must look genuinely human-crafted by a top editorial/Swiss print studio (tactile paper/clean matte surfaces, strict 8pt grid alignment, 60-30-10 color balance, crisp high-contrast value separation). NEVER use generic dark-neon AI clichés, glowing cyan/purple glassmorphism, futuristic robots, or glowing brains. ${portraitOk ? "SAFE ZONE: the canvas is exactly 4:5 (the final post) — keep ALL text, cards, icons and buttons inside the middle 86% of the height and 88% of the width, with calm background in the outer margins; nothing touches the edges. " : "SAFE ZONE: Generated at 2:3 (1024x1536) and cropped to 4:5 (1080x1350) — keep ALL text, headlines, cards, icons, and CTA buttons strictly inside the vertical middle 72% (14% clean background margin top & bottom) and inside the horizontal middle 84%. TRIM: the top 9% and bottom 9% bands are cut away, so they hold ONLY background texture. "}LIGHTING: the page background is evenly lit and the same tone edge to edge — no dark corners, vignette, smoke, fog or burnt edges; any photographic mood applies only to the photographed object. Render every quoted Spanish text string verbatim with 100% accurate Spanish spelling, accents (á, é, í, ó, ú, ñ, ¿, ¡), crisp kerning, and zero garbled letters or watermarks.`;
   const colorLine = paletteList.length ? ` Core color palette: ${paletteList.join(", ")}.` : "";
   const slideNo = typeof body.slideIndex === "number" && body.slideIndex >= 0 ? Math.floor(body.slideIndex) + 1 : 0;
   const slideTotal = typeof body.slideCount === "number" && body.slideCount > 0 ? Math.floor(body.slideCount) : 0;
@@ -210,21 +218,26 @@ async function fullSlideGenerate(body: Record<string, unknown>, q: Quality): Pro
         const bytes = Uint8Array.from(atob(refMatch[2]!), c => c.charCodeAt(0));
         const form = new FormData();
         form.append("model", imageModel);
-        form.append("size", "1024x1536");
+        form.append("size", SLIDE_SIZE());
         form.append("quality", q);
         form.append("image", new Blob([bytes], { type: refMatch[1] }), referenceKind === "style" ? "style-reference.jpg" : "reference-cover.png");
         const lead = referenceKind === "style"
           ? "Use the attached poster image strictly as a VISUAL ART-DIRECTION REFERENCE. Inherit its exact graphic design style, surface material/texture, lighting, shadow realism, typography treatment (such as paper strips, die-cut outlines, sticky notes, hand-drawn doodles, halftone cutouts, Swiss grid lines, or fluid masks), and print grain finish. Do NOT copy any text, words, or specific subject from the reference. Create a completely original publication slide with the new Spanish content and visuals below:"
           : "Create the NEXT slide in the exact same editorial Instagram/LinkedIn carousel series as the attached cover slide. Match the EXACT same background surface texture, lighting, color palette, typography hierarchy, graphic accents, shadow treatment, and print finish — do NOT copy the previous slide's text or topic. Replace ALL text and visuals with this new slide:";
         form.append("prompt", `${lead}\n\n${fullInstruction}`);
-        const response = await sendWithFormat(() => { form.delete("output_format"); form.delete("output_compression"); appendFormat(form); return fetch("https://api.openai.com/v1/images/edits", { method: "POST", headers: { "Authorization": `Bearer ${OPENAI_API_KEY}` }, body: form }); });
+        const send = () => sendWithFormat(() => { form.delete("output_format"); form.delete("output_compression"); appendFormat(form); return fetch("https://api.openai.com/v1/images/edits", { method: "POST", headers: { "Authorization": `Bearer ${OPENAI_API_KEY}` }, body: form }); });
+        let response = await send();
+        if (!response.ok && portraitOk) {
+          const message = ((await response.clone().json().catch(() => null)) as { error?: { message?: string } } | null)?.error?.message ?? "";
+          if (sizeRejected(response.status, message)) { portraitOk = false; form.set("size", SLIDE_SIZE()); response = await send(); }
+        }
         if (response.ok) return await readImage(response);
       }
     } catch {
       // Si la edición por referencia falla, genera la lámina completa directamente con la styleBible.
     }
   }
-  return await generate(fullInstruction, "1024x1536", false, q);
+  return await generate(fullInstruction, SLIDE_SIZE(), false, q);
 }
 
 /** Variación de una capa existente (remix con instrucción). */

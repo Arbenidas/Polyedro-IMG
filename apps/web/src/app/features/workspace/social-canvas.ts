@@ -1,4 +1,4 @@
-import { Canvas, Circle, Ellipse, FabricImage, Line, Rect, Shadow, StaticCanvas, Textbox, util, type FabricObject } from "fabric/es";
+import { Canvas, Circle, Control, controlsUtils, Ellipse, FabricImage, Line, Rect, Shadow, StaticCanvas, Textbox, util, type FabricObject } from "fabric/es";
 import type { SocialArtDirection, SocialBlendMode, SocialCanvasElement, SocialCanvasScene, SocialShadowPreset, SocialSlide } from "@polyedro/contracts";
 
 import { editorialScene } from "./social-layout";
@@ -190,6 +190,7 @@ export async function canvasObject(element:SocialCanvasElement,resolveAsset:Asse
   if(shadow)object.set({shadow:new Shadow({color:shadow.color,blur:shadow.blur,offsetX:shadow.offsetX,offsetY:shadow.offsetY})});
   object.polyId=element.id;object.polyRole=element.role;object.polyType=element.type;object.polyAssetPath=element.assetPath;object.polyDataUrl=element.dataUrl;object.polyAnchor=element.anchor;object.polyConnector=element.connector;
   applyLayerState(object,element);
+  styleControls(object);
   return object;
 }
 
@@ -258,8 +259,8 @@ export async function mountSocialCanvas(element:HTMLCanvasElement,scene:SocialCa
     if(updating||disposed)return;
     const active=canvas.getActiveObject();
     if(active instanceof Textbox&&(active.scaleX!==1||active.scaleY!==1)){
-      const scale=active.scaleY;active.set({width:active.width*active.scaleX,fontSize:active.fontSize*scale,scaleX:1,scaleY:1});
-      for(const line of Object.values(active.styles))for(const style of Object.values(line))if(style.fontSize)style.fontSize*=scale;
+      const scale=active.scaleY;active.set({width:Math.round(active.width*active.scaleX),fontSize:Math.max(6,Math.round(active.fontSize*scale)),scaleX:1,scaleY:1});
+      for(const line of Object.values(active.styles))for(const style of Object.values(line))if(style.fontSize)style.fontSize=Math.round(style.fontSize*scale);
       active.initDimensions();active.setCoords();
     }
     current=sceneFromObjects(current,canvas.getObjects() as CanvasObject[]);onChange(current);onInteraction();
@@ -392,4 +393,48 @@ export async function mountSocialCanvas(element:HTMLCanvasElement,scene:SocialCa
     }finally{if(revision===syncRevision)updating=false;}
   };
   return {canvas,commit,sync,selection,bounds,format,editText,select,replaceText,dispose:async()=>{disposed=true;updating=true;++syncRevision;observer.disconnect();document.removeEventListener('selectionchange',nativeSelection);canvas.upperCanvasEl.removeEventListener("click",click);canvas.upperCanvasEl.removeEventListener("dblclick",doubleClick);await canvas.dispose();}};
+}
+
+/* ---------- Aspecto de la selección: borde fino de marca, asas pequeñas y rotación aparte ---------- */
+const SELECT_ACCENT="#FF6B35";
+function renderHandle(ctx:CanvasRenderingContext2D,left:number,top:number){
+  ctx.save();
+  ctx.beginPath();ctx.arc(left,top,5.5,0,Math.PI*2);
+  ctx.fillStyle="#FFFFFF";ctx.shadowColor="rgba(0,0,0,.35)";ctx.shadowBlur=4;ctx.fill();
+  ctx.shadowBlur=0;ctx.lineWidth=1.5;ctx.strokeStyle=SELECT_ACCENT;ctx.stroke();
+  ctx.restore();
+}
+function renderSideHandle(this:Control,ctx:CanvasRenderingContext2D,left:number,top:number,_style:unknown,object:FabricObject){
+  // Asas laterales en forma de píldora, giradas con el objeto.
+  ctx.save();ctx.translate(left,top);ctx.rotate(util.degreesToRadians(object.angle??0));
+  const vertical=this.x!==0;const w=vertical?6:16,h=vertical?16:6;
+  ctx.beginPath();ctx.roundRect(-w/2,-h/2,w,h,3);
+  ctx.fillStyle="#FFFFFF";ctx.shadowColor="rgba(0,0,0,.35)";ctx.shadowBlur=4;ctx.fill();
+  ctx.shadowBlur=0;ctx.lineWidth=1.5;ctx.strokeStyle=SELECT_ACCENT;ctx.stroke();
+  ctx.restore();
+}
+function renderRotateHandle(ctx:CanvasRenderingContext2D,left:number,top:number){
+  ctx.save();
+  ctx.beginPath();ctx.arc(left,top,11,0,Math.PI*2);
+  ctx.fillStyle="#FFFFFF";ctx.shadowColor="rgba(0,0,0,.35)";ctx.shadowBlur=6;ctx.fill();
+  ctx.shadowBlur=0;ctx.lineWidth=1.5;ctx.strokeStyle=SELECT_ACCENT;ctx.stroke();
+  // Flecha circular
+  ctx.beginPath();ctx.arc(left,top,5,-Math.PI*0.15,Math.PI*1.35);ctx.lineWidth=1.6;ctx.strokeStyle="#1A1A1A";ctx.stroke();
+  const ex=left+5*Math.cos(-Math.PI*0.15),ey=top+5*Math.sin(-Math.PI*0.15);
+  ctx.beginPath();ctx.moveTo(ex+2.6,ey-1.2);ctx.lineTo(ex,ey);ctx.lineTo(ex+0.6,ey+2.8);ctx.stroke();
+  ctx.restore();
+}
+function styleControls(object:CanvasObject){
+  object.set({borderColor:SELECT_ACCENT,borderScaleFactor:1.5,borderOpacityWhenMoving:0.5,padding:4,transparentCorners:false,cornerSize:14,touchCornerSize:28});
+  const controls=object.controls??{};
+  const next:Record<string,Control>={};
+  for(const [key,control] of Object.entries(controls)){
+    if(key==="mtr"){
+      next[key]=new Control({x:0,y:-0.5,offsetY:-34,withConnection:false,cursorStyleHandler:controlsUtils.rotationStyleHandler,actionHandler:controlsUtils.rotationWithSnapping,actionName:"rotate",sizeX:24,sizeY:24,render:renderRotateHandle});
+    }else{
+      const side=key==="ml"||key==="mr"||key==="mt"||key==="mb";
+      next[key]=new Control({...control,render:side?renderSideHandle:renderHandle});
+    }
+  }
+  object.controls=next;
 }

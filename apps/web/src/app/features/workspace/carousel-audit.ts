@@ -46,7 +46,8 @@ function backdrop(scene: SocialCanvasScene, index: number): string | null {
     const under = scene.elements[i]!;
     if (under.hidden || (under.opacity ?? 1) < 0.5) continue;
     if (cx < under.x || cx > under.x + under.width || cy < under.y || cy > under.y + under.height) continue;
-    if (under.type === 'image') return null;
+    // Una imagen (o el hueco de una imagen que la IA aún no pintó) no tiene un color fijo que medir.
+    if (under.type === 'image' || under.role === 'image-slot') return null;
     if ((under.type === 'rect' || under.type === 'circle' || under.type === 'ellipse') && /^#[0-9a-f]{6}$/i.test(under.fill ?? '')) return under.fill!;
   }
   return scene.background;

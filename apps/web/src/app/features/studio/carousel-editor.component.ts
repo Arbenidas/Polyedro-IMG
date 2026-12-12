@@ -45,6 +45,8 @@ export class CarouselEditorComponent implements OnInit, OnDestroy {
   readonly error = signal("");
   readonly notice = signal("");
   /** Imágenes que la IA no pudo pintar: se muestran fijas con «Reintentar» hasta resolverlas. */
+  /** Láminas que la IA está creando ahora mismo (ids): la tira y el lienzo muestran la carga. */
+  readonly pendingSlides = signal<string[]>([]);
   readonly failedArt = signal<{ count: number; reason: string; cap: boolean } | null>(null);
   readonly dirty = signal(false);
   readonly slideIndex = signal(0);
@@ -109,6 +111,7 @@ export class CarouselEditorComponent implements OnInit, OnDestroy {
 
   design() { return socialDesign(this.output()?.content ?? {}); }
   palette() { return socialPalette(this.output()?.content ?? {}); }
+  isFullAi() { return (this.output()?.content as DirectedContent | undefined)?.directorDesign?.approach === "full-ai"; }
   visuals(): SocialSlide[] { return this.output()?.content.slides ?? []; }
   currentSlide(): SocialSlide | undefined { return this.visuals()[this.slideIndex()]; }
   canvasWorkbench() { return this.visuals().length > 0 && this.visuals().every(s => !!s.scene); }
@@ -193,6 +196,9 @@ export class CarouselEditorComponent implements OnInit, OnDestroy {
     const design = content.directorDesign;
     if (!queue.length || !design || this.coverArtBusy()) return;
     this.coverArtBusy.set(true);
+    const perSlide = new Map<string, number>();
+    for (const item of queue) perSlide.set(item.slideId, (perSlide.get(item.slideId) ?? 0) + 1);
+    this.pendingSlides.set([...perSlide.keys()]);
     let done = 0;
     const total = queue.length;
     const isFullAi = queue.some(item => item.kind === "full-slide");
@@ -258,7 +264,8 @@ export class CarouselEditorComponent implements OnInit, OnDestroy {
           });
           imageDataUrl = result.image;
         }
-        const blob = cutout ? await chromaKey(imageDataUrl) : await (await fetch(imageDataUrl)).blob();
+        const raw = cutout ? await chromaKey(imageDataUrl) : await (await fetch(imageDataUrl)).blob();
+        const blob = isFullSlide ? await fitSlide(raw) : raw;
         const path = this.workspace.local
           ? "local:" + await this.localVisuals.store(blob, `ia-${item.elementId}.png`)
           : (await this.assets.upload({ brandId: this.brandId, file: blob, name: `ia-${item.elementId}.png`, kind: "social-slide-art", tags: ["polyedro-img", "director", item.kind] })).storage_path as string;
@@ -301,11 +308,16 @@ export class CarouselEditorComponent implements OnInit, OnDestroy {
             },
           };
           slide!.scene = { ...scene, elements: scene.elements.map(e => e.id === slot.id ? image : e) };
+          // Lista nueva: así el editor redibuja la miniatura de esa lámina en la tira.
+          o.content.slides = [...(o.content.slides ?? [])];
         }
         content.directorArt = (content.directorArt ?? []).filter(p => p.elementId !== item.elementId);
       } catch (error) {
         item.failed = error instanceof Error ? error.message : "No se pudo generar.";
       } finally {
+        const left = (perSlide.get(item.slideId) ?? 1) - 1;
+        perSlide.set(item.slideId, left);
+        if (left <= 0) this.pendingSlides.update(ids => ids.filter(id => id !== item.slideId));
         done++;
         this.notice.set(done < total ? `${isFullAi ? "Láminas IA" : "Imágenes de la IA"}: ${done} de ${total} listas…` : "");
         this.changed(false);
@@ -330,6 +342,7 @@ export class CarouselEditorComponent implements OnInit, OnDestroy {
     }
 
     this.coverArtBusy.set(false);
+    this.pendingSlides.set([]);
     this.syncFailedArt(o);
     const failed = (content.directorArt ?? []).filter(p => p.failed);
     this.notice.set(
@@ -676,4 +689,47 @@ export class CarouselEditorComponent implements OnInit, OnDestroy {
     if (this.previewTimer) clearTimeout(this.previewTimer);
     if (this.historyTimer) clearTimeout(this.historyTimer);
   }
+}
+
+/**
+ * Encaja una lámina de IA en 4:5. Si ya viene en 4:5 se deja tal cual; si viene más alta (2:3),
+ * en vez de cortar siempre por el centro se busca la franja con menos detalle (texto, bordes)
+ * y se recorta por ahí, para no cortar un titular o una nota al pie.
+ */
+async function fitSlide(blob: Blob): Promise<Blob> {
+  const bitmap = await createImageBitmap(blob);
+  const { width: w, height: h } = bitmap;
+  const target = Math.round(w * 1.25);
+  if (h <= target + 4) { bitmap.close(); return blob; }
+  const probe = document.createElement("canvas");
+  const pw = 160, ph = Math.round(160 * h / w);
+  probe.width = pw; probe.height = ph;
+  const pctx = probe.getContext("2d", { willReadFrequently: true })!;
+  pctx.drawImage(bitmap, 0, 0, pw, ph);
+  const px = pctx.getImageData(0, 0, pw, ph).data;
+  // Detalle de cada fila: diferencias de luminosidad entre píxeles vecinos.
+  const rows = new Float64Array(ph);
+  for (let y = 0; y < ph; y++) {
+    let sum = 0;
+    for (let x = 1; x < pw; x++) {
+      const i = (y * pw + x) * 4, j = i - 4;
+      sum += Math.abs((px[i]! * 3 + px[i + 1]! * 6 + px[i + 2]!) - (px[j]! * 3 + px[j + 1]! * 6 + px[j + 2]!));
+    }
+    rows[y] = sum;
+  }
+  const keep = Math.round(ph * target / h), cut = ph - keep;
+  const prefix = new Float64Array(ph + 1);
+  for (let y = 0; y < ph; y++) prefix[y + 1] = prefix[y]! + rows[y]!;
+  // Se pierde lo que queda fuera de la ventana; a igualdad, se prefiere el centro.
+  let best = Math.round(cut / 2), bestCost = Infinity;
+  for (let top = 0; top <= cut; top++) {
+    const lost = prefix[top]! + (prefix[ph]! - prefix[top + keep]!);
+    const cost = lost + prefix[ph]! * 0.004 * Math.abs(top - cut / 2) / Math.max(1, cut);
+    if (cost < bestCost) { bestCost = cost; best = top; }
+  }
+  const out = document.createElement("canvas");
+  out.width = w; out.height = target;
+  out.getContext("2d")!.drawImage(bitmap, 0, Math.round(best * h / ph), w, target, 0, 0, w, target);
+  bitmap.close();
+  return await new Promise<Blob>((resolve, reject) => out.toBlob(b => b ? resolve(b) : reject(new Error("No se pudo encajar la lámina.")), "image/webp", 0.9));
 }

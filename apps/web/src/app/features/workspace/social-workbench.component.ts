@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, OnDestroy, Output, QueryList, SimpleChanges, ViewChild, ViewChildren, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, OnDestroy, Output, QueryList, SimpleChanges, ViewChild, ViewChildren, signal, effect, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import type { Dossier, LocalTechnique, LocalVisualPrompt, ResearchSource, SocialArtDirection, SocialBlendMode, SocialCanvasElement, SocialCanvasScene, SocialDesign, SocialImageFilter, SocialSlide } from '@polyedro/contracts';
@@ -67,6 +67,9 @@ export const FONT_PAIRS = [
 
 const GRAIN_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.55 0"/></filter><rect width="1080" height="1350" filter="url(#n)"/></svg>`;
 
+type SurfaceKind = 'none' | 'paper-cream-grain' | 'cutting-mat-green';
+type FinishKind = 'none' | 'film-grain' | 'folded-poster';
+
 @Component({
   selector: 'poly-social-workbench',
   standalone: true,
@@ -91,6 +94,16 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
   @Input() canUndo = false;
   @Input() canRedo = false;
   @Input() externalNotice = '';
+  /** Láminas que la IA está creando: se muestran con una carga encima. */
+  @Input() generatingSlides: string[] = [];
+  /**
+   * Pieza hecha con Arte IA: cada lámina es una imagen completa, así que no hay estilo,
+   * paleta ni receta que cambiar. Solo se dejan los retoques: texto, imágenes y elementos encima.
+   */
+  @Input() fullAi = false;
+  railTools() { return this.fullAi ? this.tools.filter(t => t.id !== 'background') : this.tools; }
+  isGenerating(id: string | undefined) { return !!id && this.generatingSlides.includes(id); }
+  generatingIndex(id: string | undefined) { return this.generatingSlides.indexOf(id ?? ''); }
   @Input() externalError = '';
   @Output() titleChanged = new EventEmitter<string>();
   @Output() slideAction = new EventEmitter<{ slideId: string; action: 'duplicate' | 'remove' | 'previous' | 'next' }>();
@@ -181,7 +194,10 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
   private directionThumbsTimer?: ReturnType<typeof setTimeout>;
   private directionThumbsRun = 0;
 
-  constructor(readonly visuals: WorkbenchVisualsService, readonly publicAssets: PublicAssetsService) {}
+  constructor(readonly visuals: WorkbenchVisualsService, readonly publicAssets: PublicAssetsService) {
+    // Al abrir «Estilo» o cambiar de lámina, las vistas previas se rehacen con la lámina que se ve.
+    effect(() => { this.activeSlide(); if (this.panel() === 'design') untracked(() => this.scheduleStylePreviews()); });
+  }
 
   readonly fonts = WORKBENCH_FONTS;
   readonly tools: Array<{ id: WorkbenchPanel; label: string; icon: IconName }> = [
@@ -318,25 +334,19 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
     }
   }
 
+  /**
+   * La barra de herramientas vive fija arriba del lienzo, en una franja reservada: así nunca tapa
+   * el objeto, su asa de rotación ni el espacio por donde se arrastra.
+   */
   placeToolbar() {
-    const bounds = this.elementId() && !this.dragging() ? this.canvas()?.bounds() : null;
     const desk = this.desk?.nativeElement;
-    if (!bounds || !desk) { this.toolbar.set(null); return; }
-    const area = desk.getBoundingClientRect();
-    const left = bounds.left + bounds.width / 2 - area.left + desk.scrollLeft;
-    const above = bounds.top - area.top - 54;
-    const below = above < 10;
-    this.toolbar.set({
-      left: Math.max(180, Math.min(desk.scrollWidth - 180, left)),
-      top: (below ? bounds.top + bounds.height - area.top + 12 : above) + desk.scrollTop,
-      below,
-    });
+    if (!this.elementId() || !desk) { this.toolbar.set(null); return; }
+    this.toolbar.set({ left: desk.scrollLeft + desk.clientWidth / 2, top: desk.scrollTop + 12, below: false });
   }
 
   setDragging(value: boolean) {
+    // La barra está fija arriba: puede quedarse visible mientras se arrastra.
     this.dragging.set(value);
-    if (value) this.toolbar.set(null);
-    else requestAnimationFrame(() => this.placeToolbar());
   }
 
   private isDecorativeLayer(layer: SocialCanvasElement): boolean {
@@ -495,97 +505,135 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
 
   applyAmbientPreset(preset: AmbientPreset) {
     const targets = this.applyScope === 'all' ? this.slides : [this.slide()].filter((s): s is SocialSlide => !!s);
+    for (const slide of targets) if (slide.scene) this.emit(slide, this.ambientScene(slide.scene, preset));
+    this.activeAmbientId.set(preset.id);
+    this.notice.set(`Ambiente «${preset.label}» aplicado.`);
+  }
+
+  /** La lámina con otro ambiente (colores y fondo), sin tocar nada más: sirve para aplicar y para la vista previa. */
+  ambientScene(scene: SocialCanvasScene, preset: AmbientPreset): SocialCanvasScene {
     const textureForPreset: Record<string, string | undefined> = {
       'paper-cream': '/textures/paper-cream-grain.jpg',
       'cutting-mat': '/textures/cutting-mat-green.jpg',
     };
     const nextTex = textureForPreset[preset.id];
-
-    for (const slide of targets) {
-      if (!slide.scene) continue;
-      const bg = slide.scene.background || '#F5F2EB';
-      const darkBg = parseInt(bg.slice(1, 3), 16) * 0.299 + parseInt(bg.slice(3, 5), 16) * 0.587 + parseInt(bg.slice(5, 7), 16) * 0.114 < 120;
-      const from = {
-        background: bg,
-        ink: darkBg ? '#F5F2EB' : '#161514',
-        muted: darkBg ? '#A8A29E' : '#6B665E',
-        accent: this.palette()[1] ?? '#E85527',
-        panel: darkBg ? '#22211E' : '#FFFFFF',
-      };
-      // Quitar texturas opacas de fondo anteriores que taparían el nuevo color del ambiente.
-      const withoutBgTex = slide.scene.elements.filter(
-        e => !(e.type === 'image' && e.assetPath?.startsWith('/textures/') && (e.role === 'template' || (e.x <= 8 && e.y <= 8 && e.width >= slide.scene!.width - 16 && e.height >= slide.scene!.height - 16 && e.role !== 'finish'))),
-      );
-      let next = recolorScene({ ...slide.scene, elements: withoutBgTex }, from, {
-        background: preset.background,
-        ink: preset.ink,
-        muted: preset.muted,
-        accent: preset.accent,
-        panel: preset.panel,
-      });
-      if (nextTex) {
-        const texLayer: SocialCanvasElement = {
-          id: crypto.randomUUID(),
-          type: 'image',
-          role: 'template',
-          name: preset.id === 'cutting-mat' ? 'Fondo tapete verde' : 'Fondo papel crema',
-          x: 0, y: 0, width: next.width, height: next.height,
-          assetPath: nextTex, imageFit: 'cover', locked: true,
-        };
-        next = { ...next, elements: [texLayer, ...next.elements] };
-      }
-      this.emit(slide, next);
+    const bg = scene.background || '#F5F2EB';
+    const darkBg = parseInt(bg.slice(1, 3), 16) * 0.299 + parseInt(bg.slice(3, 5), 16) * 0.587 + parseInt(bg.slice(5, 7), 16) * 0.114 < 120;
+    const from = {
+      background: bg,
+      ink: darkBg ? '#F5F2EB' : '#161514',
+      muted: darkBg ? '#A8A29E' : '#6B665E',
+      accent: this.palette()[1] ?? '#E85527',
+      panel: darkBg ? '#22211E' : '#FFFFFF',
+    };
+    // Quitar texturas opacas de fondo anteriores que taparían el nuevo color del ambiente.
+    const withoutBgTex = scene.elements.filter(
+      e => !(e.type === 'image' && e.assetPath?.startsWith('/textures/') && (e.role === 'template' || (e.x <= 8 && e.y <= 8 && e.width >= scene.width - 16 && e.height >= scene.height - 16 && e.role !== 'finish'))),
+    );
+    let next = recolorScene({ ...scene, elements: withoutBgTex }, from, {
+      background: preset.background, ink: preset.ink, muted: preset.muted, accent: preset.accent, panel: preset.panel,
+    });
+    // Un rectángulo que cubre toda la lámina es fondo, no tarjeta: toma el color de fondo del ambiente.
+    const fullBleed = new Set(withoutBgTex.filter(e => e.type === 'rect' && e.x <= 8 && e.y <= 8 && e.width >= scene.width - 16 && e.height >= scene.height - 16).map(e => e.id));
+    if (fullBleed.size) next = { ...next, elements: next.elements.map(e => fullBleed.has(e.id) ? { ...e, fill: preset.background } : e) };
+    if (nextTex) {
+      next = { ...next, elements: [{
+        id: crypto.randomUUID(), type: 'image', role: 'template',
+        name: preset.id === 'cutting-mat' ? 'Fondo tapete verde' : 'Fondo papel crema',
+        x: 0, y: 0, width: next.width, height: next.height,
+        assetPath: nextTex, imageFit: 'cover', locked: true,
+      }, ...next.elements] };
     }
-    this.activeAmbientId.set(preset.id);
-    this.notice.set(`Ambiente «${preset.label}» aplicado.`);
+    return next;
   }
 
-  applySurfaceTexture(kind: 'none' | 'paper-cream-grain' | 'cutting-mat-green') {
+  applySurfaceTexture(kind: SurfaceKind) {
     const targets = this.applyScope === 'all' ? this.slides : [this.slide()].filter((s): s is SocialSlide => !!s);
-    for (const slide of targets) {
-      if (!slide.scene) continue;
-      const withoutBgTex = slide.scene.elements.filter(e => !(e.role === 'template' && e.type === 'image' && e.assetPath?.startsWith('/textures/')));
-      if (kind === 'none') {
-        this.emit(slide, { ...slide.scene, elements: withoutBgTex });
-        continue;
-      }
-      const texLayer: SocialCanvasElement = {
-        id: crypto.randomUUID(),
-        type: 'image',
-        role: 'template',
-        name: kind === 'cutting-mat-green' ? 'Fondo tapete verde' : 'Fondo papel crema',
-        x: 0,
-        y: 0,
-        width: slide.scene.width,
-        height: slide.scene.height,
-        assetPath: `/textures/${kind}.jpg`,
-        imageFit: 'cover',
-        locked: true,
-      };
-      this.emit(slide, {
-        ...slide.scene,
-        background: kind === 'cutting-mat-green' ? '#3F6A3C' : '#F5F2EB',
-        elements: [texLayer, ...withoutBgTex],
-      });
-    }
+    for (const slide of targets) if (slide.scene) this.emit(slide, this.textureScene(slide.scene, kind));
     this.notice.set(kind === 'none' ? 'Textura de fondo retirada.' : 'Textura de fondo aplicada.');
   }
 
-  applyFinish(kind: 'none' | 'film-grain' | 'folded-poster') {
+  textureScene(scene: SocialCanvasScene, kind: SurfaceKind): SocialCanvasScene {
+    const withoutBgTex = scene.elements.filter(e => !(e.role === 'template' && e.type === 'image' && e.assetPath?.startsWith('/textures/')));
+    if (kind === 'none') return { ...scene, elements: withoutBgTex };
+    return {
+      ...scene,
+      background: kind === 'cutting-mat-green' ? '#3F6A3C' : '#F5F2EB',
+      elements: [{
+        id: crypto.randomUUID(), type: 'image', role: 'template',
+        name: kind === 'cutting-mat-green' ? 'Fondo tapete verde' : 'Fondo papel crema',
+        x: 0, y: 0, width: scene.width, height: scene.height,
+        assetPath: `/textures/${kind}.jpg`, imageFit: 'cover', locked: true,
+      }, ...withoutBgTex],
+    };
+  }
+
+  applyFinish(kind: FinishKind) {
     const targets = this.applyScope === 'all' ? this.slides : [this.slide()].filter((s): s is SocialSlide => !!s);
-    for (const slide of targets) {
-      if (!slide.scene) continue;
-      const cleaned = slide.scene.elements.filter(e => e.role !== 'finish');
-      if (kind === 'none') {
-        this.emit(slide, { ...slide.scene, elements: cleaned });
-        continue;
-      }
-      const finishLayer: SocialCanvasElement = kind === 'folded-poster'
-        ? { id: crypto.randomUUID(), type: 'image', role: 'finish', name: 'Acabado póster doblado', x: 0, y: 0, width: slide.scene.width, height: slide.scene.height, assetPath: '/textures/folded-poster.jpg', imageFit: 'cover', blendMode: 'multiply', opacity: 0.42, locked: true }
-        : { id: crypto.randomUUID(), type: 'svg', role: 'finish', name: 'Acabado grano analógico', x: 0, y: 0, width: slide.scene.width, height: slide.scene.height, svg: GRAIN_SVG, blendMode: 'overlay', opacity: 0.24, locked: true };
-      this.emit(slide, { ...slide.scene, elements: [...cleaned, finishLayer] });
-    }
+    for (const slide of targets) if (slide.scene) this.emit(slide, this.finishScene(slide.scene, kind));
     this.notice.set(kind === 'none' ? 'Acabado retirado.' : `Acabado ${kind === 'folded-poster' ? 'póster doblado' : 'grano analógico'} aplicado.`);
+  }
+
+  finishScene(scene: SocialCanvasScene, kind: FinishKind): SocialCanvasScene {
+    const cleaned = scene.elements.filter(e => e.role !== 'finish');
+    if (kind === 'none') return { ...scene, elements: cleaned };
+    const finishLayer: SocialCanvasElement = kind === 'folded-poster'
+      ? { id: crypto.randomUUID(), type: 'image', role: 'finish', name: 'Acabado póster doblado', x: 0, y: 0, width: scene.width, height: scene.height, assetPath: '/textures/folded-poster.jpg', imageFit: 'cover', blendMode: 'multiply', opacity: 0.42, locked: true }
+      : { id: crypto.randomUUID(), type: 'svg', role: 'finish', name: 'Acabado grano analógico', x: 0, y: 0, width: scene.width, height: scene.height, svg: GRAIN_SVG, blendMode: 'overlay', opacity: 0.24, locked: true };
+    return { ...scene, elements: [...cleaned, finishLayer] };
+  }
+
+  /** Qué textura y acabado tiene ahora la lámina (para marcar la opción elegida). */
+  currentTexture(): SurfaceKind {
+    const tex = this.slide()?.scene?.elements.find(e => e.role === 'template' && e.type === 'image' && e.assetPath?.startsWith('/textures/'));
+    return tex?.assetPath?.includes('cutting-mat') ? 'cutting-mat-green' : tex ? 'paper-cream-grain' : 'none';
+  }
+  currentFinish(): FinishKind {
+    const fin = this.slide()?.scene?.elements.find(e => e.role === 'finish');
+    return !fin ? 'none' : fin.type === 'svg' ? 'film-grain' : 'folded-poster';
+  }
+
+  /* ---------- Vistas previas del estilo: la lámina actual con cada opción, dibujada en local (sin IA) ---------- */
+  readonly surfaceOptions: Array<{ id: SurfaceKind; label: string }> = [
+    { id: 'none', label: 'Liso' }, { id: 'paper-cream-grain', label: 'Papel' }, { id: 'cutting-mat-green', label: 'Tapete' },
+  ];
+  readonly finishOptions: Array<{ id: FinishKind; label: string }> = [
+    { id: 'none', label: 'Limpio' }, { id: 'film-grain', label: 'Grano' }, { id: 'folded-poster', label: 'Póster' },
+  ];
+  readonly stylePreviews = signal<Record<string, string>>({});
+  private stylePreviewKey = '';
+  private stylePreviewRun = 0;
+  private stylePreviewTimer?: ReturnType<typeof setTimeout>;
+  scheduleStylePreviews() { clearTimeout(this.stylePreviewTimer); this.stylePreviewTimer = setTimeout(() => void this.renderStylePreviews(), 180); }
+  private async renderStylePreviews() {
+    const slide = this.slide();
+    if (!slide?.scene || this.fullAi || this.panel() !== 'design') return;
+    const key = slide.id + JSON.stringify(slide.scene);
+    if (key === this.stylePreviewKey) return;
+    this.stylePreviewKey = key;
+    const run = ++this.stylePreviewRun;
+    const scene = slide.scene;
+    const idx = Math.max(0, this.slides.indexOf(slide));
+    const jobs: Array<[string, () => SocialCanvasScene]> = [
+      ...this.ambientPresets.map(p => [`amb:${p.id}`, () => this.ambientScene(scene, p)] as [string, () => SocialCanvasScene]),
+      ...this.surfaceOptions.map(o => [`tex:${o.id}`, () => this.textureScene(scene, o.id)] as [string, () => SocialCanvasScene]),
+      ...this.finishOptions.map(o => [`fin:${o.id}`, () => this.finishScene(scene, o.id)] as [string, () => SocialCanvasScene]),
+      ...this.fontPairs.map(f => [`font:${f.id}`, () => remapSceneFonts(scene, f.id)] as [string, () => SocialCanvasScene]),
+      ...this.recipes.slice(0, 6).map(r => [`rec:${r.id}`, () => this.sceneFromRecipe(r.id, undefined, idx, this.slides.length)] as [string, () => SocialCanvasScene]),
+    ];
+    const old = this.stylePreviews();
+    const next: Record<string, string> = {};
+    for (const [id, build] of jobs) {
+      try {
+        const blob = await renderSocialScene(build(), this.resolveAsset, 0.2);
+        if (run !== this.stylePreviewRun) { for (const url of Object.values(next)) URL.revokeObjectURL(url); return; }
+        next[id] = URL.createObjectURL(blob);
+        // Se muestran según van saliendo, sin esperar a las 22.
+        this.stylePreviews.set({ ...old, ...next });
+      } catch { /* sin vista previa: queda el nombre */ }
+    }
+    for (const [id, url] of Object.entries(old)) if (next[id] !== url) URL.revokeObjectURL(url);
+    this.stylePreviews.set(next);
   }
 
   applyFontPair(family: string) {
@@ -1002,7 +1050,7 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
     }
     if ((changes['design'] || changes['slides']) && this.previewInputsChanged()) {
       if (this.panel() === 'slide' && this.renewMode === 'composition') void this.refreshDirectionPreview();
-      if (this.panel() === 'design') this.scheduleDirectionThumbs();
+      if (this.panel() === 'design') { this.scheduleDirectionThumbs(); this.scheduleStylePreviews(); }
     }
   }
 
@@ -1166,8 +1214,13 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
       this.zoom.set(Math.max(0.14, Math.min(0.45, Math.max(wScale, 0.2), hScale > 0.16 ? Math.min(wScale, Math.max(hScale, 0.22)) : wScale)));
     } else {
       const width = (desk.clientWidth - 96) / maxWidth;
-      const height = (desk.clientHeight - 88) / maxHeight;
+      const height = (desk.clientHeight - 136) / maxHeight;
       this.zoom.set(Math.max(0.12, Math.min(0.88, width, height)));
+      // Ajuste fino: si aún sobra alto (marcos, cabecera, avisos), se baja el zoom lo justo para que no haya scroll.
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const over = desk.scrollHeight - desk.clientHeight;
+        if (over > 0) this.zoom.set(Math.max(0.12, this.zoom() - (over + 4) / maxHeight));
+      }));
     }
     requestAnimationFrame(() => desk.scrollTo({ left: 0, top: 0 }));
   }
@@ -1183,6 +1236,8 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
   }
 
   openPanel(value: WorkbenchPanel) {
+    // En Arte IA no hay estilo ni composición que cambiar.
+    if (this.fullAi && (value === 'design' || value === 'slide' || value === 'background')) { if (this.panel() === 'image') return; value = 'image'; }
     if (value === 'image' && this.panel() !== 'image') {
       this.openImagePrompt();
       requestAnimationFrame(() => this.fit());
@@ -1273,7 +1328,9 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
   format(patch: Record<string, unknown>) { this.canvas()?.format(patch); }
   value(key: string, fallback: unknown) { return this.selectionStyle()[key] ?? (this.element() as unknown as Record<string, unknown> | undefined)?.[key] ?? fallback; }
   numberValue(key: string, fallback: number) { return Number(this.value(key, fallback)); }
-  adjustFontSize(delta: number) { const fontSize = Math.max(8, Math.min(360, this.numberValue('fontSize', 32) + delta)); this.format({ fontSize }); }
+  fontSizeLabel() { return Math.round(this.numberValue('fontSize', 32)); }
+
+  adjustFontSize(delta: number) { const fontSize = Math.max(8, Math.min(360, Math.round(this.numberValue('fontSize', 32)) + delta)); this.format({ fontSize }); }
   toggle(key: 'fontWeight' | 'fontStyle' | 'underline') {
     const v = this.value(key, key === 'fontWeight' ? 400 : key === 'fontStyle' ? 'normal' : false);
     this.format({ [key]: key === 'fontWeight' ? (Number(v) >= 600 ? 400 : 700) : key === 'fontStyle' ? (v === 'italic' ? 'normal' : 'italic') : !v });
@@ -1465,7 +1522,7 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
     this.activeSlide.set(id);
     if (keepPanel && keepPanel !== 'element') {
       this.panel.set(keepPanel);
-      if (keepPanel === 'design') this.scheduleDirectionThumbs();
+      if (keepPanel === 'design') { this.scheduleDirectionThumbs(); this.scheduleStylePreviews(); }
     } else if (keepPanel === 'element') {
       this.panel.set('image');
     }

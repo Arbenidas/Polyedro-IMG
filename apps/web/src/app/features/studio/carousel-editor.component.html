@@ -11,7 +11,7 @@
       <div class="art-failed" role="alert">
         <span class="art-failed-dot" aria-hidden="true"></span>
         @if(f.cap){
-          <p><b>Servicio en mantenimiento.</b> {{f.count === 1 ? 'Falta 1 imagen' : 'Faltan ' + f.count + ' imágenes'}} de esta pieza; vuelve en unas horas y pulsa Reintentar.</p>
+          <p><b>{{f.count === 1 ? 'Falta 1 imagen' : 'Faltan ' + f.count + ' imágenes'}}.</b> No se pudo crear porque el servicio estaba en mantenimiento. Pulsa Reintentar para generarla ahora.</p>
         } @else {
           <p><b>{{f.count === 1 ? 'Falta 1 imagen' : 'Faltan ' + f.count + ' imágenes'}}:</b> {{f.reason}}</p>
         }
@@ -26,6 +26,8 @@
         [topicLink]="['/brands',brandId,'estudio']"
         [sources]="pieceSources()"
         [slides]="visuals()"
+        [generatingSlides]="pendingSlides()"
+        [fullAi]="isFullAi()"
         [dossier]="explanation()"
         [design]="design()"
         [resolveAsset]="resolveAsset"

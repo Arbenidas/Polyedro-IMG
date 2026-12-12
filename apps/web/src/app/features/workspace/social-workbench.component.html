@@ -97,6 +97,7 @@
 
               <div class="menu-sep" role="separator"></div>
 
+              @if(!fullAi){
               <button type="button" class="menu-item" role="menuitem" (click)="closeMenu();openPanel('design')">
                 <poly-icon name="palette" [size]="15" />
                 <span class="menu-item-body">
@@ -112,6 +113,8 @@
                   <small>Otra composición para la lámina actual</small>
                 </span>
               </button>
+
+              }
 
               <button type="button" class="menu-item" role="menuitem" (click)="closeMenu();saveComposition.emit()">
                 <poly-icon name="bookmark" [size]="15" />
@@ -220,7 +223,7 @@
 
   <div class="studio-body">
     <nav class="tool-rail" role="toolbar" aria-orientation="vertical" aria-label="Herramientas del lienzo">
-      @for(tool of tools; track tool.id){
+      @for(tool of railTools(); track tool.id){
         <button
           type="button"
           class="rail-tool"
@@ -251,43 +254,31 @@
               <button type="button" [attr.aria-pressed]="applyScope === 'current'" (click)="applyScope = 'current'">Esta lámina</button>
             </div>
 
-            <div class="drawer-block">
-              <div class="drawer-row-head">
-                <span class="eyebrow">RECETAS DE LÁMINA</span>
-                <button type="button" class="text-link-sm" (click)="openShowroom()">Ver showroom →</button>
-              </div>
-              <div class="recipe-mini-grid">
-                @for(rec of recipes.slice(0, 6); track rec.id){
-                  <button type="button" class="recipe-mini-card" (click)="applyRecipeToCurrent(rec.id)" [title]="rec.detail">
-                    <strong>{{rec.label}}</strong>
-                    <small>{{rec.tag}}</small>
-                  </button>
-                }
-              </div>
-              <button type="button" class="secondary-btn wide-btn" (click)="openShowroom()">
-                <poly-icon name="layout" [size]="14" />
-                <span>Abrir Design Showroom ({{recipes.length}} recetas)</span>
-              </button>
-            </div>
+            <p class="style-hint">Cada opción muestra esta lámina con ese cambio. Toca una para aplicarla.</p>
 
             <div class="drawer-block">
               <span class="eyebrow">AMBIENTE Y PALETA</span>
-              <div class="ambient-grid">
+              <div class="style-grid">
                 @for(preset of ambientPresets; track preset.id){
-                  <button
-                    type="button"
-                    class="ambient-card"
-                    [class.selected]="activeAmbientId() === preset.id"
-                    (click)="applyAmbientPreset(preset)">
-                    <span class="ambient-preview" [style.background]="preset.background">
-                      <i class="amb-ink" [style.background]="preset.ink"></i>
-                      <i class="amb-acc" [style.background]="preset.accent"></i>
-                      <i class="amb-pan" [style.background]="preset.panel"></i>
+                  <button type="button" class="style-opt" [class.selected]="activeAmbientId() === preset.id" (click)="applyAmbientPreset(preset)" [attr.aria-label]="'Ambiente ' + preset.label">
+                    <span class="style-shot" [style.background]="preset.background">
+                      @if(stylePreviews()['amb:' + preset.id]; as url){<img [src]="url" alt="" draggable="false">}@else{<i class="style-wait"></i>}
                     </span>
-                    <span class="ambient-meta">
-                      <strong>{{preset.label}}</strong>
-                      <small>{{preset.detail}}</small>
+                    <span class="style-name">{{preset.label}}</span>
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div class="drawer-block">
+              <span class="eyebrow">TIPOGRAFÍA</span>
+              <div class="style-grid two">
+                @for(pair of fontPairs; track pair.id){
+                  <button type="button" class="style-opt" [class.selected]="activeFontId() === pair.id" (click)="applyFontPair(pair.id)" [attr.aria-label]="'Tipografía ' + pair.label">
+                    <span class="style-shot">
+                      @if(stylePreviews()['font:' + pair.id]; as url){<img [src]="url" alt="" draggable="false">}@else{<i class="style-wait"></i>}
                     </span>
+                    <span class="style-name" [style.fontFamily]="pair.id">{{pair.label}}</span>
                   </button>
                 }
               </div>
@@ -295,29 +286,44 @@
 
             <div class="drawer-block">
               <span class="eyebrow">TEXTURA DE FONDO</span>
-              <div class="surface-pills" role="group" aria-label="Textura de fondo">
-                <button type="button" (click)="applySurfaceTexture('none')">Liso</button>
-                <button type="button" (click)="applySurfaceTexture('paper-cream-grain')">Papel</button>
-                <button type="button" (click)="applySurfaceTexture('cutting-mat-green')">Tapete</button>
+              <div class="style-grid">
+                @for(opt of surfaceOptions; track opt.id){
+                  <button type="button" class="style-opt" [class.selected]="currentTexture() === opt.id" (click)="applySurfaceTexture(opt.id)" [attr.aria-label]="'Textura ' + opt.label">
+                    <span class="style-shot">
+                      @if(stylePreviews()['tex:' + opt.id]; as url){<img [src]="url" alt="" draggable="false">}@else{<i class="style-wait"></i>}
+                    </span>
+                    <span class="style-name">{{opt.label}}</span>
+                  </button>
+                }
               </div>
             </div>
 
             <div class="drawer-block">
-              <span class="eyebrow">ACABADO PHOTOSHOP</span>
-              <div class="surface-pills" role="group" aria-label="Acabado global">
-                <button type="button" (click)="applyFinish('none')">Limpio</button>
-                <button type="button" (click)="applyFinish('film-grain')">Grano</button>
-                <button type="button" (click)="applyFinish('folded-poster')">Póster</button>
+              <span class="eyebrow">ACABADO</span>
+              <div class="style-grid">
+                @for(opt of finishOptions; track opt.id){
+                  <button type="button" class="style-opt" [class.selected]="currentFinish() === opt.id" (click)="applyFinish(opt.id)" [attr.aria-label]="'Acabado ' + opt.label">
+                    <span class="style-shot">
+                      @if(stylePreviews()['fin:' + opt.id]; as url){<img [src]="url" alt="" draggable="false">}@else{<i class="style-wait"></i>}
+                    </span>
+                    <span class="style-name">{{opt.label}}</span>
+                  </button>
+                }
               </div>
             </div>
 
             <div class="drawer-block">
-              <span class="eyebrow">TIPOGRAFÍA</span>
-              <div class="font-pair-list">
-                @for(pair of fontPairs; track pair.id){
-                  <button type="button" class="font-pair-btn" (click)="applyFontPair(pair.id)">
-                    <strong>{{pair.label}}</strong>
-                    <small [style.fontFamily]="pair.id">{{pair.sample}}</small>
+              <div class="drawer-row-head">
+                <span class="eyebrow">OTRA COMPOSICIÓN</span>
+                <button type="button" class="text-link-sm" (click)="openShowroom()">Ver las {{recipes.length}} →</button>
+              </div>
+              <div class="style-grid">
+                @for(rec of recipes.slice(0, 6); track rec.id){
+                  <button type="button" class="style-opt" (click)="applyRecipeToCurrent(rec.id)" [title]="rec.detail" [attr.aria-label]="'Composición ' + rec.label">
+                    <span class="style-shot">
+                      @if(stylePreviews()['rec:' + rec.id]; as url){<img [src]="url" alt="" draggable="false">}@else{<i class="style-wait"></i>}
+                    </span>
+                    <span class="style-name">{{rec.label}}</span>
                   </button>
                 }
               </div>
@@ -862,6 +868,13 @@
                 (interaction)="interaction()"
                 (moving)="setDragging($event)"
                 (failed)="error.set($event)" />
+              @if(isGenerating(item.id)){
+                <div class="gen-stage" role="status">
+                  <span class="gen-spin big" aria-hidden="true"></span>
+                  <strong>Creando esta lámina con IA</strong>
+                  <small>{{generatingIndex(item.id) === 0 ? 'Suele tardar menos de un minuto' : 'En cola · ' + (generatingIndex(item.id) + 1) + ' de ' + generatingSlides.length}}</small>
+                </div>
+              }
             </article>
           }
         }
@@ -883,7 +896,7 @@
                 </select>
                 <span class="bar-stepper">
                   <button type="button" aria-label="Reducir tamaño" (pointerdown)="$event.preventDefault()" (click)="adjustFontSize(-4)"><poly-icon name="minus" [size]="13" /></button>
-                  <output>{{numberValue('fontSize', 32)}}</output>
+                  <output>{{fontSizeLabel()}}</output>
                   <button type="button" aria-label="Aumentar tamaño" (pointerdown)="$event.preventDefault()" (click)="adjustFontSize(4)"><poly-icon name="plus" [size]="13" /></button>
                 </span>
               </div>
@@ -1023,7 +1036,8 @@
           (drop)="onFilmDrop(idx, $event)"
           (dragend)="onFilmDragEnd()"
           (click)="chooseSlide(item.id!)">
-          <span class="film-thumb">
+          <span class="film-thumb" [class.generating]="isGenerating(item.id)">
+            @if(isGenerating(item.id)){<span class="gen-veil" aria-label="Creando lámina"><span class="gen-spin" aria-hidden="true"></span></span>}
             @if(thumbs()[item.id!]; as url){
               <img [src]="url" alt="" draggable="false">
             }@else{
@@ -1033,6 +1047,7 @@
           <span class="film-caption">{{slideNumber(item).toString().padStart(2,'0')}} · {{slideLabel(item)}}</span>
         </button>
       }
+      @if(!fullAi){
       <div class="film-add-wrap">
         <button
           class="film-add"
@@ -1046,6 +1061,7 @@
           <small>Lámina</small>
         </button>
       </div>
+      }
     </div>
 
     @if(recipePickerOpen()){

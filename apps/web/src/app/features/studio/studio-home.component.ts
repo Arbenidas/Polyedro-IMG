@@ -331,6 +331,17 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
     return slide.layers.flatMap(l => "text" in l && l.text ? [l.text] : []);
   }
 
+  /**
+   * Lo que se enseña en cada lámina: sin el folio de serie («01 / GIT»), que la persona
+   * no necesita revisar. El primer texto es el titular; el resto, líneas de apoyo.
+   */
+  planLines(slide: DirectedSlide): { text: string; index: number }[] {
+    return this.planTexts(slide).map((text, index) => ({ text, index })).filter(l => !/^\s*\d{1,2}\s*\/\s*\S/.test(l.text));
+  }
+
+  /** Si hay que pedir un cambio: el campo aparece solo cuando se pulsa «Cambiar algo». */
+  readonly changeOpen = signal(false);
+
   editText(slideIndex: number, textIndex: number, value: string) {
     this.updatePiece(piece => {
       const slide = structuredClone(piece.slides[slideIndex]!);
