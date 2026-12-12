@@ -1,4 +1,4 @@
-// node design-lab/showroom-capas/build.mjs → apps/web/public/showroom-capas/data.js
+// node design-lab/showroom-capas/build.mjs → apps/web/public/showrooms/showroom-capas/data.js
 // Junta el contenido GPT del showroom tech con la piel de cada tema y su recorte IA.
 // Logos oficiales (Devicon, SVG) por tema; los temas sin marca conservan su recorte IA.
 const LOGOS = { "angular-signals": ["angular-original"], "flutter-arquitectura": ["flutter-original", "dart-original"], "java-virtual-threads": ["java-original"],
@@ -6,7 +6,7 @@ const LOGOS = { "angular-signals": ["angular-original"], "flutter-arquitectura":
   "docker-capas": ["docker-original"], "event-loop-js": ["javascript-original"] };
 import fs from "node:fs";
 import path from "node:path";
-const DIR = import.meta.dirname, SRC = path.resolve(DIR, "../showroom-tech/content"), PUB = path.resolve(DIR, "../../apps/web/public/showroom-capas");
+const DIR = import.meta.dirname, SRC = path.resolve(DIR, "../showroom-tech/content"), PUB = path.resolve(DIR, "../../apps/web/public/showrooms/showroom-capas");
 const SKIN_OF = {
   "angular-signals": "ide", "flutter-arquitectura": "swiss", "java-virtual-threads": "ide", "http-url-viaje": "blueprint",
   "agente-ia-rag": "clay", "proyectos-nuevos-2026": "swiss", "http-status-chuleta": "swiss", "rest-graphql-grpc": "blueprint",

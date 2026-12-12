@@ -22,7 +22,7 @@ async function call(body, auth = true) {
 }
 
 const DIR = import.meta.dirname, CONTENT = path.resolve(DIR, "../showroom-v2/content"), RAW = path.join(DIR, "raw");
-const PUB = path.resolve(DIR, "../../apps/web/public/showroom-full-ia");
+const PUB = path.resolve(DIR, "../../apps/web/public/showrooms/showroom-full-ia");
 const args = Object.fromEntries(process.argv.slice(2).map(a => a.replace(/^--/, "").split("=")).map(([k, v]) => [k, v ?? true]));
 const only = args.only ? String(args.only).split(",") : null;
 const onlySlides = args.slides ? String(args.slides).split(",") : null;

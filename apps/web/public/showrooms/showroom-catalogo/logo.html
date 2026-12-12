@@ -1,0 +1,5 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Silkscreen:wght@400;700&family=DM+Serif+Display&family=Sora:wght@700&family=Space+Grotesk:wght@700&family=Fraunces:ital,opsz,wght@1,9..144,600&family=Oswald:wght@700&display=swap" rel="stylesheet">
+<style>html,body{margin:0;background:#fff}#l{width:800px;height:240px;display:grid;place-items:center}#l svg{height:150px;width:auto}</style></head>
+<body><div id="l"></div><script src="data.js"></script><script src="catalog-capas.js"></script>
+<script>const q=new URLSearchParams(location.search),b=CATALOGO.brands[q.get('b')];document.body.style.background=q.get('bg')||'#fff';document.fonts.ready.then(()=>{});document.getElementById('l').innerHTML=PolyCatalog.logoSvg(b,q.get('c')||b.colors.ink);</script></body></html>

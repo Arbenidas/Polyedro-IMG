@@ -2,14 +2,14 @@
 // Por cada content/<slug>.json pide a GPT Image (función img-openai, operación creative):
 //   hero  → imagen protagonista vertical (sin texto, con aire planeado)
 //   objeto → objeto icónico recortado (fondo transparente)
-// y deja versiones ligeras en apps/web/public/showroom-v2/img/.
+// y deja versiones ligeras en apps/web/public/showrooms/showroom-v2/img/.
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { creative } from "../tools/img.mjs";
 const require = createRequire(import.meta.url);
 const sharp = require(path.resolve(import.meta.dirname, "../../node_modules/.pnpm/sharp@0.35.4_@types+node@22.18.0/node_modules/sharp"));
-const DIR = import.meta.dirname, RAW = path.join(DIR, "img"), PUB = path.resolve(DIR, "../../apps/web/public/showroom-v2/img");
+const DIR = import.meta.dirname, RAW = path.join(DIR, "img"), PUB = path.resolve(DIR, "../../apps/web/public/showrooms/showroom-v2/img");
 fs.mkdirSync(RAW, { recursive: true }); fs.mkdirSync(PUB, { recursive: true });
 const force = process.argv.includes("--force");
 const only = process.argv.find(a => a.startsWith("--only="))?.slice(7).split(",");

@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 import { creative } from "../tools/img.mjs";
 const require = createRequire(import.meta.url);
 const sharp = require(path.resolve(import.meta.dirname, "../../node_modules/.pnpm/sharp@0.35.4_@types+node@22.18.0/node_modules/sharp"));
-const DIR = import.meta.dirname, RAW = path.join(DIR, "raw"), PUB = path.resolve(DIR, "../../apps/web/public/showroom-capas/img");
+const DIR = import.meta.dirname, RAW = path.join(DIR, "raw"), PUB = path.resolve(DIR, "../../apps/web/public/showrooms/showroom-capas/img");
 const STUDIO = "single isolated object, three-quarter view, crisp soft studio light, realistic matte materials, subtle contact shadow, no text, no logos";
 export const OBJECTS = {
   "angular-signals": "a small matte crimson ceramic sculpture of a lightning bolt standing upright on a tiny round base",

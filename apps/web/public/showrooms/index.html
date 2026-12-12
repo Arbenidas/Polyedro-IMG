@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polyedro · Showrooms</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0e0e11; color: #f2f1f5; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 880px; margin: 0 auto; padding: 48px 24px 80px; }
+  h1 { margin: 0 0 6px; font-size: 30px; letter-spacing: -.02em; }
+  .lead { margin: 0 0 36px; color: #a09fab; }
+  ol { list-style: none; margin: 0; padding: 0; border-left: 2px solid #2a2932; }
+  li { position: relative; padding: 0 0 26px 26px; }
+  li::before { content: counter(list-item, decimal-leading-zero); position: absolute; left: -17px; top: 0; width: 32px; height: 32px; border-radius: 50%; background: #1d1c23; border: 2px solid #2a2932; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #a09fab; }
+  a.card { display: block; padding: 4px 18px 16px; border-radius: 12px; color: inherit; text-decoration: none; }
+  a.card:hover { background: #18171d; }
+  .meta { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8c7cf0; }
+  h2 { margin: 2px 0 4px; font-size: 19px; }
+  p { margin: 0; color: #b9b8c3; }
+  code { font-size: 12px; color: #77768a; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Showrooms</h1>
+  <p class="lead">Todas las pruebas de diseño, en el orden en que se hicieron, para ver cómo ha ido evolucionando.</p>
+  <ol id="list"></ol>
+</main>
+<script>
+  const items = [
+    ['showroom-recetas', 'Commit fb0c13e', 'Design showroom: 20 recetas × 6 estilos', 'La primera prueba: las mismas 20 recetas de composición en 6 estilos visuales, todo en HTML.'],
+    ['showroom-v2', 'Commit 87ffc61', 'Showroom v2 con pieles', 'Piezas con contenido generado por GPT, compuestas con recetas y pieles.'],
+    ['showroom-full-ia', 'Commit 87ffc61', 'Showroom full IA', 'GPT Image compone la lámina completa: imagen, texto y diseño.'],
+    ['showroom-tech', 'Commit 515c518', 'Showroom tech · full IA', 'Contenido de tecnología con láminas generadas enteras por IA.'],
+    ['showroom-capas', 'Commit 515c518', 'Showroom tech · por capas', 'El mismo contenido tech con capas editables y logos oficiales.'],
+    ['showroom-catalogo', 'Commit 515c518 en adelante', 'Catálogo de productos · por capas', 'Tiendas de prueba con su logo, colores y fotos de producto. Foto a sangre y tarjeta compacta.'],
+    ['showroom-catalogo-ia', 'Sin commitear aún', 'Catálogo de productos · solo IA', 'Las mismas tiendas y productos, con la lámina entera compuesta por GPT Image.'],
+    ['showroom-zona-urbanas', 'Sin commitear aún', 'Zona Urbanas 03 · vendedor real', 'Primer vendedor real: camisas y tenis, por capas (estética streetwear) y solo IA.'],
+  ];
+  document.getElementById('list').innerHTML = items.map(([dir, when, title, desc]) =>
+    `<li><a class="card" href="${dir}/"><div class="meta">${when}</div><h2>${title}</h2><p>${desc}</p><code>showrooms/${dir}/</code></a></li>`).join('');
+</script>
+</body>
+</html>

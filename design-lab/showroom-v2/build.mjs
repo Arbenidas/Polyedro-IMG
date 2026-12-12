@@ -1,7 +1,7 @@
-// node design-lab/showroom-v2/build.mjs → apps/web/public/showroom-v2/data.js
+// node design-lab/showroom-v2/build.mjs → apps/web/public/showrooms/showroom-v2/data.js
 import fs from "node:fs";
 import path from "node:path";
-const DIR = import.meta.dirname, PUB = path.resolve(DIR, "../../apps/web/public/showroom-v2");
+const DIR = import.meta.dirname, PUB = path.resolve(DIR, "../../apps/web/public/showrooms/showroom-v2");
 const pieces = fs.readdirSync(path.join(DIR, "content")).filter(f => f.endsWith(".json")).sort().map(f => {
   const slug = f.replace(/\.json$/, "");
   const content = JSON.parse(fs.readFileSync(path.join(DIR, "content", f), "utf8"));

@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url);
 const sharp = require(path.resolve(import.meta.dirname, "../../node_modules/.pnpm/sharp@0.35.4_@types+node@22.18.0/node_modules/sharp"));
 
 const DIR = import.meta.dirname, CONTENT = path.join(DIR, "content"), RAW = path.join(DIR, "raw");
-const PUB = path.resolve(DIR, "../../apps/web/public/showroom-tech");
+const PUB = path.resolve(DIR, "../../apps/web/public/showrooms/showroom-tech");
 const args = Object.fromEntries(process.argv.slice(2).map(a => a.replace(/^--/, "").split("=")).map(([k, v]) => [k, v ?? true]));
 
 const RULES = `DESIGN RULES (non-negotiable): one dominant entry point per slide; headline at least 3x body size; max 3 text levels; generous margins on a strict grid; at least 30% calm negative space; 60-30-10 color with ONE accent reserved for the key word, the highlighted code line or the critical arrow; WCAG contrast >= 4.5:1 for every text; diagrams are clean precise vector drawings (consistent stroke weight, aligned boxes, arrowheads that clearly touch their targets, no crossing lines); code is set in a real monospaced font with correct indentation, line numbers and restrained syntax colors derived from the palette. Zero generic AI aesthetics: no neon glow, no glowing circuits, no holograms, no robots, no glowing brains, no blue-purple gradients. It must look designed by a top human editorial/tech-publication studio.
