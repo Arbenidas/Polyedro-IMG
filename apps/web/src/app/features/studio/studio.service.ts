@@ -34,7 +34,18 @@ export type StudioStyleId =
   | "swiss-grid"
   | "maximalism"
   | "fluid-editorial"
-  | "naive-imperfect";
+  | "naive-imperfect"
+  | "desk-photo"
+  | "web-card"
+  | "paper-folder"
+  | "composition-guide"
+  | "sticker-desk"
+  | "editorial-paper"
+  | "photo-editorial"
+  | "swiss-editorial"
+  | "data-editorial"
+  | "anatomy-grid"
+  | "clay-editorial";
 export type IdeaRequest = { idea: string; format: IdeaFormat; approach?: IdeaApproach; style?: StudioStyleId; palette?: CarouselPalette; instruction?: string; referenceImageUrl?: string };
 /** Contenido de una pieza dirigida por la IA: imágenes por generar y su estilo común. */
 export type DirectedContent = EditorialOutputContent & { directorArt?: PendingArt[]; directorDesign?: DirectorDesign };
@@ -56,6 +67,17 @@ export const CAROUSEL_STYLES: StudioStylePreset[] = [
   { id: "maximalism", label: "Maximalism", detail: "Papel rasgado, multiply y rayones", image: "/styles/ref-maximalism.jpg", swatch: "linear-gradient(135deg,#e63b4b 50%,#2563eb 50%)" },
   { id: "fluid-editorial", label: "Fluid Editorial", detail: "Máscaras fluidas y minimalismo", image: "/styles/ref-fluid-editorial.jpg", swatch: "linear-gradient(135deg,#f6f4ef 55%,#0f766e 55%)" },
   { id: "naive-imperfect", label: "Naive / Riso", detail: "Trazo a mano, crayón y riso", image: "/styles/ref-naive-imperfect.jpg", swatch: "linear-gradient(135deg,#f7f3e8 50%,#2563eb 50%)" },
+  { id: "desk-photo", label: "Real Setup", detail: "Foto real de escritorio y texto mínimo", image: "/styles/ref-desk-photo.jpg", swatch: "linear-gradient(135deg,#1a1a1a 55%,#f2f0ec 55%)" },
+  { id: "web-card", label: "Web Card", detail: "Serif, buscador y captura con notas", image: "/styles/ref-web-card.jpg", swatch: "linear-gradient(135deg,#fbf5f4 55%,#efe4fa 55%)" },
+  { id: "paper-folder", label: "Paper Folder", detail: "Carpeta de papel, serif y garabatos", image: "/styles/ref-paper-folder.jpg", swatch: "linear-gradient(135deg,#f3e7c6 55%,#7a1f1f 55%)" },
+  { id: "composition-guide", label: "Photo Guide", detail: "Flat-lay luminoso con guías punteadas", image: "/styles/ref-composition-guide.jpg", swatch: "linear-gradient(135deg,#f4f3f1 55%,#141413 55%)" },
+  { id: "sticker-desk", label: "Sticker Desk", detail: "Foto cenital, stickers y lettering", image: "/styles/ref-sticker-desk.jpg", swatch: "linear-gradient(135deg,#7a5434 55%,#fff3a6 55%)" },
+  { id: "editorial-paper", label: "Editorial Paper", detail: "Revista en papel crema y naranja", image: "/styles/ref-editorial-paper.jpg", swatch: "linear-gradient(135deg,#f5f2eb 55%,#e85527 55%)" },
+  { id: "photo-editorial", label: "Quiet Light", detail: "Foto de cine con mucho aire arriba", image: "/styles/ref-photo-editorial.jpg", swatch: "linear-gradient(135deg,#c9b8a3 55%,#ffffff 55%)" },
+  { id: "swiss-editorial", label: "Checklist", detail: "Blanco, naranja y casillas suizas", image: "/styles/ref-swiss-editorial.jpg", swatch: "linear-gradient(135deg,#ffffff 55%,#ff4f00 55%)" },
+  { id: "data-editorial", label: "Data Story", detail: "Cifra monumental y barra de datos", image: "/styles/ref-data-editorial.jpg", swatch: "linear-gradient(135deg,#f7f5f0 55%,#141413 55%)" },
+  { id: "anatomy-grid", label: "Anatomy", detail: "Tarjeta con resaltados y etiquetas", image: "/styles/ref-anatomy-grid.jpg", swatch: "linear-gradient(135deg,#f6f4ee 55%,#f59e0b 55%)" },
+  { id: "clay-editorial", label: "Clay 3D", detail: "Escultura de arcilla mate y cálida", image: "/styles/ref-clay-editorial.jpg", swatch: "linear-gradient(135deg,#faf4ea 55%,#e05a2b 55%)" },
 ];
 
 export function styleReferenceImageFor(styleId?: string): string | undefined {

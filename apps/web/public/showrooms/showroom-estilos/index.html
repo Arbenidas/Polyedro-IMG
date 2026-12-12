@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polyedro · Showroom de estilos (solo IA)</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #121214; color: #f2f1f5; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1500px; margin: 0 auto; padding: 36px 24px 72px; }
+  h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: -.02em; }
+  .lead { margin: 0 0 30px; color: #a3a2ad; max-width: 760px; }
+  section { margin: 0 0 40px; }
+  .head { display: flex; align-items: center; gap: 14px; margin: 0 0 12px; }
+  .head img { width: 54px; height: 54px; object-fit: cover; border-radius: 10px; }
+  .head b { display: block; font-size: 18px; }
+  .head span { color: #a3a2ad; font-size: 13px; }
+  .noref { width: 54px; height: 54px; border-radius: 10px; display: grid; place-items: center; background: #24232b; color: #a3a2ad; font: 700 13px system-ui; font-style: normal; }
+  h2.sub { margin: 56px 0 6px; font-size: 22px; }
+  .tag { margin-left: auto; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; background: #24232b; color: #e7e5ef; }
+  .tag.tec { background: #1e2b4a; color: #a9c2ff; }
+  .tag.mp { background: #3a2230; color: #ffb4cf; }
+  .row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .row img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; display: block; border-radius: 8px; background: #1d1c22; cursor: zoom-in; }
+  @media (max-width: 900px) { .row { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 520px) { .row { grid-template-columns: repeat(2, 1fr); } }
+  dialog { padding: 0; border: 0; background: transparent; }
+  dialog::backdrop { background: rgba(0, 0, 0, .86); }
+  dialog img { display: block; max-width: 92vw; max-height: 92vh; border-radius: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Estilos del Studio · solo IA</h1>
+  <p class="lead">Un carrusel por cada estilo, como lo generaría Polyedro IMG en modo IA completa: la portada parte de la imagen de referencia del estilo y el resto de láminas usa la portada como referencia para mantener la serie.</p>
+  <div id="app"></div>
+</main>
+<dialog id="zoom"><img alt=""></dialog>
+<script src="data.js?v=5"></script>
+<script>
+  const block = c => `
+    <section>
+      <div class="head">${c.ref ? `<img src="${c.ref}" alt="Referencia ${c.label}">` : '<i class="noref">IA</i>'}<div><b>${c.label}</b><span>${c.title}</span></div>
+        <span class="tag ${c.topic === 'Tecnología' ? 'tec' : 'mp'}">${c.topic}</span></div>
+      <div class="row">${c.slides.map((s, i) => `<img src="${s}?v=5" alt="${c.label} ${i + 1}" loading="lazy">`).join('')}</div>
+    </section>`;
+  const E = window.ESTILOS;
+  document.getElementById('app').innerHTML = E.filter(c => !c.internal).map(block).join('')
+    + `<h2 class="sub">Estilos internos del director</h2><p class="lead">No aparecen en el selector del Studio: el director los usa cuando eliges «Automático». No tienen imagen de referencia, así que la portada sale solo de la descripción del estilo.</p>`
+    + E.filter(c => c.internal).map(block).join('');
+  const dlg = document.getElementById('zoom');
+  document.getElementById('app').addEventListener('click', e => { if (e.target.closest('.row img')) { dlg.querySelector('img').src = e.target.src; dlg.showModal(); } });
+  dlg.addEventListener('click', () => dlg.close());
+</script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polyedro · Showroom de referencias (solo IA)</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #121214; color: #f2f1f5; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1500px; margin: 0 auto; padding: 36px 24px 72px; }
+  h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: -.02em; }
+  .lead { margin: 0 0 30px; color: #a3a2ad; max-width: 760px; }
+  section { margin: 0 0 40px; }
+  .head { display: flex; align-items: center; gap: 14px; margin: 0 0 12px; }
+  .head img { width: 54px; height: 54px; object-fit: cover; border-radius: 10px; }
+  .head b { display: block; font-size: 18px; }
+  .head span { color: #a3a2ad; font-size: 13px; }
+  .noref { width: 54px; height: 54px; border-radius: 10px; display: grid; place-items: center; background: #24232b; color: #a3a2ad; font: 700 13px system-ui; font-style: normal; }
+  h2.sub { margin: 56px 0 6px; font-size: 22px; }
+  .tag { margin-left: auto; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; background: #24232b; color: #e7e5ef; }
+  .tag.tec { background: #1e2b4a; color: #a9c2ff; }
+  .tag.mp { background: #3a2230; color: #ffb4cf; }
+  .row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .row.six { grid-template-columns: repeat(6, 1fr); }
+  figure { margin: 0; position: relative; }
+  figure img { outline: 2px dashed #5b5a66; outline-offset: -2px; opacity: .92; }
+  figure.gone img { visibility: hidden; }
+  figure.gone figcaption::after { content: ' (solo en local)'; }
+  figure.gone { background: #1d1c22; border-radius: 8px; }
+  figcaption { position: absolute; left: 8px; top: 8px; padding: 3px 8px; border-radius: 99px; background: #000c; font-size: 11px; font-weight: 700; }
+  .row img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; display: block; border-radius: 8px; background: #1d1c22; cursor: zoom-in; }
+  @media (max-width: 900px) { .row { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 520px) { .row { grid-template-columns: repeat(2, 1fr); } }
+  dialog { padding: 0; border: 0; background: transparent; }
+  dialog::backdrop { background: rgba(0, 0, 0, .86); }
+  dialog img { display: block; max-width: 92vw; max-height: 92vh; border-radius: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Desde tu referencia · solo IA</h1>
+  <p class="lead">El usuario sube una imagen de referencia y Polyedro IMG hace un carrusel con ese look sobre otro tema. La primera imagen de cada fila es la referencia; las cinco siguientes, el carrusel generado.</p>
+  <div id="app"></div>
+</main>
+<dialog id="zoom"><img alt=""></dialog>
+<script src="data.js?v=1"></script>
+<script>
+  document.getElementById('app').innerHTML = window.REFS.map(c => `
+    <section>
+      <div class="head"><div><b>${c.label}</b><span>${c.title}</span></div><span class="tag">${c.topic}</span></div>
+      <div class="row six"><figure><img src="${c.ref}" alt="Referencia" onerror="this.closest('figure').classList.add('gone')"><figcaption>Referencia</figcaption></figure>${c.slides.map((s, i) => `<img src="${s}?v=3" alt="${c.label} ${i + 1}" loading="lazy">`).join('')}</div>
+    </section>`).join('');
+  const dlg = document.getElementById('zoom');
+  document.getElementById('app').addEventListener('click', e => { if (e.target.matches('.row img')) { dlg.querySelector('img').src = e.target.src; dlg.showModal(); } });
+  dlg.addEventListener('click', () => dlg.close());
+</script>
+</body>
+</html>

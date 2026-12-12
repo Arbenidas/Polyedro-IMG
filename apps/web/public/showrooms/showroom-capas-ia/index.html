@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polyedro · Capas con calidad IA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Inter+Tight:wght@400;500;600;700;800&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #121214; color: #f2f1f5; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1500px; margin: 0 auto; padding: 36px 24px 72px; }
+  h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: -.02em; }
+  .lead { margin: 0 0 30px; color: #a3a2ad; max-width: 820px; }
+  section { margin: 0 0 44px; }
+  .head { display: flex; align-items: baseline; gap: 12px; margin: 0 0 10px; }
+  .head b { font-size: 18px; } .head span { color: #a3a2ad; font-size: 13px; }
+  .lbl { margin: 10px 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8c7cf0; }
+  .lbl.ia { color: #a3a2ad; }
+  .row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .cell { position: relative; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 8px; background: #1d1c22; }
+  .cell > .ly-root { position: absolute; top: 0; left: 0; transform-origin: 0 0; pointer-events: none; }
+  .row img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; display: block; border-radius: 8px; }
+  .ly { position: absolute; } .ly > svg { display: block; overflow: visible; }
+  body.sheet main { padding: 0; max-width: none; } body.sheet h1, body.sheet .lead, body.sheet .head, body.sheet .lbl { display: none; }
+  body.sheet .row { gap: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Capas con calidad IA</h1>
+  <p class="lead">La IA pinta la escena de cada lámina —objetos, luz, texturas— sin una sola letra y dejando despejada la zona del texto. Encima van capas editables: titular, numeral, cintas, notas, botón y pie, con la tipografía de cada estilo. Debajo, la versión solo IA del mismo contenido para comparar.</p>
+  <div id="app"></div>
+</main>
+<script src="data.js?v=1"></script>
+<script src="../showroom-capas/engine.js"></script>
+<script src="capas-ia.js?v=1"></script>
+<script>
+  const D = window.CAPASIA, L = window.PolyLayers, PC = window.PolyCapasIA;
+  const LABEL = { 'desk-collage': 'Desk Collage', 'swiss-grid': 'Swiss Grid', 'paper-folder': 'Paper Folder' };
+  const IA = { 'paper-folder': i => `../showroom-referencias/img/carpeta-${i + 1}.jpg` };
+  const iaSrc = (id, i) => (IA[id] ?? (k => `../showroom-estilos/img/${id}-${k + 1}.jpg`))(i);
+  const qs = new URLSearchParams(location.search), only = qs.get('sheet');
+  if (only) document.body.classList.add('sheet');
+  const ids = PC.kits.filter(id => D[id] && (!only || only === id));
+  document.getElementById('app').innerHTML = ids.map(id => `
+    <section><div class="head"><b>${LABEL[id] ?? id}</b><span>${D[id].topic} · ${D[id].slides[0].title}</span></div>
+      <div class="lbl">Capas editables</div><div class="row">${D[id].slides.map((_, i) => `<div class="cell" data-id="${id}" data-i="${i}"></div>`).join('')}</div>
+      ${only && !qs.get('ia') ? '' : `<div class="lbl ia">Solo IA</div><div class="row">${D[id].slides.map((_, i) => `<img src="${iaSrc(id, i)}" alt="" loading="lazy">`).join('')}</div>`}
+    </section>`).join('');
+  function draw() {
+    document.querySelectorAll('.cell').forEach(cell => {
+      const scene = PC.compose(cell.dataset.id, +cell.dataset.i, D), root = document.createElement('div');
+      cell.innerHTML = ''; cell.appendChild(root); L.render(scene, root);
+      root.style.transform = `scale(${cell.clientWidth / L.W})`;
+    });
+  }
+  document.fonts.ready.then(() => Promise.all(['Archivo Black', 'Fraunces', 'Inter Tight'].map(f => document.fonts.load(`600 40px "${f}"`)))).then(draw);
+  addEventListener('resize', draw);
+</script>
+</body>
+</html>

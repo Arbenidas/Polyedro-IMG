@@ -47,7 +47,7 @@ const TREATMENTS: Record<string, string> = {
 };
 
 const NO_TEXT = " Absolutely no text, letters, words, numbers, logos, signatures or watermarks anywhere in the image.";
-const CLICHES = " Avoid stock-photo clichés (glowing brains, padlocks, binary rain, handshakes, generic laptops); find a fresh, specific visual metaphor.";
+const CLICHES = " Avoid stock-photo clichés (glowing brains, binary rain, handshakes). The visual must be clearly about the topic: show the real thing it talks about (its interface, screen, device, document or tool) with editorial quality, or a metaphor only if it is instantly obvious and tied to the topic.";
 
 class HttpError extends Error { constructor(readonly status: number, readonly code: string, message: string) { super(message); } }
 
