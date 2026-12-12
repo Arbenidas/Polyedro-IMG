@@ -19,7 +19,7 @@
   .lbl { margin: 12px 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8c7cf0; }
   .lbl.ia { color: #e8b04a; }
   .row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
-  .cell { position: relative; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 8px; background: #1d1c22; cursor: zoom-in; }
+  .cell { position: relative; min-width: 0; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 8px; background: #1d1c22; cursor: zoom-in; }
   .cell > .ly-root { position: absolute; top: 0; left: 0; transform-origin: 0 0; pointer-events: none; }
   .row img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; display: block; border-radius: 8px; cursor: zoom-in; background: #1d1c22; }
   .ly { position: absolute; } .ly > svg { display: block; overflow: visible; }

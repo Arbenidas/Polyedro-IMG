@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polyedro · Layouts de ficha de producto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Sora:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #121214; color: #f2f1f5; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1500px; margin: 0 auto; padding: 36px 24px 72px; }
+  h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: -.02em; } .lead { margin: 0 0 30px; color: #a3a2ad; max-width: 860px; }
+  section { margin: 0 0 44px; } h2 { margin: 0 0 4px; font-size: 19px; } section p { margin: 0 0 12px; color: #a3a2ad; font-size: 13.5px; }
+  .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .cell { position: relative; min-width: 0; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 8px; background: #1d1c22; }
+  .ly { position: absolute; } .ly > svg { display: block; overflow: visible; }
+  body.sheet main { padding: 0; max-width: none; } body.sheet h1, body.sheet .lead, body.sheet h2, body.sheet section p { display: none; } body.sheet .row { gap: 4px; } body.sheet section { margin: 0 0 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ficha de producto · 3 layouts sin tarjeta</h1>
+  <p class="lead">Mismas fotos y datos que el showroom de productos. La idea: que el texto forme parte de la página (o de la foto) en lugar de ir en un rectángulo de color encima.</p>
+  <div id="app"></div>
+</main>
+<script src="../showroom-catalogo/data.js?v=2"></script>
+<script src="../showroom-capas/engine.js?v=3"></script>
+<script src="../showroom-catalogo/catalog-capas.js?v=2"></script>
+<script>
+const W = 1080, H = 1350, CAT = '../showroom-catalogo/';
+const D = window.CATALOGO, L = window.PolyLayers, PC = window.PolyCatalog;
+const IDS = ['onda-buds', 'onda-over', 'lua-serum', 'barro-taza'];
+let uid = 0; const nid = p => `${p}-${(++uid).toString(36)}`;
+const T = (name, x, y, w, h, text, o = {}) => ({ id: nid('t'), type: 'text', name, x, y, width: w, height: h, text, noFit: true, ...o });
+const R = (name, x, y, w, h, o = {}) => ({ id: nid('r'), type: 'rect', name, x, y, width: w, height: h, ...o });
+const C = (name, x, y, d, o = {}) => ({ id: nid('c'), type: 'circle', name, x, y, width: d, height: d, ...o });
+const I = (name, x, y, w, h, src, o = {}) => ({ id: nid('i'), type: 'image', name, x, y, width: w, height: h, assetPath: src, imageFit: 'cover', ...o });
+const S = (name, x, y, w, h, svg) => ({ id: nid('s'), type: 'svg', name, x, y, width: w, height: h, svg });
+const ctx = document.createElement('canvas').getContext('2d');
+const tw = (s, font, size, weight = 400) => { ctx.font = `${weight} ${size}px "${font}"`; return ctx.measureText(s).width; };
+const logo = (b, x, y, h, color) => { const Lg = PC.LOGOS[b.logo]; return S('Logo', x, y, h * Lg.w / Lg.h, h, PC.logoSvg(b, color)); };
+const money = PC.money, off = p => Math.round((1 - p.price / p.oldPrice) * 100);
+const folio = (k, n = 6) => `${String(k).padStart(2, '0')} / ${String(n).padStart(2, '0')}`;
+const photo = p => CAT + D.images[p.id].natural;
+const fitSize = (text, font, weight, maxW, max, min) => { for (let s = max; s > min; s -= 2) if (tw(text, font, s, weight) <= maxW) return s; return min; };
+
+/* A · Revista: la foto enmarcada y toda la tipografía sobre el papel de la marca. */
+function revista(p, k) {
+  const b = D.brands[p.brand], t = PC.theme(b), els = [R('Fondo', 0, 0, W, H, { fill: t.bg, locked: true })];
+  els.push(logo(b, 56, 50, 40, t.ink), T('Folio', 800, 56, 224, 30, folio(k), { fontFamily: t.mono, fontWeight: 600, fontSize: 22, fill: t.muted, textAlign: 'right' }));
+  els.push(I('Foto del producto', 56, 124, W - 112, 846, photo(p), { radius: 22, imagePosition: /wearing/.test(p.foto) ? '50% 12%' : '50% 40%' }));
+  let y = 1004;
+  els.push(T('Etiqueta', 56, y, 600, 26, 'Audio para tu día · Rutina · Hecho a mano'.split(' · ')[['onda', 'lua', 'barro'].indexOf(p.brand)].toUpperCase(), { fontFamily: t.body, fontWeight: 700, fontSize: 18, charSpacing: 160, fill: t.muted }));
+  const pc = t.dark ? t.prim : b.colors.primary, ps = 104, pw = tw(money(p.price), t.display, ps, t.dW) + 10;
+  els.push(T('Precio', W - 56 - pw, y - 10, pw, 110, money(p.price), { fontFamily: t.display, fontWeight: t.dW, fontSize: ps, lineHeight: 1, charSpacing: -30, fill: pc, textAlign: 'right' }));
+  if (p.oldPrice) els.push(T('Precio · antes', W - 56 - 300, y + 104, 300, 28, `Antes ${money(p.oldPrice)}  ·  −${off(p)}%`, { fontFamily: t.body, fontWeight: 600, fontSize: 21, fill: t.muted, textAlign: 'right' }));
+  const ns = fitSize(p.name, t.display, t.dW, W - 112 - pw - 40, 70, 44);
+  els.push(T('Nombre', 56, y + 30, W - 112 - pw - 30, 80, p.name, { fontFamily: t.display, fontWeight: t.dW, fontSize: ns, lineHeight: 1, charSpacing: t.dTrack, fill: t.ink }));
+  els.push(T('Descripción', 56, y + 30 + ns + 14, 640, 30, p.desc.split('. ')[0] + '.', { fontFamily: t.body, fontWeight: 500, fontSize: 22, fill: t.muted }));
+  y = 1196;
+  els.push(R('Filete', 56, y, W - 112, 2, { fill: t.line }));
+  const specs = p.specs.slice(0, 3), cw = (W - 112 - (p.colores ? 200 : 0)) / specs.length;
+  specs.forEach(([kk, v], j) => {
+    const x = 56 + j * cw;
+    if (j) els.push(R(`Spec ${j} · separador`, x - 1, y + 22, 2, 60, { fill: t.line }));
+    els.push(T(`Spec · ${kk}`, x + (j ? 24 : 0), y + 20, cw - 30, 24, kk.toUpperCase(), { fontFamily: t.body, fontWeight: 700, fontSize: 16, charSpacing: 140, fill: t.muted }),
+      T(`Spec · ${kk} · valor`, x + (j ? 24 : 0), y + 46, cw - 30, 40, v, { fontFamily: t.display, fontWeight: t.dW, fontSize: 32, fill: t.ink }));
+  });
+  if (p.colores) p.colores.slice(0, 3).forEach(([n, c], j) => els.push(C(`Color · ${n}`, W - 56 - 40 - j * 52, y + 34, 40, { fill: c, stroke: t.line, strokeWidth: 2 })));
+  return els;
+}
+
+/* B · Columna: la foto ocupa dos tercios a sangre; la ficha es una columna de la página. */
+function columna(p, k) {
+  const b = D.brands[p.brand], t = PC.theme(b), X = 52, CWd = 324, els = [R('Fondo', 0, 0, W, H, { fill: t.bg, locked: true })];
+  els.push(I('Foto del producto', 420, 0, W - 420, H, photo(p), { imagePosition: '50% 45%' }));
+  els.push(logo(b, X, 60, 36, t.ink));
+  let y = 330;
+  els.push(R('Acento', X, y, 44, 5, { fill: b.colors.primary }), T('Folio', X + 60, y - 12, 200, 28, folio(k), { fontFamily: t.mono, fontWeight: 600, fontSize: 20, fill: t.muted })); y += 40;
+  // Nombre en varias líneas, tamaño según la palabra más larga.
+  const words = p.name.split(' '), ns = Math.min(...words.map(w => fitSize(w, t.display, t.dW, CWd, 76, 40)));
+  const lines = []; let cur = ''; for (const w of words) { const s = cur ? cur + ' ' + w : w; if (cur && tw(s, t.display, ns, t.dW) > CWd) { lines.push(cur); cur = w; } else cur = s; } lines.push(cur);
+  els.push(T('Nombre', X, y, CWd + 20, lines.length * ns * 1.02, lines.join('\n'), { fontFamily: t.display, fontWeight: t.dW, fontSize: ns, lineHeight: 1.02, charSpacing: t.dTrack, fill: t.ink })); y += lines.length * ns * 1.02 + 22;
+  els.push(T('Descripción', X, y, CWd, 90, p.desc.split('. ')[0] + '.', { fontFamily: t.body, fontWeight: 500, fontSize: 22, lineHeight: 1.35, fill: t.muted, noFit: false })); y += 120;
+  els.push(T('Precio', X, y, CWd, 110, money(p.price), { fontFamily: t.display, fontWeight: t.dW, fontSize: 108, lineHeight: 1, charSpacing: -30, fill: t.dark ? t.prim : b.colors.primary })); y += 112;
+  if (p.oldPrice) { els.push(T('Precio · antes', X, y, CWd, 28, `Antes ${money(p.oldPrice)}  ·  −${off(p)}%`, { fontFamily: t.body, fontWeight: 600, fontSize: 21, fill: t.muted })); } y += 50;
+  p.specs.slice(0, 3).forEach(([kk, v]) => {
+    els.push(R(`Spec · ${kk} · filete`, X, y, CWd, 2, { fill: t.line }), T(`Spec · ${kk}`, X, y + 16, 180, 28, kk, { fontFamily: t.body, fontWeight: 500, fontSize: 21, fill: t.muted }), T(`Spec · ${kk} · valor`, X + 140, y + 12, CWd - 140, 34, v, { fontFamily: t.body, fontWeight: 700, fontSize: 24, fill: t.ink, textAlign: 'right' }));
+    y += 60;
+  });
+  els.push(R('Filete final', X, y, CWd, 2, { fill: t.line }));
+  if (p.colores) p.colores.slice(0, 3).forEach(([n, c], j) => els.push(C(`Color · ${n}`, X + j * 50, y + 30, 36, { fill: c, stroke: t.line, strokeWidth: 2 })));
+  els.push(T('Handle', X, 1262, CWd, 28, b.handle, { fontFamily: t.body, fontWeight: 600, fontSize: 20, fill: t.muted }));
+  return els;
+}
+
+/* C · Sobre la foto: tipografía blanca directa sobre la foto, sin cajas ni velos; specs con filete. */
+function sobreFoto(p, k) {
+  const b = D.brands[p.brand], t = PC.theme(b), SH = '0 2px 18px rgba(0,0,0,.45), 0 1px 3px rgba(0,0,0,.35)', els = [];
+  els.push(I('Foto del producto', 0, 0, W, H, photo(p), { imagePosition: '50% 35%' }));
+  els.push(logo(b, 56, 56, 40, '#FFFFFF'), T('Folio', 800, 62, 224, 30, folio(k), { fontFamily: t.mono, fontWeight: 600, fontSize: 22, fill: '#FFFFFF', textAlign: 'right', textShadow: SH }));
+  const X = 56;
+  let y = 930;
+  const ns = fitSize(p.name, t.display, t.dW, 640, 84, 48);
+  els.push(T('Nombre', X, y, 700, ns * 1.05, p.name, { fontFamily: t.display, fontWeight: t.dW, fontSize: ns, lineHeight: 1, charSpacing: t.dTrack, fill: '#FFFFFF', textShadow: SH }));
+  els.push(T('Descripción', X, y + ns + 16, 620, 30, p.desc.split('. ')[0] + '.', { fontFamily: t.body, fontWeight: 600, fontSize: 23, fill: '#FFFFFF', textShadow: SH }));
+  const ps = 128, pw = tw(money(p.price), t.display, ps, t.dW) + 10;
+  els.push(T('Precio', W - 56 - pw, y - 40, pw, 136, money(p.price), { fontFamily: t.display, fontWeight: t.dW, fontSize: ps, lineHeight: 1, charSpacing: -30, fill: '#FFFFFF', textAlign: 'right', textShadow: SH }));
+  if (p.oldPrice) els.push(T('Precio · antes', W - 56 - 300, y + 96, 300, 28, `Antes ${money(p.oldPrice)} · −${off(p)}%`, { fontFamily: t.body, fontWeight: 700, fontSize: 21, fill: '#FFFFFF', textAlign: 'right', textShadow: SH }));
+  y = 1160;
+  els.push(R('Filete', X, y, W - 112, 2, { fill: 'rgba(255,255,255,.85)' }));
+  const specs = p.specs.slice(0, 3), cw = (W - 112 - (p.colores ? 190 : 0)) / specs.length;
+  specs.forEach(([kk, v], j) => els.push(T(`Spec · ${kk}`, X + j * cw, y + 22, cw - 20, 24, kk.toUpperCase(), { fontFamily: t.body, fontWeight: 700, fontSize: 16, charSpacing: 140, fill: '#FFFFFF', textShadow: SH }),
+    T(`Spec · ${kk} · valor`, X + j * cw, y + 48, cw - 20, 40, v, { fontFamily: t.display, fontWeight: t.dW, fontSize: 32, fill: '#FFFFFF', textShadow: SH })));
+  if (p.colores) p.colores.slice(0, 3).forEach(([n, c], j) => els.push(C(`Color · ${n}`, W - 56 - 40 - j * 52, y + 38, 40, { fill: c, stroke: '#FFFFFF', strokeWidth: 3 })));
+  return els;
+}
+
+const LAYOUTS = [
+  ['A · Revista', 'La foto va enmarcada sobre el papel de la marca. Nombre y precio grandes en la misma línea, specs en columnas con filetes finos. Nada flota.', revista],
+  ['B · Columna', 'La foto a sangre ocupa dos tercios; la ficha es una columna de la propia página, como una etiqueta de tienda: nombre, precio, specs en filas.', columna],
+  ['C · Sobre la foto', 'Sin cajas ni velos: tipografía blanca directamente sobre la foto, precio enorme a la derecha, specs bajo un filete. Depende de que la parte baja de la foto sea tranquila.', sobreFoto],
+];
+const qs = new URLSearchParams(location.search), only = qs.get('sheet');
+if (only) document.body.classList.add('sheet');
+document.getElementById('app').innerHTML = LAYOUTS.map(([name, desc], li) => only && only !== 'all' && only !== String(li) ? '' : `<section><h2>${name}</h2><p>${desc}</p><div class="row">${IDS.map((id, k) => `<div class="cell" data-l="${li}" data-id="${id}" data-k="${k + 2}"></div>`).join('')}</div></section>`).join('');
+function draw() {
+  document.querySelectorAll('.cell').forEach(c => { uid = 0; const k0 = c.clientWidth, root = document.createElement('div'); c.innerHTML = ''; c.appendChild(root);
+    L.render({ version: 1, width: W, height: H, elements: LAYOUTS[+c.dataset.l][2](D.products[c.dataset.id], +c.dataset.k) }, root);
+    root.style.cssText = `position:absolute;left:0;top:0;transform-origin:0 0;transform:scale(${k0 / W})`; });
+}
+document.fonts.ready.then(() => Promise.all(['DM Serif Display', 'Sora', 'Space Grotesk', 'Inter Tight', 'JetBrains Mono'].map(f => document.fonts.load(`700 40px "${f}"`)))).then(draw);
+// Cada casilla reescala su lámina cuando cambia de tamaño (ventana, panel o layout).
+const fit = () => document.querySelectorAll('.cell').forEach(c => { if (c.firstElementChild) c.firstElementChild.style.transform = `scale(${c.clientWidth / W})`; });
+const ro = new ResizeObserver(fit); document.querySelectorAll('.cell').forEach(c => ro.observe(c));
+</script>
+</body>
+</html>

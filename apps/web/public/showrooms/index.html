@@ -43,9 +43,10 @@
     ['showroom-capas-ia', 'Commit 577c9db', 'Capas con calidad IA (piloto)', 'La IA pinta la escena sin texto y la tipografía va en capas editables. Piloto con 3 estilos, comparado con su versión solo IA.'],
     ['showroom-productos-estilo', 'Sin commitear aún', 'Productos con estilos del Studio (descartado)', 'Primer intento: productos tratados como publicaciones normales con estilos del Studio. El estilo mandaba más que el producto.'],
     ['showroom-productos', 'Sin commitear aún', 'Productos · formato catálogo', 'Tres tiendas más (audio, cosmética y cerámica) con el formato de catálogo: producto al centro, precio y ficha. Solo IA y por capas.'],
+    ['showroom-productos/uno.html', 'Sin commitear aún', 'Un producto, varios ángulos', 'Carruseles de un solo producto: cada lámina lo muestra desde otro ángulo, layouts sin tarjeta que se alternan, portada nueva y ficha final. Solo IA y por capas.'],
   ];
   document.getElementById('list').innerHTML = items.map(([dir, when, title, desc]) =>
-    `<li><a class="card" href="${dir}/"><div class="meta">${when}</div><h2>${title}</h2><p>${desc}</p><code>showrooms/${dir}/</code></a></li>`).join('');
+    `<li><a class="card" href="${dir.endsWith(".html") ? dir : dir + "/"}"><div class="meta">${when}</div><h2>${title}</h2><p>${desc}</p><code>showrooms/${dir.endsWith(".html") ? dir : dir + "/"}</code></a></li>`).join('');
 </script>
 </body>
 </html>

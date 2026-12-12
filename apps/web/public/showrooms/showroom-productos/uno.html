@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polyedro · Un producto, varios ángulos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Sora:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #121214; color: #f2f1f5; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1500px; margin: 0 auto; padding: 36px 24px 72px; }
+  h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: -.02em; } .lead { margin: 0 0 30px; color: #a3a2ad; max-width: 900px; }
+  section { margin: 0 0 52px; } .head { display: flex; gap: 12px; align-items: baseline; margin: 0 0 8px; } .head b { font-size: 18px; } .head span { color: #a3a2ad; font-size: 13px; }
+  .lbl { margin: 12px 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8c7cf0; } .lbl.ia { color: #e8b04a; }
+  .row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  .cell { position: relative; min-width: 0; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 8px; background: #1d1c22; cursor: zoom-in; }
+  .row > img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; display: block; border-radius: 8px; background: #1d1c22; cursor: zoom-in; }
+  .tag { font-size: 11px; color: #8d8c96; margin-top: 4px; text-align: center; }
+  .ly { position: absolute; } .ly > svg { display: block; overflow: visible; }
+  #zoom { position: fixed; inset: 0; background: rgba(0,0,0,.88); display: none; align-items: center; justify-content: center; z-index: 9; cursor: zoom-out; }
+  #zoom.on { display: flex; } #zoom > div { height: 94vh; aspect-ratio: 4 / 5; position: relative; overflow: hidden; border-radius: 10px; } #zoom img { height: 94vh; display: block; }
+  body.sheet main { padding: 0; max-width: none; } body.sheet h1, body.sheet .lead, body.sheet .head, body.sheet .lbl, body.sheet .tag { display: none; } body.sheet .row { gap: 4px; } body.sheet section { margin: 0 0 6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Un producto, varios ángulos</h1>
+  <p class="lead">Carruseles de un solo producto: cada lámina lo muestra desde otro ángulo —en uso, de cerca, cargando, en sus colores— y cuenta una sola cosa. Los ángulos salen de la misma foto que sube el vendedor, sin cambiar el producto. Sin tarjetas de color: el texto va en la página o directamente sobre la foto, y el layout cambia de lámina en lámina. La última lámina es la ficha completa con precio, specs y colores.</p>
+  <div id="app"></div>
+</main>
+<div id="zoom"></div>
+<script src="../showroom-catalogo/data.js?v=2"></script>
+<script src="uno-data.js?v=3"></script>
+<script src="../showroom-capas/engine.js?v=3"></script>
+<script src="../showroom-catalogo/catalog-capas.js?v=2"></script>
+<script>
+const W = 1080, H = 1350, CAT = '../showroom-catalogo/';
+const D = window.CATALOGO, L = window.PolyLayers, PC = window.PolyCatalog;
+let uid = 0; const nid = p => `${p}-${(++uid).toString(36)}`;
+const T = (name, x, y, w, h, text, o = {}) => ({ id: nid('t'), type: 'text', name, x, y, width: w, height: h, text, noFit: true, ...o });
+const R = (name, x, y, w, h, o = {}) => ({ id: nid('r'), type: 'rect', name, x, y, width: w, height: h, ...o });
+const C = (name, x, y, d, o = {}) => ({ id: nid('c'), type: 'circle', name, x, y, width: d, height: d, ...o });
+const I = (name, x, y, w, h, src, o = {}) => ({ id: nid('i'), type: 'image', name, x, y, width: w, height: h, assetPath: src, imageFit: 'cover', ...o });
+const S = (name, x, y, w, h, svg) => ({ id: nid('s'), type: 'svg', name, x, y, width: w, height: h, svg });
+const ctx = document.createElement('canvas').getContext('2d');
+const tw = (s, font, size, weight = 400) => { ctx.font = `${weight} ${size}px "${font}"`; return ctx.measureText(s).width; };
+const wrap = (text, font, size, weight, maxW) => { const out = []; let cur = ''; for (const w of text.split(' ')) { const s = cur ? cur + ' ' + w : w; if (cur && tw(s, font, size, weight) > maxW) { out.push(cur); cur = w; } else cur = s; } out.push(cur); return out; };
+const fitLines = (text, font, weight, maxW, maxLines, max, min) => { for (let s = max; s >= min; s -= 2) { const l = wrap(text, font, s, weight, maxW); if (l.length <= maxLines && l.every(x => tw(x, font, s, weight) <= maxW)) return { size: s, lines: l }; } return { size: min, lines: wrap(text, font, min, weight, maxW) }; };
+const logo = (b, x, y, h, color) => { const Lg = PC.LOGOS[b.logo]; return S('Logo', x, y, h * Lg.w / Lg.h, h, PC.logoSvg(b, color)); };
+const money = PC.money;
+const folio = (k, n) => `${String(k + 1).padStart(2, '0')} / ${String(n).padStart(2, '0')}`;
+const ARROW = c => `<svg viewBox="0 0 120 24" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><path d="M2 12h112M104 3l10 9-10 9" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+/** Runs de color/cursiva para la palabra clave (offsets sin saltos de línea). */
+function keyRuns(joined, key, style) {
+  // joined usa \n donde había espacios; los offsets de los runs no cuentan los saltos de línea.
+  if (!key) return []; const spaced = joined.replace(/\n/g, ' '), i = spaced.toLowerCase().indexOf(key.toLowerCase()); if (i < 0) return [];
+  const breaksBefore = (joined.slice(0, i).match(/\n/g) ?? []).length, breaksIn = (joined.slice(i, i + key.length).match(/\n/g) ?? []).length;
+  const start = Array.from(spaced.slice(0, i)).length - breaksBefore; return [{ start, end: start + Array.from(key).length - breaksIn, style }];
+}
+const SH = '0 2px 18px rgba(0,0,0,.42), 0 1px 3px rgba(0,0,0,.3)';
+
+const LAY = {
+  /* Portada: foto del producto a sangre; titular grande en la zona tranquila de arriba. */
+  portada(p, s, k, n, t, b) {
+    const M = 72, els = [I('Foto de portada', 0, 0, W, H, s.photo, { imagePosition: '50% 15%' }), logo(b, M, 64, 54, t.ink), T('Folio', 700, 76, 308, 32, folio(k, n), { fontFamily: t.body, fontWeight: 600, fontSize: 26, fill: t.ink, textAlign: 'right' })];
+    els.push(T('Kicker', M, 176, 936, 32, s.kicker.toUpperCase(), { fontFamily: t.body, fontWeight: 700, fontSize: 24, charSpacing: 160, fill: t.ink }));
+    const f = fitLines(s.title, t.display, t.dW, 936, 2, 116, 72), joined = f.lines.join('\n'), lh = f.size * 1.02;
+    els.push(T('Titular', M, 222, 960, f.lines.length * lh + 10, joined, { fontFamily: t.display, fontWeight: t.dW, fontSize: f.size, lineHeight: 1.02, charSpacing: t.dTrack, fill: t.ink, textStyles: keyRuns(joined, s.key, { fill: b.colors.primary, ...(t.italicKey ? { fontStyle: 'italic' } : {}) }) }));
+    const sy = 222 + f.lines.length * lh + 18;
+    els.push(T('Subtítulo', M, sy, 900, 40, s.sub, { fontFamily: t.body, fontWeight: 500, fontSize: 32, fill: t.ink }));
+    // Precio y "desliza" en el mismo bloque despejado, nunca encima del producto.
+    const py = sy + 62, pw = tw(money(p.price), t.display, 64, t.dW);
+    els.push(T('Precio', M, py, pw + 10, 70, money(p.price), { fontFamily: t.display, fontWeight: t.dW, fontSize: 64, lineHeight: 1, charSpacing: -20, fill: b.colors.primary }));
+    if (p.oldPrice) els.push(T('Precio · antes', M + pw + 20, py + 26, 300, 34, `Antes ${money(p.oldPrice)}`, { fontFamily: t.body, fontWeight: 600, fontSize: 26, fill: t.ink, textDecoration: 'line-through' }));
+    els.push(T('Desliza', 700, py + 22, 260, 40, 'Desliza', { fontFamily: t.body, fontWeight: 600, fontSize: 30, fill: t.ink, textAlign: 'right' }), S('Desliza · flecha', 968, py + 32, 40, 22, ARROW(t.ink).replace('viewBox="0 0 120 24"', 'viewBox="60 0 60 24"')));
+    return els;
+  },
+  /* A · Revista: foto enmarcada; titular, precio y dato impresos en la página, en bloque. */
+  A(p, s, k, n, t, b) {
+    const M = 64, els = [R('Fondo', 0, 0, W, H, { fill: t.bg, locked: true }), logo(b, M, 54, 50, t.ink), T('Folio', 700, 64, 316, 32, folio(k, n), { fontFamily: t.body, fontWeight: 600, fontSize: 26, fill: t.ink, textAlign: 'right' })];
+    els.push(I('Foto del producto', M, 140, W - 2 * M, 800, s.photo, { radius: 26, imagePosition: '50% 50%' }));
+    const pc = b.colors.primary, ps = 100, pw = tw(money(p.price), t.display, ps, t.dW) + 10;
+    const f = fitLines(s.title, t.display, t.dW, W - 2 * M - pw - 30, 1, 84, 50);
+    const y = 978;
+    els.push(T('Titular', M, y + (ps - f.size) * 0.55, W - 2 * M - pw - 20, f.size * 1.05, s.title, { fontFamily: t.display, fontWeight: t.dW, fontSize: f.size, lineHeight: 1, charSpacing: t.dTrack, fill: t.ink }));
+    els.push(T('Precio', W - M - pw, y, pw, ps + 6, money(p.price), { fontFamily: t.display, fontWeight: t.dW, fontSize: ps, lineHeight: 1, charSpacing: -30, fill: pc, textAlign: 'right' }));
+    els.push(T('Texto', M, y + ps + 14, 900, 40, s.body, { fontFamily: t.body, fontWeight: 500, fontSize: 31, fill: t.ink }));
+    const hy = y + ps + 78; els.push(R('Filete', M, hy, W - 2 * M, 2, { fill: rgbaInk(t, .25) }));
+    if (s.swatches && p.colores) { let x = M; p.colores.slice(0, 3).forEach(([nn, c]) => { els.push(C(`Color · ${nn}`, x, hy + 30, 34, { fill: c, stroke: rgbaInk(t, .2), strokeWidth: 2 }), T(`Color · ${nn} · nombre`, x + 46, hy + 30, 200, 36, nn, { fontFamily: t.body, fontWeight: 500, fontSize: 28, fill: t.ink, valign: 'middle' })); x += 60 + tw(nn, t.body, 28, 500) + 40; }); }
+    else if (s.spec) els.push(T('Spec · etiqueta', M, hy + 28, 400, 38, s.spec[0], { fontFamily: t.body, fontWeight: 700, fontSize: 28, fill: t.ink }), T('Spec · valor', M + tw(s.spec[0], t.body, 28, 700) + 36, hy + 28, 400, 38, s.spec[1], { fontFamily: t.body, fontWeight: 500, fontSize: 28, fill: t.ink }));
+    return els;
+  },
+  /* B · Columna: la foto ocupa dos tercios a sangre; la ficha es una columna de la página. */
+  B(p, s, k, n, t, b) {
+    const X = 60, CWd = 360, PX = X + CWd + 50, els = [R('Fondo', 0, 0, W, H, { fill: t.bg, locked: true }), I('Foto del producto', PX, 0, W - PX, H, s.photo, { imagePosition: '50% 50%' }), logo(b, X, 120, 46, t.ink)];
+    let y = 240;
+    els.push(R('Acento', X, y, 56, 5, { fill: b.colors.primary })); y += 44;
+    const words = s.title.split(' '), ns = Math.min(80, ...words.map(w => { for (let z = 80; z > 44; z -= 2) if (tw(w, t.display, z, t.dW) <= CWd) return z; return 44; }));
+    const lines = wrap(s.title, t.display, ns, t.dW, CWd);
+    els.push(T('Titular', X, y, CWd + 20, lines.length * ns * 1.04, lines.join('\n'), { fontFamily: t.display, fontWeight: t.dW, fontSize: ns, lineHeight: 1.04, charSpacing: t.dTrack, fill: t.ink })); y += lines.length * ns * 1.04 + 28;
+    const bl = wrap(s.body, t.body, 29, 500, CWd);
+    els.push(T('Texto', X, y, CWd, bl.length * 39, bl.join('\n'), { fontFamily: t.body, fontWeight: 500, fontSize: 29, lineHeight: 1.34, fill: t.ink })); y += bl.length * 39 + 46;
+    els.push(T('Precio', X, y, CWd, 112, money(p.price), { fontFamily: t.display, fontWeight: t.dW, fontSize: 108, lineHeight: 1, charSpacing: -30, fill: b.colors.primary })); y += 150;
+    p.specs.slice(0, 3).forEach(([kk, v]) => { els.push(R(`Spec · ${kk} · filete`, X, y, CWd, 2, { fill: rgbaInk(t, .2) }), T(`Spec · ${kk}`, X, y + 16, 220, 34, kk, { fontFamily: t.body, fontWeight: 700, fontSize: 26, fill: t.ink }), T(`Spec · ${kk} · valor`, X + 150, y + 16, CWd - 150, 34, v, { fontFamily: t.body, fontWeight: 500, fontSize: 26, fill: t.ink, textAlign: 'right' })); y += 66; });
+    els.push(R('Filete final', X, y, CWd, 2, { fill: rgbaInk(t, .2) }));
+    els.push(T('Handle', X, 1236, 240, 32, b.handle, { fontFamily: t.body, fontWeight: 600, fontSize: 24, fill: t.ink }), T('Folio', X + 220, 1236, CWd - 220, 32, folio(k, n), { fontFamily: t.body, fontWeight: 600, fontSize: 24, fill: b.colors.primary, textAlign: 'right' }));
+    return els;
+  },
+  /* C · Sobre la foto: tipografía blanca grande en la parte oscura de la foto, sin cajas. */
+  C(p, s, k, n, t, b) {
+    const M = 72, els = [I('Foto del producto', 0, 0, W, H, s.photo, { imagePosition: '50% 40%' }), logo(b, M, 60, 52, '#FFFFFF'), T('Folio', 700, 72, 308, 32, folio(k, n), { fontFamily: t.body, fontWeight: 600, fontSize: 26, fill: '#FFFFFF', textAlign: 'right', textShadow: SH })];
+    const ps = 120, pw = tw(money(p.price), t.display, ps, t.dW) + 10;
+    const f = fitLines(s.title, t.display, t.dW, W - 2 * M - pw - 40, 2, 100, 60), lh = f.size * 1.02, h = f.lines.length * lh;
+    const y = 1170 - h - 48;
+    els.push(T('Titular', M, y, W - 2 * M - pw - 20, h + 8, f.lines.join('\n'), { fontFamily: t.display, fontWeight: t.dW, fontSize: f.size, lineHeight: 1.02, charSpacing: t.dTrack, fill: '#FFFFFF', textShadow: SH }));
+    els.push(T('Texto', M, y + h + 16, 760, 40, s.body, { fontFamily: t.body, fontWeight: 500, fontSize: 31, fill: '#FFFFFF', textShadow: SH }));
+    els.push(T('Precio', W - M - pw, y + h - ps + 52, pw, ps + 6, money(p.price), { fontFamily: t.display, fontWeight: t.dW, fontSize: ps, lineHeight: 1, charSpacing: -30, fill: '#FFFFFF', textAlign: 'right', textShadow: SH }));
+    els.push(T('Handle', M, 1228, 500, 32, b.handle, { fontFamily: t.body, fontWeight: 600, fontSize: 24, fill: '#FFFFFF', textShadow: SH }));
+    return els;
+  },
+  /* Ficha final, centrada: nombre enorme, producto grande, precio con specs al lado, colores y contacto. */
+  ficha(p, s, k, n, t, b, u) {
+    const M = 64, els = [R('Fondo', 0, 0, W, H, { fill: t.bg, locked: true }), logo(b, M, 54, 50, t.ink), T('Folio', 700, 64, 316, 32, folio(k, n), { fontFamily: t.body, fontWeight: 600, fontSize: 26, fill: t.ink, textAlign: 'right' })];
+    const f = fitLines(p.name, t.display, t.dW, W - 2 * M, 1, 140, 70);
+    els.push(T('Nombre', M, 150, W - 2 * M, f.size * 1.05, p.name, { fontFamily: t.display, fontWeight: t.dW, fontSize: f.size, lineHeight: 1, charSpacing: t.dTrack, fill: t.ink, textAlign: 'center' }));
+    els.push(I('Producto (recorte)', 150, 170 + f.size, 780, 620, CAT + D.images[p.id].cut, { imageFit: 'contain', shadowPreset: 'studio-cutout' }));
+    // Precio + specs en una sola fila centrada.
+    const ps = 132, pw = tw(money(p.price), t.display, ps, t.dW), specs = p.specs.slice(0, 3);
+    const colW = specs.map(([kk, v]) => Math.max(tw(kk, t.body, 26, 500), tw(v, t.body, 32, 700)) + 40), total = pw + 36 + colW.reduce((a, c) => a + c, 0);
+    let x = (W - total) / 2; const y = 1000;
+    els.push(T('Precio', x, y, pw + 10, ps + 6, money(p.price), { fontFamily: t.display, fontWeight: t.dW, fontSize: ps, lineHeight: 1, charSpacing: -30, fill: b.colors.primary })); x += pw + 36;
+    specs.forEach(([kk, v], j) => { els.push(R(`Spec ${j} · separador`, x, y + 24, 2, 80, { fill: rgbaInk(t, .25) }), T(`Spec · ${kk}`, x + 20, y + 20, colW[j], 34, kk, { fontFamily: t.body, fontWeight: 500, fontSize: 26, fill: t.ink }), T(`Spec · ${kk} · valor`, x + 20, y + 56, colW[j], 42, v, { fontFamily: t.body, fontWeight: 700, fontSize: 32, fill: t.ink })); x += colW[j]; });
+    if (p.oldPrice) els.push(T('Precio · antes', (W - total) / 2, y + ps, pw + 10, 30, `Antes ${money(p.oldPrice)}`, { fontFamily: t.body, fontWeight: 600, fontSize: 24, fill: t.ink, textDecoration: 'line-through', textAlign: 'center' }));
+    if (p.colores) { const items = p.colores.slice(0, 3), iw = items.map(([nn]) => 46 + tw(nn, t.body, 26, 500) + 34), tot = iw.reduce((a, c) => a + c, 0) - 34; let cx = (W - tot) / 2;
+      items.forEach(([nn, c], j) => { els.push(C(`Color · ${nn}`, cx, 1180, 32, { fill: c, stroke: rgbaInk(t, .2), strokeWidth: 2 }), T(`Color · ${nn} · nombre`, cx + 44, 1178, 200, 36, nn, { fontFamily: t.body, fontWeight: 500, fontSize: 26, fill: t.ink, valign: 'middle' })); cx += iw[j]; }); }
+    const cta = u.cta + ' →', cw = tw(cta, t.body, 38, 700);
+    els.push(T('Contacto', (W - cw) / 2 - 10, 1228, cw + 20, 48, cta, { fontFamily: t.body, fontWeight: 700, fontSize: 38, fill: b.colors.primary, textAlign: 'center' }), R('Contacto · subrayado', (W - cw) / 2, 1276, cw, 3, { fill: b.colors.primary }));
+    els.push(T('Handle', 0, 1286, W, 30, b.handle, { fontFamily: t.body, fontWeight: 500, fontSize: 22, fill: t.ink, textAlign: 'center' }));
+    return els;
+  },
+};
+const rgbaInk = (t, a) => { const h = t.ink.replace('#', ''), v = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); return `rgba(${v.join(',')},${a})`; };
+const NAME = { portada: 'Portada', A: 'A · Revista', B: 'B · Columna', C: 'C · Sobre la foto', ficha: 'Ficha final' };
+const qs = new URLSearchParams(location.search), only = qs.get('sheet'), mode = qs.get('mode');
+if (only) document.body.classList.add('sheet');
+const list = window.UNO.filter(u => !only || only === 'all' || only === u.id);
+document.getElementById('app').innerHTML = list.map(u => { const p = D.products[u.id], b = D.brands[p.brand]; return `
+  <section><div class="head"><b>${p.name}</b><span>${b.name} · ${money(p.price)} · ${u.slides.length} láminas, un ángulo por lámina</span></div>
+    ${mode === 'ia' ? '' : `<div class="lbl">Por capas · editable</div><div class="row">${u.slides.map((s, k) => `<div><div class="cell" data-id="${u.id}" data-k="${k}"></div><div class="tag">${NAME[s.layout]}</div></div>`).join('')}</div>`}
+    ${mode === 'capas' ? '' : `<div class="lbl ia">Solo IA</div><div class="row">${u.slides.map(s => `<img src="${s.ia}" alt="" onerror="this.style.opacity=.15">`).join('')}</div>`}
+  </section>`; }).join('');
+function scene(id, k) { uid = 0; const u = window.UNO.find(x => x.id === id), p = D.products[id], b = D.brands[p.brand], t = PC.theme(b), s = u.slides[k];
+  return { version: 1, width: W, height: H, background: t.bg, elements: LAY[s.layout](p, s, k, u.slides.length, t, b, u) }; }
+function paint(host, id, k) { const k0 = host.clientWidth, root = document.createElement('div'); host.innerHTML = ''; host.appendChild(root); L.render(scene(id, k), root); root.style.cssText = `position:absolute;left:0;top:0;transform-origin:0 0;transform:scale(${k0 / W})`; }
+const draw = () => document.querySelectorAll('.cell').forEach(c => paint(c, c.dataset.id, +c.dataset.k));
+const Z = document.getElementById('zoom');
+document.addEventListener('click', e => {
+  if (Z.classList.contains('on')) { Z.classList.remove('on'); Z.innerHTML = ''; return; }
+  const img = e.target.closest('.row > img'), cell = e.target.closest('.cell');
+  if (img) { Z.innerHTML = `<div><img src="${img.src}"></div>`; Z.classList.add('on'); }
+  if (cell) { Z.innerHTML = '<div></div>'; Z.classList.add('on'); paint(Z.firstChild, cell.dataset.id, +cell.dataset.k); }
+});
+document.fonts.ready.then(() => Promise.all(['DM Serif Display', 'Sora', 'Space Grotesk', 'Inter Tight', 'JetBrains Mono', 'Plus Jakarta Sans'].map(f => document.fonts.load(`700 40px "${f}"`)))).then(draw);
+// Cada casilla reescala su lámina cuando cambia de tamaño (ventana, panel o layout).
+const fit = () => document.querySelectorAll('.cell').forEach(c => { if (c.firstElementChild) c.firstElementChild.style.transform = `scale(${c.clientWidth / W})`; });
+const ro = new ResizeObserver(fit); document.querySelectorAll('.cell').forEach(c => ro.observe(c));
+</script>
+</body>
+</html>

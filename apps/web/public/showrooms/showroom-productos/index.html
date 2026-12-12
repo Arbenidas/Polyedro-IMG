@@ -24,7 +24,7 @@
   .lbl { margin: 14px 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8c7cf0; }
   .lbl.ia { color: #e8b04a; } .lbl.in { color: #a3a2ad; }
   .row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
-  .cell { position: relative; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 8px; background: #1d1c22; cursor: zoom-in; }
+  .cell { position: relative; min-width: 0; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 8px; background: #1d1c22; cursor: zoom-in; }
   .row > img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; display: block; border-radius: 8px; cursor: zoom-in; background: #1d1c22; }
   .ly { position: absolute; } .ly > svg { display: block; overflow: visible; }
   #zoom { position: fixed; inset: 0; background: rgba(0,0,0,.88); display: none; align-items: center; justify-content: center; z-index: 9; cursor: zoom-out; }
@@ -38,6 +38,7 @@
 <main>
   <h1>Showroom de productos</h1>
   <p class="lead">Tres tiendas de prueba con el formato de catálogo: el vendedor sube la foto de cada producto con su precio y sus detalles, y Polyedro arma el carrusel con <b>el producto al centro</b>, el precio grande y su ficha (tallas, colores o specs). Audio con personas usándolo, cosmética con modelo y cerámica en la mesa. Cada carrusel en dos versiones: <b>solo IA</b> (la IA compone la lámina entera) y <b>por capas</b> (foto retocada por IA y todo el texto editable).</p>
+  <p class="lead" style="margin-top:-18px">Nuevo: <a href="uno.html" style="color:#FFB27A">un solo producto, un ángulo por lámina</a> · <a href="layouts.html" style="color:#FFB27A">los 3 layouts de ficha sin tarjeta</a>.</p>
   <div id="app"></div>
 </main>
 <div id="zoom"></div>
@@ -66,7 +67,7 @@
     </section>`;
   }).join('');
   const piece = s => D.pieces.find(p => p.slug === s);
-  function paint(host, s, i) { const root = document.createElement('div'); host.innerHTML = ''; host.appendChild(root); L.render(PC.compose(piece(s), i, D), root); root.style.cssText = `position:absolute;left:0;top:0;transform-origin:0 0;transform:scale(${host.clientWidth / L.W})`; }
+  function paint(host, s, i) { const k0 = host.clientWidth, root = document.createElement('div'); host.innerHTML = ''; host.appendChild(root); L.render(PC.compose(piece(s), i, D), root); root.style.cssText = `position:absolute;left:0;top:0;transform-origin:0 0;transform:scale(${k0 / L.W})`; }
   const draw = () => document.querySelectorAll('.cell').forEach(c => paint(c, c.dataset.s, +c.dataset.i));
   const Z = document.getElementById('zoom');
   document.addEventListener('click', e => {
@@ -76,7 +77,9 @@
     if (cell) { Z.innerHTML = '<div></div>'; Z.classList.add('on'); paint(Z.firstChild, cell.dataset.s, +cell.dataset.i); }
   });
   draw(); document.fonts.ready.then(draw); setTimeout(draw, 1500);
-  addEventListener('resize', () => document.querySelectorAll('.cell > div').forEach(r => r.style.transform = `scale(${r.parentElement.clientWidth / L.W})`));
+  // Cada casilla reescala su lámina cuando cambia de tamaño (ventana, panel o layout).
+  const fit = () => document.querySelectorAll('.cell').forEach(c => { if (c.firstElementChild) c.firstElementChild.style.transform = `scale(${c.clientWidth / L.W})`; });
+  const ro = new ResizeObserver(fit); document.querySelectorAll('.cell').forEach(c => ro.observe(c));
 </script>
 </body>
 </html>
