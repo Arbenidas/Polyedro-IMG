@@ -893,21 +893,21 @@ window.CATALOGO = {
   "zu-emblema": {
    "input": "img/input/zu-emblema.jpg?v=tpwykz",
    "clean": "img/clean/zu-emblema.jpg?v=tpwyoh",
-   "natural": "img/natural/zu-emblema.jpg?v=tpwyic",
+   "natural": "img/natural/zu-emblema.jpg?v=tpx392",
    "scene": "img/scene/zu-emblema.jpg?v=tpwylv",
    "cut": "img/cut/zu-emblema.webp?v=tpwymn"
   },
   "zu-firsthope": {
    "input": "img/input/zu-firsthope.jpg?v=tpwykz",
    "clean": "img/clean/zu-firsthope.jpg?v=tpwyoh",
-   "natural": "img/natural/zu-firsthope.jpg?v=tpwyic",
+   "natural": "img/natural/zu-firsthope.jpg?v=tpx3af",
    "scene": "img/scene/zu-firsthope.jpg?v=tpwylw",
    "cut": "img/cut/zu-firsthope.webp?v=tpwymo"
   },
   "zu-forever": {
    "input": "img/input/zu-forever.jpg?v=tpwykz",
    "clean": "img/clean/zu-forever.jpg?v=tpwyoh",
-   "natural": "img/natural/zu-forever.jpg?v=tpwyie",
+   "natural": "img/natural/zu-forever.jpg?v=tpx3ad",
    "pose3": "img/pose3/zu-forever.jpg?v=tpwylv",
    "scene": "img/scene/zu-forever.jpg?v=tpwyly",
    "cut": "img/cut/zu-forever.webp?v=tpwymo"
@@ -915,7 +915,7 @@ window.CATALOGO = {
   "zu-hellstar": {
    "input": "img/input/zu-hellstar.jpg?v=tpwykz",
    "clean": "img/clean/zu-hellstar.jpg?v=tpwyoh",
-   "natural": "img/natural/zu-hellstar.jpg?v=tpwyjc",
+   "natural": "img/natural/zu-hellstar.jpg?v=tpx3ac",
    "scene": "img/scene/zu-hellstar.jpg?v=tpwylz",
    "cut": "img/cut/zu-hellstar.webp?v=tpwymq"
   },
