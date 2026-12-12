@@ -1,0 +1,153 @@
+{
+  "tema": "Java: virtual threads (Project Loom)",
+  "kicker": "JAVA PROJECT LOOM",
+  "paleta": {
+    "background": "#F7F3EA",
+    "ink": "#142D3D",
+    "muted": "#485F6B",
+    "accent": "#B53D12",
+    "accent2": "#17617D",
+    "panel": "#E4EBEC",
+    "codeBg": "#132C3B",
+    "porque": "El azul y el naranja evocan Java, mientras el fondo crema y las líneas entrelazadas recuerdan el telar de Project Loom."
+  },
+  "laminas": [
+    {
+      "tipo": "portada",
+      "titulo": "Java: ¿cuándo ganan los hilos virtuales?",
+      "palabra_clave": "virtuales",
+      "subtitulo": "Más solicitudes concurrentes sin abandonar el código bloqueante que ya conoces."
+    },
+    {
+      "tipo": "comparativa",
+      "titulo": "Dos tipos de hilo, distinta gestión",
+      "a": "Hilos de plataforma",
+      "b": "Hilos virtuales",
+      "a_items": [
+        "Los planifica el sistema operativo",
+        "Hilo nativo dedicado",
+        "Mayor coste por hilo"
+      ],
+      "b_items": [
+        "Los planifica la JVM",
+        "Comparten hilos de plataforma",
+        "Menor coste por hilo"
+      ]
+    },
+    {
+      "tipo": "flujo",
+      "titulo": "¿Qué ocurre mientras esperas una respuesta?",
+      "nodos": [
+        {
+          "id": "a",
+          "label": "Hilo virtual",
+          "detalle": "Ejecuta sobre un hilo portador"
+        },
+        {
+          "id": "b",
+          "label": "Espera de red",
+          "detalle": "La lectura se bloquea"
+        },
+        {
+          "id": "c",
+          "label": "Portador disponible",
+          "detalle": "Puede ejecutar otro hilo virtual"
+        },
+        {
+          "id": "d",
+          "label": "Respuesta recibida",
+          "detalle": "La JVM reprograma el hilo"
+        }
+      ],
+      "flechas": [
+        {
+          "de": "a",
+          "a": "b",
+          "label": "Solicita datos"
+        },
+        {
+          "de": "b",
+          "a": "c",
+          "label": "Puede liberarlo"
+        },
+        {
+          "de": "c",
+          "a": "d",
+          "label": "Llegan datos"
+        },
+        {
+          "de": "d",
+          "a": "a",
+          "label": "Reanuda ejecución"
+        }
+      ]
+    },
+    {
+      "tipo": "codigo",
+      "titulo": "Crea tu primer hilo virtual",
+      "codigo": {
+        "lenguaje": "java",
+        "archivo": "LoomDemo.java",
+        "lineas": [
+          "class LoomDemo {",
+          "  public static void main(String[] args)",
+          "      throws InterruptedException {",
+          "    var hilo = Thread.startVirtualThread(",
+          "        () -> System.out.println(",
+          "            Thread.currentThread()",
+          "                .isVirtual()));",
+          "    hilo.join();",
+          "  }",
+          "}"
+        ],
+        "resalta": [
+          4,
+          8
+        ],
+        "nota": "startVirtualThread inicia la tarea; join espera a que termine."
+      }
+    },
+    {
+      "tipo": "chuleta",
+      "titulo": "Cuándo ganan y cuándo no",
+      "items": [
+        {
+          "t": "Sí: APIs concurrentes",
+          "d": "Muchas solicitudes esperan respuestas de servicios externos."
+        },
+        {
+          "t": "Sí: consultas bloqueantes",
+          "d": "Muchas tareas independientes esperan resultados de la base de datos."
+        },
+        {
+          "t": "No: cálculo intensivo",
+          "d": "Más hilos no aumentan la capacidad de la CPU."
+        },
+        {
+          "t": "No: poca concurrencia",
+          "d": "El ahorro de recursos puede resultar insignificante."
+        },
+        {
+          "t": "Evita agrupar hilos virtuales",
+          "d": "Crea uno por tarea. Limita los recursos escasos con semáforos."
+        }
+      ]
+    },
+    {
+      "tipo": "cierre",
+      "titulo": "Más concurrencia, no más velocidad por tarea",
+      "subtitulo": "Si tu servicio pasa tiempo esperando, prueba hilos virtuales y mide solicitudes por segundo y latencia.",
+      "boton": "Guarda esta guía"
+    }
+  ],
+  "_slug": "java-virtual-threads",
+  "_formato": "carrusel",
+  "_topic": "Java: virtual threads (Project Loom) — qué son, cómo se usan y cuándo ganan a los hilos de plataforma",
+  "_model": "gpt-6.3-astra",
+  "_sources": [
+    {
+      "title": "Virtual Threads",
+      "url": "https://docs.oracle.com/en/java/javase/27/core/virtual-threads.html?utm_source=openai"
+    }
+  ]
+}

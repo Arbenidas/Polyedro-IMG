@@ -1,0 +1,68 @@
+{
+  "tema": "El event loop de JavaScript y el orden de ejecución en el navegador",
+  "kicker": "JAVASCRIPT EN EL NAVEGADOR",
+  "paleta": {
+    "background": "#F7F5EC",
+    "ink": "#191B1E",
+    "muted": "#52565C",
+    "accent": "#F7DF1E",
+    "accent2": "#176550",
+    "panel": "#EAE7DA",
+    "codeBg": "#202327",
+    "porque": "El amarillo de JavaScript y el grafito del editor evocan el entorno de desarrollo; el verde distingue la salida de consola."
+  },
+  "laminas": [
+    {
+      "tipo": "codigo",
+      "titulo": "Event loop: ¿qué se ejecuta primero?",
+      "palabra_clave": "primero",
+      "subtitulo": "Call stack → microtask queue → siguiente tarea de la macrotask queue.",
+      "codigo": {
+        "lenguaje": "javascript",
+        "archivo": "event-loop.js",
+        "lineas": [
+          "console.log('A'); // Call stack",
+          "",
+          "// Web APIs → macrotask queue",
+          "setTimeout(() => console.log('B'), 0);",
+          "",
+          "// Microtask queue",
+          "Promise.resolve().then(() =>",
+          "  console.log('C'));",
+          "",
+          "console.log('D'); // Call stack",
+          "// Salida: A → D → C → B"
+        ],
+        "resalta": [
+          4,
+          7,
+          8,
+          11
+        ],
+        "nota": "La microtarea de la promesa se ejecuta antes del temporizador."
+      }
+    }
+  ],
+  "_slug": "event-loop-js",
+  "_formato": "individual",
+  "_topic": "El event loop de JavaScript: call stack, Web APIs, microtask queue y macrotask queue, con un ejemplo de orden de ejecución",
+  "_model": "gpt-6.3-astra",
+  "_sources": [
+    {
+      "title": "JavaScript execution model - JavaScript | MDN",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Execution_model?utm_source=openai"
+    },
+    {
+      "title": "Window: setTimeout() method - Web APIs | MDN",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/setTimeout?utm_source=openai"
+    },
+    {
+      "title": "Using promises - JavaScript | MDN",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_promises?utm_source=openai"
+    },
+    {
+      "title": "In depth: Microtasks and the JavaScript runtime environment - Web APIs | MDN",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/HTML_DOM_API/Microtask_guide/In_depth?utm_source=openai"
+    }
+  ]
+}

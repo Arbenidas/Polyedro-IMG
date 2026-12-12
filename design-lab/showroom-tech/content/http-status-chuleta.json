@@ -1,0 +1,64 @@
+{
+  "tema": "Chuleta de códigos de estado HTTP",
+  "kicker": "REFERENCIA RÁPIDA HTTP",
+  "paleta": {
+    "background": "#F5F7FA",
+    "ink": "#152536",
+    "muted": "#4B5D70",
+    "accent": "#086647",
+    "accent2": "#B33225",
+    "panel": "#FFFFFF",
+    "codeBg": "#E6EDF3",
+    "porque": "El fondo claro y los acentos verde y rojo evocan el inspector de red del navegador."
+  },
+  "laminas": [
+    {
+      "tipo": "chuleta",
+      "titulo": "Códigos de estado HTTP más usados",
+      "items": [
+        {
+          "t": "200 · OK",
+          "d": "Solicitud procesada con éxito"
+        },
+        {
+          "t": "201 · Creado",
+          "d": "Recurso creado correctamente"
+        },
+        {
+          "t": "301 · Redirección permanente",
+          "d": "Recurso trasladado de forma permanente"
+        },
+        {
+          "t": "302 · Redirección temporal",
+          "d": "Recurso disponible temporalmente en otra URL"
+        },
+        {
+          "t": "400 · Solicitud incorrecta",
+          "d": "El servidor detectó una petición inválida"
+        },
+        {
+          "t": "404 · No encontrado",
+          "d": "Recurso solicitado no encontrado"
+        },
+        {
+          "t": "500 · Error interno",
+          "d": "Fallo inesperado del servidor"
+        },
+        {
+          "t": "503 · Servicio no disponible",
+          "d": "Servicio temporalmente no disponible"
+        }
+      ]
+    }
+  ],
+  "_slug": "http-status-chuleta",
+  "_formato": "individual",
+  "_topic": "Chuleta de códigos de estado HTTP más usados (2xx, 3xx, 4xx, 5xx) con significado en 3-5 palabras",
+  "_model": "gpt-6.3-astra",
+  "_sources": [
+    {
+      "title": "Hypertext Transfer Protocol (HTTP) Status Code Registry",
+      "url": "https://www.iana.org/assignments/http-status-codes"
+    }
+  ]
+}

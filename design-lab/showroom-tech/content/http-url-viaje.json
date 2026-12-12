@@ -1,0 +1,176 @@
+{
+  "tema": "Qué pasa cuando escribes una URL",
+  "kicker": "REDES Y NAVEGADORES",
+  "paleta": {
+    "background": "#F5F2EA",
+    "ink": "#102D38",
+    "muted": "#49616A",
+    "accent": "#00675F",
+    "accent2": "#A34120",
+    "panel": "#E2EAE7",
+    "codeBg": "#102D38",
+    "porque": "El azul petróleo, el cobre y el papel técnico evocan diagramas de red y documentación de protocolos."
+  },
+  "laminas": [
+    {
+      "tipo": "portada",
+      "titulo": "¿Qué pasa cuando escribes una URL?",
+      "palabra_clave": "URL",
+      "subtitulo": "Desde la resolución DNS hasta el primer píxel que pinta tu navegador."
+    },
+    {
+      "tipo": "flujo",
+      "titulo": "Antes de pedir el HTML",
+      "subtitulo": "Una navegación HTTPS sin caché ni conexiones reutilizables.",
+      "nodos": [
+        {
+          "id": "a",
+          "label": "Navegador",
+          "detalle": "Interpreta la URL"
+        },
+        {
+          "id": "b",
+          "label": "DNS",
+          "detalle": "Resuelve el dominio a IP"
+        },
+        {
+          "id": "c",
+          "label": "TCP + TLS",
+          "detalle": "Conexión y cifrado sucesivos"
+        },
+        {
+          "id": "d",
+          "label": "QUIC",
+          "detalle": "Integra TLS 1.3"
+        },
+        {
+          "id": "e",
+          "label": "Petición HTTP",
+          "detalle": "Solicita el recurso al servidor"
+        }
+      ],
+      "flechas": [
+        {
+          "de": "a",
+          "a": "b",
+          "label": "Consulta el dominio"
+        },
+        {
+          "de": "b",
+          "a": "c",
+          "label": "Ruta HTTP/2"
+        },
+        {
+          "de": "b",
+          "a": "d",
+          "label": "Ruta HTTP/3"
+        },
+        {
+          "de": "c",
+          "a": "e",
+          "label": "Canal seguro"
+        },
+        {
+          "de": "d",
+          "a": "e",
+          "label": "Canal seguro"
+        }
+      ]
+    },
+    {
+      "tipo": "comparativa",
+      "titulo": "HTTP/2 vs HTTP/3: cambia el transporte",
+      "subtitulo": "Ambos multiplexan peticiones. La diferencia aparece cuando se pierden paquetes.",
+      "a": "HTTP/2",
+      "b": "HTTP/3",
+      "a_items": [
+        "TCP como transporte",
+        "TLS sobre TCP en HTTPS",
+        "Pérdidas pueden bloquear todos los flujos"
+      ],
+      "b_items": [
+        "QUIC sobre UDP",
+        "TLS 1.3 integrado",
+        "Flujos con entrega independiente"
+      ]
+    },
+    {
+      "tipo": "codigo",
+      "titulo": "Mide la navegación desde DevTools",
+      "subtitulo": "Ejecuta este JavaScript en la consola después de cargar la página.",
+      "codigo": {
+        "lenguaje": "javascript",
+        "archivo": "navigation.js",
+        "lineas": [
+          "const [n] = performance",
+          "  .getEntriesByType('navigation');",
+          "",
+          "console.table({",
+          "  protocolo: n.nextHopProtocol,",
+          "  dns: n.domainLookupEnd",
+          "    - n.domainLookupStart,",
+          "  ttfb: n.responseStart,",
+          "  descarga: n.responseEnd",
+          "    - n.responseStart",
+          "});"
+        ],
+        "resalta": [
+          5,
+          8
+        ],
+        "nota": "Identifica el protocolo y mide el primer byte en milisegundos."
+      }
+    },
+    {
+      "tipo": "chuleta",
+      "titulo": "De la respuesta a los píxeles",
+      "subtitulo": "El navegador puede empezar a procesar HTML mientras sigue recibiendo datos.",
+      "items": [
+        {
+          "t": "Respuesta HTTP",
+          "d": "Llegan el estado, las cabeceras y el cuerpo."
+        },
+        {
+          "t": "HTML → DOM",
+          "d": "El navegador construye el árbol de elementos."
+        },
+        {
+          "t": "CSS → CSSOM",
+          "d": "Procesa las reglas de estilo disponibles."
+        },
+        {
+          "t": "Cálculo de estilos",
+          "d": "Determina qué estilos corresponden a cada elemento."
+        },
+        {
+          "t": "Layout",
+          "d": "Calcula tamaños y posiciones de los elementos."
+        },
+        {
+          "t": "Paint y composición",
+          "d": "Dibuja el contenido y combina las capas necesarias."
+        }
+      ]
+    },
+    {
+      "tipo": "cierre",
+      "titulo": "Antes de optimizar, identifica el cuello de botella",
+      "subtitulo": "Usa Network para investigar la red y Performance para analizar el renderizado.",
+      "boton": "Guarda esta guía"
+    }
+  ],
+  "_slug": "http-url-viaje",
+  "_formato": "carrusel",
+  "_topic": "Qué pasa cuando escribes una URL: DNS, TCP/QUIC, TLS 1.3, HTTP/2 vs HTTP/3, respuesta y render",
+  "_model": "gpt-6.3-astra",
+  "_sources": [
+    {
+      "title": "How the web works - Learn web development | MDN",
+      "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Web_standards/How_the_web_works?utm_source=openai"
+    },
+    {
+      "title": "RFC 9114: HTTP/3",
+      "url": "https://www.rfc-editor.org/rfc/rfc9114.html?utm_source=openai"
+    }
+  ]
+}

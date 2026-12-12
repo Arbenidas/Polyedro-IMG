@@ -1,0 +1,164 @@
+{
+  "tema": "Angular Signals: cómo cambian la reactividad frente a RxJS y Zone.js",
+  "kicker": "REACTIVIDAD EN ANGULAR",
+  "paleta": {
+    "background": "#FAF7F5",
+    "ink": "#231C29",
+    "muted": "#655968",
+    "accent": "#B80036",
+    "accent2": "#70229A",
+    "panel": "#F0E8EE",
+    "codeBg": "#211B29",
+    "porque": "El carmesí de Angular y el violeta de RxJS distinguen ambos modelos sobre un fondo editorial cálido de alto contraste."
+  },
+  "laminas": [
+    {
+      "tipo": "portada",
+      "titulo": "Angular Signals cambia cómo actualizas la UI",
+      "palabra_clave": "Signals",
+      "subtitulo": "Qué cambia frente a RxJS y por qué Angular puede funcionar sin Zone.js."
+    },
+    {
+      "tipo": "chuleta",
+      "titulo": "Las piezas de la nueva reactividad",
+      "items": [
+        {
+          "t": "signal()",
+          "d": "Guarda estado y notifica a sus consumidores cuando cambia."
+        },
+        {
+          "t": "computed()",
+          "d": "Deriva valores bajo demanda y reutiliza el resultado."
+        },
+        {
+          "t": "effect()",
+          "d": "Sincroniza estado con APIs externas, como localStorage."
+        },
+        {
+          "t": "Zoneless",
+          "d": "Angular programa actualizaciones sin depender de Zone.js."
+        }
+      ]
+    },
+    {
+      "tipo": "codigo",
+      "titulo": "Calcula el total sin sincronizar estados",
+      "codigo": {
+        "lenguaje": "typescript",
+        "archivo": "cart.ts",
+        "lineas": [
+          "import { signal, computed }",
+          "  from '@angular/core';",
+          "",
+          "const cantidad = signal(2);",
+          "const precio = signal(15);",
+          "",
+          "const total = computed(",
+          "  () => cantidad() * precio()",
+          ");",
+          "cantidad.update(n => n + 1);",
+          "console.log(total()); // 45"
+        ],
+        "resalta": [
+          7,
+          8,
+          10
+        ],
+        "nota": "computed rastrea ambas señales y recalcula cuando vuelves a leer."
+      }
+    },
+    {
+      "tipo": "flujo",
+      "titulo": "¿Cómo se actualiza la vista sin Zone.js?",
+      "nodos": [
+        {
+          "id": "a",
+          "label": "Cambio de estado",
+          "detalle": "cantidad.update() modifica el valor"
+        },
+        {
+          "id": "b",
+          "label": "Dependencias reactivas",
+          "detalle": "El total queda invalidado"
+        },
+        {
+          "id": "c",
+          "label": "Angular zoneless",
+          "detalle": "Programa detección de cambios"
+        },
+        {
+          "id": "d",
+          "label": "Plantilla",
+          "detalle": "Lee total() y recalcula"
+        },
+        {
+          "id": "e",
+          "label": "DOM actualizado",
+          "detalle": "Refleja el nuevo total"
+        }
+      ],
+      "flechas": [
+        {
+          "de": "a",
+          "a": "b",
+          "label": "invalida"
+        },
+        {
+          "de": "b",
+          "a": "c",
+          "label": "notifica"
+        },
+        {
+          "de": "c",
+          "a": "d",
+          "label": "comprueba"
+        },
+        {
+          "de": "d",
+          "a": "e",
+          "label": "actualiza"
+        }
+      ]
+    },
+    {
+      "tipo": "comparativa",
+      "titulo": "Signals y RxJS resuelven problemas distintos",
+      "a": "Signals",
+      "b": "RxJS",
+      "a_items": [
+        "Valor actual disponible",
+        "Dependencias mediante lecturas",
+        "Estado derivado con computed"
+      ],
+      "b_items": [
+        "Secuencias de emisiones",
+        "Composición mediante operadores",
+        "Búsquedas cancelables con switchMap"
+      ]
+    },
+    {
+      "tipo": "cierre",
+      "titulo": "Migra el estado, no todos los flujos",
+      "subtitulo": "Empieza con Signals en la UI. Conserva RxJS para flujos temporales y revisa la compatibilidad zoneless.",
+      "boton": "Guarda esta guía"
+    }
+  ],
+  "_slug": "angular-signals",
+  "_formato": "carrusel",
+  "_topic": "Angular Signals: cómo cambian la reactividad frente a RxJS y Zone.js (signal, computed, effect, zoneless)",
+  "_model": "gpt-6.3-astra",
+  "_sources": [
+    {
+      "title": "Signals • Overview • Angular",
+      "url": "https://angular.dev/guide/signals"
+    },
+    {
+      "title": "Side effects for non-reactives APIs • Angular",
+      "url": "https://angular.dev/guide/signals/effect"
+    },
+    {
+      "title": "Zoneless • Angular",
+      "url": "https://angular.dev/guide/zoneless"
+    }
+  ]
+}

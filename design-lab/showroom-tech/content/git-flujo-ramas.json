@@ -1,0 +1,108 @@
+{
+  "tema": "Flujo de ramas en Git para equipos pequeños",
+  "kicker": "GIT EN EQUIPO",
+  "paleta": {
+    "background": "#FAF8F3",
+    "ink": "#202826",
+    "muted": "#515D59",
+    "accent": "#BD391E",
+    "accent2": "#176442",
+    "panel": "#EDECE5",
+    "codeBg": "#202826",
+    "porque": "El naranja recuerda a Git, el verde identifica aprobaciones y el fondo marfil facilita la lectura del grafo."
+  },
+  "laminas": [
+    {
+      "tipo": "flujo",
+      "titulo": "Git en equipo: de main al release",
+      "palabra_clave": "Git",
+      "subtitulo": "Trabaja en una rama, revisa los cambios y etiqueta la versión que vas a publicar.",
+      "nodos": [
+        {
+          "id": "a",
+          "label": "main",
+          "detalle": "Parte de la rama actualizada"
+        },
+        {
+          "id": "b",
+          "label": "feature/login",
+          "detalle": "Implementa, haz commits y push"
+        },
+        {
+          "id": "c",
+          "label": "Pull request",
+          "detalle": "Propón cambios hacia main"
+        },
+        {
+          "id": "d",
+          "label": "Review",
+          "detalle": "Otro desarrollador revisa los cambios"
+        },
+        {
+          "id": "e",
+          "label": "Merge",
+          "detalle": "Integra los cambios en main"
+        },
+        {
+          "id": "f",
+          "label": "Tag de release",
+          "detalle": "Etiqueta el commit elegido"
+        }
+      ],
+      "flechas": [
+        {
+          "de": "a",
+          "a": "b",
+          "label": "Crea una rama"
+        },
+        {
+          "de": "b",
+          "a": "c",
+          "label": "Abre el PR"
+        },
+        {
+          "de": "c",
+          "a": "d",
+          "label": "Solicita revisión"
+        },
+        {
+          "de": "d",
+          "a": "b",
+          "label": "Correcciones solicitadas"
+        },
+        {
+          "de": "d",
+          "a": "e",
+          "label": "PR aprobado"
+        },
+        {
+          "de": "e",
+          "a": "f",
+          "label": "Versión lista"
+        }
+      ]
+    }
+  ],
+  "_slug": "git-flujo-ramas",
+  "_formato": "individual",
+  "_topic": "Flujo de ramas en Git para un equipo pequeño: main, feature, pull request, review, merge y tag de release",
+  "_model": "gpt-6.3-astra",
+  "_sources": [
+    {
+      "title": "GitHub flow - GitHub Docs",
+      "url": "https://docs.github.com/en/get-started/using-github/github-flow?azure-portal=true&utm_source=openai"
+    },
+    {
+      "title": "Resolving reviews - GitHub Docs",
+      "url": "https://docs.github.com/en/pull-requests/concepts/resolving-reviews?utm_source=openai"
+    },
+    {
+      "title": "Pull request merges - GitHub Docs",
+      "url": "https://docs.github.com/en/pull-requests/reference/pull-request-merges?utm_source=openai"
+    },
+    {
+      "title": "Git - user-manual Documentation",
+      "url": "https://git-scm.com/docs/user-manual.html?utm_source=openai"
+    }
+  ]
+}

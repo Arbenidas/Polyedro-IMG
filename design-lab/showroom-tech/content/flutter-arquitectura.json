@@ -1,0 +1,192 @@
+{
+  "tema": "Flutter: arquitectura por capas con Riverpod, estructura de carpetas y flujo de datos",
+  "kicker": "FLUTTER Y RIVERPOD",
+  "paleta": {
+    "background": "#F3F8FC",
+    "ink": "#102D46",
+    "muted": "#476279",
+    "accent": "#0069AD",
+    "accent2": "#007568",
+    "panel": "#DFEDF8",
+    "codeBg": "#102D46",
+    "porque": "Los azules de Flutter y el verde petróleo distinguen responsabilidades sobre un fondo claro de documentación técnica."
+  },
+  "laminas": [
+    {
+      "tipo": "portada",
+      "titulo": "Flutter por capas con Riverpod",
+      "palabra_clave": "capas",
+      "subtitulo": "Dónde colocar tus widgets, la lógica de negocio y el acceso a datos."
+    },
+    {
+      "tipo": "arquitectura",
+      "nodos": [
+        {
+          "id": "a",
+          "label": "Presentation",
+          "detalle": "Widgets y providers de pantalla"
+        },
+        {
+          "id": "b",
+          "label": "Domain",
+          "detalle": "Entidades, contratos y casos de uso"
+        },
+        {
+          "id": "c",
+          "label": "Data",
+          "detalle": "Repositorios concretos y servicios"
+        }
+      ],
+      "flechas": [
+        {
+          "de": "a",
+          "a": "b",
+          "label": "Usa casos"
+        },
+        {
+          "de": "c",
+          "a": "b",
+          "label": "Implementa contratos"
+        }
+      ],
+      "titulo": "Tres capas, una dirección",
+      "palabra_clave": "capas"
+    },
+    {
+      "tipo": "estructura",
+      "arbol": [
+        "lib/",
+        "  features/",
+        "    profile/",
+        "      presentation/",
+        "        profile_page.dart",
+        "        profile_provider.dart",
+        "      domain/",
+        "        profile.dart",
+        "        profile_repository.dart",
+        "        get_profile.dart",
+        "      data/",
+        "        profile_repository_impl.dart"
+      ],
+      "titulo": "Cada feature, sus tres capas",
+      "palabra_clave": "feature"
+    },
+    {
+      "tipo": "codigo",
+      "codigo": {
+        "lenguaje": "dart",
+        "archivo": "profile_provider.dart",
+        "lineas": [
+          "import 'package:riverpod/riverpod.dart';",
+          "",
+          "typedef GetName = Future<String> Function();",
+          "",
+          "final getNameProvider = Provider<GetName>(",
+          "  (ref) => () async => 'Ada',",
+          ");",
+          "",
+          "final nameProvider = FutureProvider<String>(",
+          "  (ref) => ref.watch(getNameProvider)(),",
+          ");"
+        ],
+        "resalta": [
+          9,
+          10
+        ],
+        "nota": "El provider observa e invoca una dependencia sustituible con datos locales."
+      },
+      "titulo": "Providers que se componen",
+      "palabra_clave": "componen"
+    },
+    {
+      "tipo": "flujo",
+      "nodos": [
+        {
+          "id": "a",
+          "label": "Widget",
+          "detalle": "Observa el estado del perfil"
+        },
+        {
+          "id": "b",
+          "label": "FutureProvider",
+          "detalle": "Gestiona la operación asíncrona"
+        },
+        {
+          "id": "c",
+          "label": "Caso de uso",
+          "detalle": "Solicita el perfil al repositorio"
+        },
+        {
+          "id": "d",
+          "label": "Repositorio",
+          "detalle": "Transforma respuestas en entidades"
+        },
+        {
+          "id": "e",
+          "label": "Servicio API",
+          "detalle": "Ejecuta la petición HTTP"
+        }
+      ],
+      "flechas": [
+        {
+          "de": "a",
+          "a": "b",
+          "label": "ref.watch"
+        },
+        {
+          "de": "b",
+          "a": "c",
+          "label": "Ejecuta"
+        },
+        {
+          "de": "c",
+          "a": "d",
+          "label": "Consulta"
+        },
+        {
+          "de": "d",
+          "a": "e",
+          "label": "Solicita datos"
+        },
+        {
+          "de": "e",
+          "a": "d",
+          "label": "Respuesta JSON"
+        },
+        {
+          "de": "d",
+          "a": "c",
+          "label": "Entidad Profile"
+        },
+        {
+          "de": "c",
+          "a": "b",
+          "label": "Devuelve resultado"
+        },
+        {
+          "de": "b",
+          "a": "a",
+          "label": "AsyncValue"
+        }
+      ],
+      "titulo": "Así viaja un dato hasta la UI",
+      "palabra_clave": "dato"
+    },
+    {
+      "tipo": "cierre",
+      "titulo": "Separa responsabilidades, no solo carpetas",
+      "subtitulo": "Empieza con presentación y datos. Añade dominio cuando la lógica compleja o reutilizable lo justifique.",
+      "boton": "Guarda la guía"
+    }
+  ],
+  "_slug": "flutter-arquitectura",
+  "_formato": "carrusel",
+  "_topic": "Flutter: arquitectura por capas (presentation / domain / data) con Riverpod, estructura de carpetas y flujo de datos",
+  "_model": "gpt-6.3-astra",
+  "_sources": [
+    {
+      "title": "Guide to app architecture",
+      "url": "https://docs.flutter.dev/app-architecture/guide?utm_source=openai"
+    }
+  ]
+}

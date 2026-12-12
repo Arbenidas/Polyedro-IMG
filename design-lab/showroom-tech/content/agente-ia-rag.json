@@ -1,0 +1,218 @@
+{
+  "tema": "Cómo funciona un agente de IA con herramientas y RAG",
+  "kicker": "ARQUITECTURA DE AGENTES",
+  "paleta": {
+    "background": "#F5F1E8",
+    "ink": "#142D30",
+    "muted": "#485E60",
+    "accent": "#A33F25",
+    "accent2": "#17635C",
+    "panel": "#E4E9E2",
+    "codeBg": "#112D30",
+    "porque": "El marfil recuerda al papel documental, el petróleo estructura los diagramas y la terracota destaca las decisiones del agente."
+  },
+  "laminas": [
+    {
+      "tipo": "portada",
+      "titulo": "Cómo funciona un agente de IA con RAG",
+      "palabra_clave": "agente",
+      "subtitulo": "Embeddings, búsqueda vectorial y herramientas: qué ocurre entre tu pregunta y la respuesta."
+    },
+    {
+      "tipo": "arquitectura",
+      "titulo": "Primero, convierte documentos en contexto recuperable",
+      "nodos": [
+        {
+          "id": "a",
+          "label": "Documentos",
+          "detalle": "PDF, wikis y manuales"
+        },
+        {
+          "id": "b",
+          "label": "Fragmentos",
+          "detalle": "Texto con metadatos de origen"
+        },
+        {
+          "id": "c",
+          "label": "Embeddings",
+          "detalle": "Vectores que representan significado"
+        },
+        {
+          "id": "d",
+          "label": "Base vectorial",
+          "detalle": "Vectores, textos y metadatos"
+        },
+        {
+          "id": "e",
+          "label": "Pregunta",
+          "detalle": "Vectorizada con el mismo modelo"
+        },
+        {
+          "id": "f",
+          "label": "Contexto",
+          "detalle": "Fragmentos semánticamente cercanos"
+        }
+      ],
+      "flechas": [
+        {
+          "de": "a",
+          "a": "b",
+          "label": "Dividir"
+        },
+        {
+          "de": "b",
+          "a": "c",
+          "label": "Vectorizar"
+        },
+        {
+          "de": "c",
+          "a": "d",
+          "label": "Indexar"
+        },
+        {
+          "de": "e",
+          "a": "d",
+          "label": "Buscar por similitud"
+        },
+        {
+          "de": "d",
+          "a": "f",
+          "label": "Recuperar"
+        }
+      ]
+    },
+    {
+      "tipo": "codigo",
+      "titulo": "La búsqueda vectorial también es SQL",
+      "codigo": {
+        "lenguaje": "SQL · PostgreSQL + pgvector",
+        "archivo": "buscar_contexto.sql",
+        "lineas": [
+          "PREPARE buscar(vector, int) AS",
+          "SELECT contenido, fuente",
+          "FROM fragmentos",
+          "ORDER BY embedding <=> $1",
+          "LIMIT $2;"
+        ],
+        "resalta": [
+          4,
+          5
+        ],
+        "nota": "Ordena por distancia coseno y limita los fragmentos recuperados."
+      }
+    },
+    {
+      "tipo": "comparativa",
+      "titulo": "RAG fijo frente a RAG con agente",
+      "a": "RAG fijo",
+      "b": "RAG con agente",
+      "a_items": [
+        "Siempre recupera antes de responder",
+        "Secuencia definida por código",
+        "Latencia más predecible"
+      ],
+      "b_items": [
+        "Decide cuándo recuperar información",
+        "Puede combinar varias herramientas",
+        "Latencia variable según llamadas"
+      ]
+    },
+    {
+      "tipo": "flujo",
+      "titulo": "El agente funciona en un bucle",
+      "nodos": [
+        {
+          "id": "a",
+          "label": "Usuario",
+          "detalle": "¿Puedo devolver mi pedido?"
+        },
+        {
+          "id": "b",
+          "label": "Modelo",
+          "detalle": "Evalúa qué información falta"
+        },
+        {
+          "id": "c",
+          "label": "Aplicación",
+          "detalle": "Valida argumentos y permisos"
+        },
+        {
+          "id": "d",
+          "label": "Búsqueda RAG",
+          "detalle": "Recupera políticas de devolución"
+        },
+        {
+          "id": "e",
+          "label": "API de pedidos",
+          "detalle": "Consulta fecha y estado"
+        },
+        {
+          "id": "f",
+          "label": "Respuesta final",
+          "detalle": "Explica condiciones y próximos pasos"
+        }
+      ],
+      "flechas": [
+        {
+          "de": "a",
+          "a": "b",
+          "label": "Pregunta"
+        },
+        {
+          "de": "b",
+          "a": "c",
+          "label": "Solicita herramienta"
+        },
+        {
+          "de": "c",
+          "a": "d",
+          "label": "Ejecuta búsqueda"
+        },
+        {
+          "de": "c",
+          "a": "e",
+          "label": "Ejecuta consulta"
+        },
+        {
+          "de": "d",
+          "a": "b",
+          "label": "Devuelve contexto"
+        },
+        {
+          "de": "e",
+          "a": "b",
+          "label": "Devuelve datos"
+        },
+        {
+          "de": "b",
+          "a": "f",
+          "label": "Información suficiente"
+        }
+      ]
+    },
+    {
+      "tipo": "cierre",
+      "titulo": "Empieza con RAG. Añade autonomía cuando haga falta.",
+      "subtitulo": "Evalúa la recuperación, valida cada herramienta y limita las iteraciones antes de pasar a producción.",
+      "boton": "Guarda este esquema"
+    }
+  ],
+  "_slug": "agente-ia-rag",
+  "_formato": "carrusel",
+  "_topic": "Cómo funciona un agente de IA con herramientas y RAG: embeddings, base vectorial, bucle de razonamiento y llamadas a herramientas",
+  "_model": "gpt-6.3-astra",
+  "_sources": [
+    {
+      "title": "Retrieval - Docs by LangChain",
+      "url": "https://docs.langchain.com/oss/python/deepagents/retrieval"
+    },
+    {
+      "title": "Agents - Docs by LangChain",
+      "url": "https://docs.langchain.com/oss/python/langchain/agents"
+    },
+    {
+      "title": "GitHub - pgvector/pgvector: Open-source vector similarity search for Postgres · GitHub",
+      "url": "https://github.com/pgvector/pgvector?utm_source=openai"
+    }
+  ]
+}

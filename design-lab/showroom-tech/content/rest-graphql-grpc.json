@@ -1,0 +1,66 @@
+{
+  "tema": "REST vs GraphQL vs gRPC: cuándo usar cada uno",
+  "kicker": "DISEÑO DE APIS",
+  "paleta": {
+    "background": "#F6F4EE",
+    "ink": "#172B35",
+    "muted": "#52636C",
+    "accent": "#00685F",
+    "accent2": "#952D50",
+    "panel": "#E5ECEA",
+    "codeBg": "#142D36",
+    "porque": "El marfil y la tinta oscura evocan documentación técnica; petróleo y granate distinguen protocolos y decisiones."
+  },
+  "laminas": [
+    {
+      "tipo": "chuleta",
+      "titulo": "REST, GraphQL o gRPC: ¿cuál elegir?",
+      "palabra_clave": "elegir",
+      "subtitulo": "Decide según el consumidor, el formato y el patrón de comunicación.",
+      "items": [
+        {
+          "t": "REST · Formato y transporte",
+          "d": "JSON sobre HTTP, habitualmente."
+        },
+        {
+          "t": "REST · Cuándo usarlo",
+          "d": "APIs públicas y recursos CRUD. Integración sencilla y caché HTTP."
+        },
+        {
+          "t": "GraphQL · Formato y transporte",
+          "d": "Consultas GraphQL y respuestas JSON, normalmente sobre HTTP."
+        },
+        {
+          "t": "GraphQL · Cuándo usarlo",
+          "d": "Interfaces con necesidades distintas. Cada cliente selecciona sus campos."
+        },
+        {
+          "t": "gRPC · Formato y transporte",
+          "d": "Protobuf binario sobre HTTP/2 en su configuración habitual."
+        },
+        {
+          "t": "gRPC · Cuándo usarlo",
+          "d": "Comunicación entre microservicios. Contratos tipados y streaming bidireccional."
+        }
+      ]
+    }
+  ],
+  "_slug": "rest-graphql-grpc",
+  "_formato": "individual",
+  "_topic": "REST vs GraphQL vs gRPC: cuándo usar cada uno (formato, transporte, puntos fuertes)",
+  "_model": "gpt-6.3-astra",
+  "_sources": [
+    {
+      "title": "API Design - Azure Architecture Center | Microsoft Learn",
+      "url": "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/api-design?utm_source=openai"
+    },
+    {
+      "title": "Queries | GraphQL",
+      "url": "https://graphql.org/learn/queries/?utm_source=openai"
+    },
+    {
+      "title": "The state of gRPC in the browser | gRPC",
+      "url": "https://grpc.io/blog/state-of-grpc-web/?utm_source=openai"
+    }
+  ]
+}

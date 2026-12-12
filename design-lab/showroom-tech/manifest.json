@@ -1,0 +1,672 @@
+{
+  "angular-signals": {
+    "formato": "carrusel",
+    "skin": "ide",
+    "tema": "Angular Signals: cómo cambian la reactividad frente a RxJS y Zone.js",
+    "kicker": "REACTIVIDAD EN ANGULAR",
+    "paleta": {
+      "background": "#FAF7F5",
+      "ink": "#231C29",
+      "muted": "#655968",
+      "accent": "#B80036",
+      "accent2": "#70229A",
+      "panel": "#F0E8EE",
+      "codeBg": "#211B29",
+      "porque": "El carmesí de Angular y el violeta de RxJS distinguen ambos modelos sobre un fondo editorial cálido de alto contraste."
+    },
+    "sources": [
+      {
+        "title": "Signals • Overview • Angular",
+        "url": "https://angular.dev/guide/signals"
+      },
+      {
+        "title": "Side effects for non-reactives APIs • Angular",
+        "url": "https://angular.dev/guide/signals/effect"
+      },
+      {
+        "title": "Zoneless • Angular",
+        "url": "https://angular.dev/guide/zoneless"
+      }
+    ],
+    "style": "CODE EDITOR EDITORIAL: warm off-white paper page #FAF7F5 with fine grain; headline in a bold tight grotesque (like Inter Tight Bold) in ink #231C29, the key word in accent #B80036; code always shown inside a realistic editor window card: rounded 20px corners, background #211B29, three small window dots, a file tab with the file name, line numbers in muted grey, soft long shadow on the paper; highlighted code line marked with a translucent accent band and a thin callout line to a handwritten-style note; small mono kicker with a tiny accent square. Header: \"Polyedro · Dev\" left, topic tag right, thin rule. Footer: \"@polyedro.dev\" and the folio in small mono.\n\nDESIGN RULES (non-negotiable): one dominant entry point per slide; headline at least 3x body size; max 3 text levels; generous margins on a strict grid; at least 30% calm negative space; 60-30-10 color with ONE accent reserved for the key word, the highlighted code line or the critical arrow; WCAG contrast >= 4.5:1 for every text; diagrams are clean precise vector drawings (consistent stroke weight, aligned boxes, arrowheads that clearly touch their targets, no crossing lines); code is set in a real monospaced font with correct indentation, line numbers and restrained syntax colors derived from the palette. Zero generic AI aesthetics: no neon glow, no glowing circuits, no holograms, no robots, no glowing brains, no blue-purple gradients. It must look designed by a top human editorial/tech-publication studio.\nCANVAS: the image is 2:3 but will be TRIMMED to 4:5 — the top 9% and bottom 9% bands are cut away and must contain ONLY background texture; start the header at 12% and end the footer (its bottom edge, folio included) at 82% of the height — never lower; the folio must be fully visible. LIGHTING: the page background is evenly lit and the same tone edge to edge (no vignette, smoke or dark corners).\nTEXT: render every quoted string EXACTLY, character by character (Spanish accents, code symbols like { } ( ) => ; < > and indentation). Do not add any extra words, extra code snippets, extra UI windows, fake code or lorem ipsum: show code ONLY on slides that quote code lines, and only those lines.\nTopic palette: background #FAF7F5, ink #231C29, muted #655968, accent #B80036, accent 2 #70229A, surface #F0E8EE, code background #211B29.",
+    "slides": [
+      {
+        "n": 1,
+        "tipo": "portada",
+        "titulo": "Angular Signals cambia cómo actualizas la UI",
+        "prompt": "COVER slide. Kicker \"REACTIVIDAD EN ANGULAR\". Headline \"Angular Signals cambia cómo actualizas la UI\" with the key word \"Signals\" in the accent color. Subtitle \"Qué cambia frente a RxJS y por qué Angular puede funcionar sin Zone.js.\". Hero visual: a striking but simple technical illustration that teases the topic (Angular Signals: cómo cambian la reactividad frente a RxJS y Zone.js) — e.g. a fragment of a diagram or a code window peeking in from the edge — large, lower half, never covering the headline. The hero is purely graphic: it carries NO labels, NO extra words and NO invented claims; if code appears it is blurred/abstract, not readable.",
+        "img": "img/angular-signals-1.jpg"
+      },
+      {
+        "n": 2,
+        "tipo": "chuleta",
+        "titulo": "Las piezas de la nueva reactividad",
+        "prompt": "CHEAT SHEET slide. Headline \"Las piezas de la nueva reactividad\". A tidy grid of 4 cells, each with a bold code/term and a short meaning: \"signal()\" → \"Guarda estado y notifica a sus consumidores cuando cambia.\"; \"computed()\" → \"Deriva valores bajo demanda y reutiliza el resultado.\"; \"effect()\" → \"Sincroniza estado con APIs externas, como localStorage.\"; \"Zoneless\" → \"Angular programa actualizaciones sin depender de Zone.js.\". Group by color family using tints of the palette; one cell in the accent color.",
+        "img": "img/angular-signals-2.jpg"
+      },
+      {
+        "n": 3,
+        "tipo": "codigo",
+        "titulo": "Calcula el total sin sincronizar estados",
+        "prompt": "CODE slide. Headline \"Calcula el total sin sincronizar estados\". A large code editor window (file tab \"cart.ts\", language typescript) showing EXACTLY these numbered lines, one per row, preserving indentation:\n1  import { signal, computed }\n2    from '@angular/core';\n3  \n4  const cantidad = signal(2);\n5  const precio = signal(15);\n6  \n7  const total = computed(\n8    () => cantidad() * precio()\n9  );\n10  cantidad.update(n => n + 1);\n11  console.log(total()); // 45\nHighlight line(s) 7, 8, 10 with the accent band and connect them with a thin callout line to the note \"computed rastrea ambas señales y recalcula cuando vuelves a leer.\". Nothing else on the slide.",
+        "img": "img/angular-signals-3.jpg"
+      },
+      {
+        "n": 4,
+        "tipo": "flujo",
+        "titulo": "¿Cómo se actualiza la vista sin Zone.js?",
+        "prompt": "FLOW DIAGRAM slide. Headline \"¿Cómo se actualiza la vista sin Zone.js?\". A step-by-step flow with numbered stages in reading order: box 1 labelled \"Cambio de estado\" with small caption \"cantidad.update() modifica el valor\"; box 2 labelled \"Dependencias reactivas\" with small caption \"El total queda invalidado\"; box 3 labelled \"Angular zoneless\" with small caption \"Programa detección de cambios\"; box 4 labelled \"Plantilla\" with small caption \"Lee total() y recalcula\"; box 5 labelled \"DOM actualizado\" with small caption \"Refleja el nuevo total\". Connections: arrow from \"Cambio de estado\" to \"Dependencias reactivas\" labelled \"invalida\"; arrow from \"Dependencias reactivas\" to \"Angular zoneless\" labelled \"notifica\"; arrow from \"Angular zoneless\" to \"Plantilla\" labelled \"comprueba\"; arrow from \"Plantilla\" to \"DOM actualizado\" labelled \"actualiza\". Each stage numbered with a small circled number; the critical step highlighted in the accent color.",
+        "img": "img/angular-signals-4.jpg"
+      },
+      {
+        "n": 5,
+        "tipo": "comparativa",
+        "titulo": "Signals y RxJS resuelven problemas distintos",
+        "prompt": "COMPARISON slide. Headline \"Signals y RxJS resuelven problemas distintos\". Two side-by-side columns marked with big neutral letters \"A\" and \"B\": column A titled \"Signals\" with rows \"Valor actual disponible\", \"Dependencias mediante lecturas\", \"Estado derivado con computed\"; column B titled \"RxJS\" with rows \"Secuencias de emisiones\", \"Composición mediante operadores\", \"Búsquedas cancelables con switchMap\". A small round \"vs\" badge between them; give one column the accent highlight.",
+        "img": "img/angular-signals-5.jpg"
+      },
+      {
+        "n": 6,
+        "tipo": "cierre",
+        "titulo": "Migra el estado, no todos los flujos",
+        "prompt": "CLOSING slide. Headline \"Migra el estado, no todos los flujos\". Subtitle \"Empieza con Signals en la UI. Conserva RxJS para flujos temporales y revisa la compatibilidad zoneless.\". A small symbolic technical icon above the headline. A pill button in the accent color with a bookmark icon and the text \"Guarda esta guía\".",
+        "img": "img/angular-signals-6.jpg"
+      }
+    ]
+  },
+  "docker-capas": {
+    "formato": "individual",
+    "skin": "clay",
+    "tema": "Cómo se construye una imagen Docker por capas con un Dockerfile multi-stage",
+    "kicker": "DOCKER MULTI-STAGE",
+    "paleta": {
+      "background": "#F1F6FC",
+      "ink": "#10243E",
+      "muted": "#48617C",
+      "accent": "#0055B8",
+      "accent2": "#00766B",
+      "panel": "#FFFFFF",
+      "codeBg": "#0C2038",
+      "porque": "El azul marítimo de Docker y el fondo de terminal distinguen la compilación de la imagen final."
+    },
+    "sources": [
+      {
+        "title": "Dockerfile reference | Docker Docs",
+        "url": "https://docs.docker.com/reference/dockerfile/"
+      },
+      {
+        "title": "Multi-stage builds | Docker Docs",
+        "url": "https://docs.docker.com/build/building/multi-stage/"
+      },
+      {
+        "title": "Storage drivers | Docker Docs",
+        "url": "https://docs.docker.com/engine/storage/drivers/"
+      }
+    ],
+    "style": "ISOMETRIC CLAY: soft matte light background #F1F6FC with a subtle paper grain; architecture drawn as tidy isometric 3D blocks in matte clay (servers as rounded slabs, databases as cylinders, users as simple rounded figures, queues as stacked tiles) in the palette #FFFFFF, #0055B8, #00766B, soft studio light and contact shadows; arrows as thick rounded ribbons in ink #10243E with small label pills; headline in a friendly bold rounded grotesque in ink, key word in accent. Header: small logo pill \"Polyedro · Dev\". Footer: \"@polyedro.dev\" and folio.\n\nDESIGN RULES (non-negotiable): one dominant entry point per slide; headline at least 3x body size; max 3 text levels; generous margins on a strict grid; at least 30% calm negative space; 60-30-10 color with ONE accent reserved for the key word, the highlighted code line or the critical arrow; WCAG contrast >= 4.5:1 for every text; diagrams are clean precise vector drawings (consistent stroke weight, aligned boxes, arrowheads that clearly touch their targets, no crossing lines); code is set in a real monospaced font with correct indentation, line numbers and restrained syntax colors derived from the palette. Zero generic AI aesthetics: no neon glow, no glowing circuits, no holograms, no robots, no glowing brains, no blue-purple gradients. It must look designed by a top human editorial/tech-publication studio.\nCANVAS: the image is 2:3 but will be TRIMMED to 4:5 — the top 9% and bottom 9% bands are cut away and must contain ONLY background texture; start the header at 12% and end the footer (its bottom edge) at 84% of the height — never lower. LIGHTING: the page background is evenly lit and the same tone edge to edge (no vignette, smoke or dark corners).\nTEXT: render every quoted string EXACTLY, character by character (Spanish accents, code symbols like { } ( ) => ; < > and indentation). Do not add any extra words, fake code or lorem ipsum.\nTopic palette: background #F1F6FC, ink #10243E, muted #48617C, accent #0055B8, accent 2 #00766B, surface #FFFFFF, code background #0C2038.",
+    "slides": [
+      {
+        "n": 1,
+        "tipo": "codigo",
+        "titulo": "Así construye Docker una imagen por capas",
+        "prompt": "CODE slide. Headline \"Así construye Docker una imagen por capas\" with the key word \"capas\" in the accent color. Subtitle \"Compila en una etapa y copia solo el binario a la imagen final.\". A large code editor window (file tab \"Dockerfile\", language dockerfile) showing EXACTLY these numbered lines, one per row, preserving indentation:\n1  # COMPILACIÓN · Hereda las capas de Go\n2  FROM golang:alpine AS build\n3  # Capa: código fuente\n4  COPY main.go /main.go\n5  # Capa: binario y archivos de compilación\n6  RUN CGO_ENABLED=0 go build -o /app /main.go\n7  \n8  # EJECUCIÓN · Base vacía\n9  FROM scratch\n10  COPY --from=build /app /app\n11  ENTRYPOINT [\"/app\"]\nHighlight line(s) 9, 10, 11 with the accent band and connect them with a thin callout line to the note \"COPY añade la única capa final. ENTRYPOINT solo configura el arranque.\". Nothing else on the slide.",
+        "img": "img/docker-capas-1.jpg"
+      }
+    ]
+  },
+  "git-flujo-ramas": {
+    "formato": "individual",
+    "skin": "whiteboard",
+    "tema": "Flujo de ramas en Git para equipos pequeños",
+    "kicker": "GIT EN EQUIPO",
+    "paleta": {
+      "background": "#FAF8F3",
+      "ink": "#202826",
+      "muted": "#515D59",
+      "accent": "#BD391E",
+      "accent2": "#176442",
+      "panel": "#EDECE5",
+      "codeBg": "#202826",
+      "porque": "El naranja recuerda a Git, el verde identifica aprobaciones y el fondo marfil facilita la lectura del grafo."
+    },
+    "sources": [
+      {
+        "title": "GitHub flow - GitHub Docs",
+        "url": "https://docs.github.com/en/get-started/using-github/github-flow?azure-portal=true&utm_source=openai"
+      },
+      {
+        "title": "Resolving reviews - GitHub Docs",
+        "url": "https://docs.github.com/en/pull-requests/concepts/resolving-reviews?utm_source=openai"
+      },
+      {
+        "title": "Pull request merges - GitHub Docs",
+        "url": "https://docs.github.com/en/pull-requests/reference/pull-request-merges?utm_source=openai"
+      },
+      {
+        "title": "Git - user-manual Documentation",
+        "url": "https://git-scm.com/docs/user-manual.html?utm_source=openai"
+      }
+    ],
+    "style": "NOTEBOOK / WHITEBOARD SKETCH: a clean dot-grid notebook page #FAF8F3 seen flat; diagrams hand-drawn with confident marker strokes in ink #202826 and accent #BD391E (slightly imperfect but tidy boxes, curved arrows, circled numbers), labels in a neat handwritten marker font, headline in a bold grotesque; 1-2 yellow sticky notes #176442 with tape for key notes; a real marker pen lying at an edge with a soft shadow. Header: \"Polyedro · Dev\" and kicker. Footer: \"@polyedro.dev\" and folio.\n\nDESIGN RULES (non-negotiable): one dominant entry point per slide; headline at least 3x body size; max 3 text levels; generous margins on a strict grid; at least 30% calm negative space; 60-30-10 color with ONE accent reserved for the key word, the highlighted code line or the critical arrow; WCAG contrast >= 4.5:1 for every text; diagrams are clean precise vector drawings (consistent stroke weight, aligned boxes, arrowheads that clearly touch their targets, no crossing lines); code is set in a real monospaced font with correct indentation, line numbers and restrained syntax colors derived from the palette. Zero generic AI aesthetics: no neon glow, no glowing circuits, no holograms, no robots, no glowing brains, no blue-purple gradients. It must look designed by a top human editorial/tech-publication studio.\nCANVAS: the image is 2:3 but will be TRIMMED to 4:5 — the top 9% and bottom 9% bands are cut away and must contain ONLY background texture; start the header at 12% and end the footer (its bottom edge) at 84% of the height — never lower. LIGHTING: the page background is evenly lit and the same tone edge to edge (no vignette, smoke or dark corners).\nTEXT: render every quoted string EXACTLY, character by character (Spanish accents, code symbols like { } ( ) => ; < > and indentation). Do not add any extra words, fake code or lorem ipsum.\nTopic palette: background #FAF8F3, ink #202826, muted #515D59, accent #BD391E, accent 2 #176442, surface #EDECE5, code background #202826.",
+    "slides": [
+      {
+        "n": 1,
+        "tipo": "flujo",
+        "titulo": "Git en equipo: de main al release",
+        "prompt": "FLOW DIAGRAM slide. Headline \"Git en equipo: de main al release\" with the key word \"Git\" in the accent color. Subtitle \"Trabaja en una rama, revisa los cambios y etiqueta la versión que vas a publicar.\". A step-by-step flow with numbered stages in reading order: box 1 labelled \"main\" with small caption \"Parte de la rama actualizada\"; box 2 labelled \"feature/login\" with small caption \"Implementa, haz commits y push\"; box 3 labelled \"Pull request\" with small caption \"Propón cambios hacia main\"; box 4 labelled \"Review\" with small caption \"Otro desarrollador revisa los cambios\"; box 5 labelled \"Merge\" with small caption \"Integra los cambios en main\"; box 6 labelled \"Tag de release\" with small caption \"Etiqueta el commit elegido\". Connections: arrow from \"main\" to \"feature/login\" labelled \"Crea una rama\"; arrow from \"feature/login\" to \"Pull request\" labelled \"Abre el PR\"; arrow from \"Pull request\" to \"Review\" labelled \"Solicita revisión\"; arrow from \"Review\" to \"feature/login\" labelled \"Correcciones solicitadas\"; arrow from \"Review\" to \"Merge\" labelled \"PR aprobado\"; arrow from \"Merge\" to \"Tag de release\" labelled \"Versión lista\". Each stage numbered with a small circled number; the critical step highlighted in the accent color.",
+        "img": "img/git-flujo-ramas-1.jpg"
+      }
+    ]
+  },
+  "agente-ia-rag": {
+    "formato": "carrusel",
+    "skin": "clay",
+    "tema": "Cómo funciona un agente de IA con herramientas y RAG",
+    "kicker": "ARQUITECTURA DE AGENTES",
+    "paleta": {
+      "background": "#F5F1E8",
+      "ink": "#142D30",
+      "muted": "#485E60",
+      "accent": "#A33F25",
+      "accent2": "#17635C",
+      "panel": "#E4E9E2",
+      "codeBg": "#112D30",
+      "porque": "El marfil recuerda al papel documental, el petróleo estructura los diagramas y la terracota destaca las decisiones del agente."
+    },
+    "sources": [
+      {
+        "title": "Retrieval - Docs by LangChain",
+        "url": "https://docs.langchain.com/oss/python/deepagents/retrieval"
+      },
+      {
+        "title": "Agents - Docs by LangChain",
+        "url": "https://docs.langchain.com/oss/python/langchain/agents"
+      },
+      {
+        "title": "GitHub - pgvector/pgvector: Open-source vector similarity search for Postgres · GitHub",
+        "url": "https://github.com/pgvector/pgvector?utm_source=openai"
+      }
+    ],
+    "style": "ISOMETRIC CLAY: soft matte light background #F5F1E8 with a subtle paper grain; architecture drawn as tidy isometric 3D blocks in matte clay (servers as rounded slabs, databases as cylinders, users as simple rounded figures, queues as stacked tiles) in the palette #E4E9E2, #A33F25, #17635C, soft studio light and contact shadows; an AI model / LLM is drawn as a clay block with a simple speech-bubble or sparkle glyph — NEVER a brain icon; arrows as thick rounded ribbons in ink #142D30 with small label pills; headline in a friendly bold rounded grotesque in ink, key word in accent. Header: small logo pill \"Polyedro · Dev\". Footer: \"@polyedro.dev\" and folio.\n\nDESIGN RULES (non-negotiable): one dominant entry point per slide; headline at least 3x body size; max 3 text levels; generous margins on a strict grid; at least 30% calm negative space; 60-30-10 color with ONE accent reserved for the key word, the highlighted code line or the critical arrow; WCAG contrast >= 4.5:1 for every text; diagrams are clean precise vector drawings (consistent stroke weight, aligned boxes, arrowheads that clearly touch their targets, no crossing lines); code is set in a real monospaced font with correct indentation, line numbers and restrained syntax colors derived from the palette. Zero generic AI aesthetics: no neon glow, no glowing circuits, no holograms, no robots, no glowing brains, no blue-purple gradients. It must look designed by a top human editorial/tech-publication studio.\nCANVAS: the image is 2:3 but will be TRIMMED to 4:5 — the top 9% and bottom 9% bands are cut away and must contain ONLY background texture; start the header at 12% and end the footer (its bottom edge, folio included) at 82% of the height — never lower; the folio must be fully visible. LIGHTING: the page background is evenly lit and the same tone edge to edge (no vignette, smoke or dark corners).\nTEXT: render every quoted string EXACTLY, character by character (Spanish accents, code symbols like { } ( ) => ; < > and indentation). Do not add any extra words, extra code snippets, extra UI windows, fake code or lorem ipsum: show code ONLY on slides that quote code lines, and only those lines.\nTopic palette: background #F5F1E8, ink #142D30, muted #485E60, accent #A33F25, accent 2 #17635C, surface #E4E9E2, code background #112D30.",
+    "slides": [
+      {
+        "n": 1,
+        "tipo": "portada",
+        "titulo": "Cómo funciona un agente de IA con RAG",
+        "prompt": "COVER slide. Kicker \"ARQUITECTURA DE AGENTES\". Headline \"Cómo funciona un agente de IA con RAG\" with the key word \"agente\" in the accent color. Subtitle \"Embeddings, búsqueda vectorial y herramientas: qué ocurre entre tu pregunta y la respuesta.\". Hero visual: a striking but simple technical illustration that teases the topic (Cómo funciona un agente de IA con herramientas y RAG) — e.g. a fragment of a diagram or a code window peeking in from the edge — large, lower half, never covering the headline. The hero is purely graphic: it carries NO labels, NO extra words and NO invented claims; if code appears it is blurred/abstract, not readable.",
+        "img": "img/agente-ia-rag-1.jpg"
+      },
+      {
+        "n": 2,
+        "tipo": "arquitectura",
+        "titulo": "Primero, convierte documentos en contexto recuperable",
+        "prompt": "ARCHITECTURE DIAGRAM slide. Headline \"Primero, convierte documentos en contexto recuperable\". A clear architecture diagram: box 1 labelled \"Documentos\" with small caption \"PDF, wikis y manuales\"; box 2 labelled \"Fragmentos\" with small caption \"Texto con metadatos de origen\"; box 3 labelled \"Embeddings\" with small caption \"Vectores que representan significado\"; box 4 labelled \"Base vectorial\" with small caption \"Vectores, textos y metadatos\"; box 5 labelled \"Pregunta\" with small caption \"Vectorizada con el mismo modelo\"; box 6 labelled \"Contexto\" with small caption \"Fragmentos semánticamente cercanos\". Connections: arrow from \"Documentos\" to \"Fragmentos\" labelled \"Dividir\"; arrow from \"Fragmentos\" to \"Embeddings\" labelled \"Vectorizar\"; arrow from \"Embeddings\" to \"Base vectorial\" labelled \"Indexar\"; arrow from \"Pregunta\" to \"Base vectorial\" labelled \"Buscar por similitud\"; arrow from \"Base vectorial\" to \"Contexto\" labelled \"Recuperar\". Layout in tidy layers/rows, generous spacing, legible labels; the main path in the accent color.",
+        "img": "img/agente-ia-rag-2.jpg"
+      },
+      {
+        "n": 3,
+        "tipo": "codigo",
+        "titulo": "La búsqueda vectorial también es SQL",
+        "prompt": "CODE slide. Headline \"La búsqueda vectorial también es SQL\". A large code editor window (file tab \"buscar_contexto.sql\", language SQL · PostgreSQL + pgvector) showing EXACTLY these numbered lines, one per row, preserving indentation:\n1  PREPARE buscar(vector, int) AS\n2  SELECT contenido, fuente\n3  FROM fragmentos\n4  ORDER BY embedding <=> $1\n5  LIMIT $2;\nHighlight line(s) 4, 5 with the accent band and connect them with a thin callout line to the note \"Ordena por distancia coseno y limita los fragmentos recuperados.\". Nothing else on the slide.",
+        "img": "img/agente-ia-rag-3.jpg"
+      },
+      {
+        "n": 4,
+        "tipo": "comparativa",
+        "titulo": "RAG fijo frente a RAG con agente",
+        "prompt": "COMPARISON slide. Headline \"RAG fijo frente a RAG con agente\". Two side-by-side columns marked with big neutral letters \"A\" and \"B\": column A titled \"RAG fijo\" with rows \"Siempre recupera antes de responder\", \"Secuencia definida por código\", \"Latencia más predecible\"; column B titled \"RAG con agente\" with rows \"Decide cuándo recuperar información\", \"Puede combinar varias herramientas\", \"Latencia variable según llamadas\". A small round \"vs\" badge between them; give one column the accent highlight.",
+        "img": "img/agente-ia-rag-4.jpg"
+      },
+      {
+        "n": 5,
+        "tipo": "flujo",
+        "titulo": "El agente funciona en un bucle",
+        "prompt": "FLOW DIAGRAM slide. Headline \"El agente funciona en un bucle\". A step-by-step flow with numbered stages in reading order: box 1 labelled \"Usuario\" with small caption \"¿Puedo devolver mi pedido?\"; box 2 labelled \"Modelo\" with small caption \"Evalúa qué información falta\"; box 3 labelled \"Aplicación\" with small caption \"Valida argumentos y permisos\"; box 4 labelled \"Búsqueda RAG\" with small caption \"Recupera políticas de devolución\"; box 5 labelled \"API de pedidos\" with small caption \"Consulta fecha y estado\"; box 6 labelled \"Respuesta final\" with small caption \"Explica condiciones y próximos pasos\". Connections: arrow from \"Usuario\" to \"Modelo\" labelled \"Pregunta\"; arrow from \"Modelo\" to \"Aplicación\" labelled \"Solicita herramienta\"; arrow from \"Aplicación\" to \"Búsqueda RAG\" labelled \"Ejecuta búsqueda\"; arrow from \"Aplicación\" to \"API de pedidos\" labelled \"Ejecuta consulta\"; arrow from \"Búsqueda RAG\" to \"Modelo\" labelled \"Devuelve contexto\"; arrow from \"API de pedidos\" to \"Modelo\" labelled \"Devuelve datos\"; arrow from \"Modelo\" to \"Respuesta final\" labelled \"Información suficiente\". Each stage numbered with a small circled number; the critical step highlighted in the accent color.",
+        "img": "img/agente-ia-rag-5.jpg"
+      },
+      {
+        "n": 6,
+        "tipo": "cierre",
+        "titulo": "Empieza con RAG. Añade autonomía cuando haga falta.",
+        "prompt": "CLOSING slide. Headline \"Empieza con RAG. Añade autonomía cuando haga falta.\". Subtitle \"Evalúa la recuperación, valida cada herramienta y limita las iteraciones antes de pasar a producción.\". A small symbolic technical icon above the headline. A pill button in the accent color with a bookmark icon and the text \"Guarda este esquema\".",
+        "img": "img/agente-ia-rag-6.jpg"
+      }
+    ]
+  },
+  "dato-primer-bug": {
+    "formato": "individual",
+    "skin": "archive",
+    "tema": "La polilla del Harvard Mark II y el origen de debugging",
+    "kicker": "HISTORIA DE LA COMPUTACIÓN",
+    "paleta": {
+      "background": "#F5F0E3",
+      "ink": "#192D3D",
+      "muted": "#52616A",
+      "accent": "#913F24",
+      "accent2": "#28566A",
+      "panel": "#E8E1CF",
+      "codeBg": "#DFE5E2",
+      "porque": "El papel envejecido, la tinta azul y el sepia evocan los cuadernos de laboratorio de la época."
+    },
+    "sources": [
+      {
+        "title": "Log Book With Computer Bug | Smithsonian Institution",
+        "url": "https://www.si.edu/object/log-book-computer-bug%3Anmah_334663?utm_source=openai"
+      },
+      {
+        "title": "Bug: The True Origin of Computer Errors Explained",
+        "url": "https://www.worldwidewords.org/qa-bug1.html?utm_source=openai"
+      },
+      {
+        "title": "CHIPS Articles: First Computer Bug Discovered",
+        "url": "https://www.doncio.navy.mil/%28m4jrto45tnpm4b45jxmngz3v%29/CHIPS/ArticleDetails.aspx?ID=5475&utm_source=openai"
+      }
+    ],
+    "style": "ARCHIVAL EDITORIAL: aged cream archival paper #F5F0E3 with fine print grain, like a museum exhibit card; a documentary-style photographic object of the era (vintage logbook page, period hardware) placed with soft natural light and a paper clip; headline in a high-contrast editorial serif in ink #192D3D with the key word in italic accent #913F24; small typewriter-style captions with dates; one thin accent rule. Header: \"Polyedro · Historia\" left, catalogue number right. Footer: \"@polyedro.dev\".\n\nDESIGN RULES (non-negotiable): one dominant entry point per slide; headline at least 3x body size; max 3 text levels; generous margins on a strict grid; at least 30% calm negative space; 60-30-10 color with ONE accent reserved for the key word, the highlighted code line or the critical arrow; WCAG contrast >= 4.5:1 for every text; diagrams are clean precise vector drawings (consistent stroke weight, aligned boxes, arrowheads that clearly touch their targets, no crossing lines); code is set in a real monospaced font with correct indentation, line numbers and restrained syntax colors derived from the palette. Zero generic AI aesthetics: no neon glow, no glowing circuits, no holograms, no robots, no glowing brains, no blue-purple gradients. It must look designed by a top human editorial/tech-publication studio.\nCANVAS: the image is 2:3 but will be TRIMMED to 4:5 — the top 9% and bottom 9% bands are cut away and must contain ONLY background texture; start the header at 12% and end the footer (its bottom edge) at 84% of the height — never lower. LIGHTING: the page background is evenly lit and the same tone edge to edge (no vignette, smoke or dark corners).\nTEXT: render every quoted string EXACTLY, character by character (Spanish accents, code symbols like { } ( ) => ; < > and indentation). Do not add any extra words, fake code or lorem ipsum.\nTopic palette: background #F5F0E3, ink #192D3D, muted #52616A, accent #913F24, accent 2 #28566A, surface #E8E1CF, code background #DFE5E2.",
+    "slides": [
+      {
+        "n": 1,
+        "tipo": "chuleta",
+        "titulo": "El primer bug no inventó el debugging",
+        "prompt": "CHEAT SHEET slide. Headline \"El primer bug no inventó el debugging\". A tidy grid of 8 cells, each with a bold code/term and a short meaning: \"Antes de la informática\" → \"Los ingenieros ya llamaban bug a un fallo técnico.\"; \"1945 · Debugging\" → \"El término ya aparecía en publicaciones sobre motores aeronáuticos.\"; \"9 de septiembre de 1947\" → \"El equipo del Harvard Mark II investiga un fallo.\"; \"Panel F · Relé 70\" → \"Encuentran una polilla atrapada entre los contactos eléctricos.\"; \"Un bug literal\" → \"Retiran el insecto y lo pegan al registro de operaciones.\"; \"El legado de Grace Hopper\" → \"Ella y su equipo popularizaron ambos términos en informática.\"; \"Debugging hoy\" → \"Proceso de localizar, comprender y corregir errores.\"; \"Fuentes históricas\" → \"Smithsonian · US Navy CHIPS · World Wide Words\". Group by color family using tints of the palette; one cell in the accent color.",
+        "img": "img/dato-primer-bug-1.jpg"
+      }
+    ]
+  },
+  "event-loop-js": {
+    "formato": "individual",
+    "skin": "whiteboard",
+    "tema": "El event loop de JavaScript y el orden de ejecución en el navegador",
+    "kicker": "JAVASCRIPT EN EL NAVEGADOR",
+    "paleta": {
+      "background": "#F7F5EC",
+      "ink": "#191B1E",
+      "muted": "#52565C",
+      "accent": "#F7DF1E",
+      "accent2": "#176550",
+      "panel": "#EAE7DA",
+      "codeBg": "#202327",
+      "porque": "El amarillo de JavaScript y el grafito del editor evocan el entorno de desarrollo; el verde distingue la salida de consola."
+    },
+    "sources": [
+      {
+        "title": "JavaScript execution model - JavaScript | MDN",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Execution_model?utm_source=openai"
+      },
+      {
+        "title": "Window: setTimeout() method - Web APIs | MDN",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/setTimeout?utm_source=openai"
+      },
+      {
+        "title": "Using promises - JavaScript | MDN",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_promises?utm_source=openai"
+      },
+      {
+        "title": "In depth: Microtasks and the JavaScript runtime environment - Web APIs | MDN",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/HTML_DOM_API/Microtask_guide/In_depth?utm_source=openai"
+      }
+    ],
+    "style": "NOTEBOOK / WHITEBOARD SKETCH: a clean dot-grid notebook page #F7F5EC seen flat; diagrams hand-drawn with confident marker strokes in ink #191B1E and accent #F7DF1E (slightly imperfect but tidy boxes, curved arrows, circled numbers), labels in a neat handwritten marker font, headline in a bold grotesque; 1-2 yellow sticky notes #176550 with tape for key notes; a real marker pen lying at an edge with a soft shadow. Header: \"Polyedro · Dev\" and kicker. Footer: \"@polyedro.dev\" and folio.\n\nDESIGN RULES (non-negotiable): one dominant entry point per slide; headline at least 3x body size; max 3 text levels; generous margins on a strict grid; at least 30% calm negative space; 60-30-10 color with ONE accent reserved for the key word, the highlighted code line or the critical arrow; WCAG contrast >= 4.5:1 for every text; diagrams are clean precise vector drawings (consistent stroke weight, aligned boxes, arrowheads that clearly touch their targets, no crossing lines); code is set in a real monospaced font with correct indentation, line numbers and restrained syntax colors derived from the palette. Zero generic AI aesthetics: no neon glow, no glowing circuits, no holograms, no robots, no glowing brains, no blue-purple gradients. It must look designed by a top human editorial/tech-publication studio.\nCANVAS: the image is 2:3 but will be TRIMMED to 4:5 — the top 9% and bottom 9% bands are cut away and must contain ONLY background texture; start the header at 12% and end the footer (its bottom edge) at 84% of the height — never lower. LIGHTING: the page background is evenly lit and the same tone edge to edge (no vignette, smoke or dark corners).\nTEXT: render every quoted string EXACTLY, character by character (Spanish accents, code symbols like { } ( ) => ; < > and indentation). Do not add any extra words, fake code or lorem ipsum.\nTopic palette: background #F7F5EC, ink #191B1E, muted #52565C, accent #F7DF1E, accent 2 #176550, surface #EAE7DA, code background #202327.",
+    "slides": [
+      {
+        "n": 1,
+        "tipo": "codigo",
+        "titulo": "Event loop: ¿qué se ejecuta primero?",
+        "prompt": "CODE slide. Headline \"Event loop: ¿qué se ejecuta primero?\" with the key word \"primero\" in the accent color. Subtitle \"Call stack → microtask queue → siguiente tarea de la macrotask queue.\". A large code editor window (file tab \"event-loop.js\", language javascript) showing EXACTLY these numbered lines, one per row, preserving indentation:\n1  console.log('A'); // Call stack\n2  \n3  // Web APIs → macrotask queue\n4  setTimeout(() => console.log('B'), 0);\n5  \n6  // Microtask queue\n7  Promise.resolve().then(() =>\n8    console.log('C'));\n9  \n10  console.log('D'); // Call stack\n11  // Salida: A → D → C → B\nHighlight line(s) 4, 7, 8, 11 with the accent band and connect them with a thin callout line to the note \"La microtarea de la promesa se ejecuta antes del temporizador.\". Nothing else on the slide.",
+        "img": "img/event-loop-js-1.jpg"
+      }
+    ]
+  },
+  "flutter-arquitectura": {
+    "formato": "carrusel",
+    "skin": "swiss",
+    "tema": "Flutter: arquitectura por capas con Riverpod, estructura de carpetas y flujo de datos",
+    "kicker": "FLUTTER Y RIVERPOD",
+    "paleta": {
+      "background": "#F3F8FC",
+      "ink": "#102D46",
+      "muted": "#476279",
+      "accent": "#0069AD",
+      "accent2": "#007568",
+      "panel": "#DFEDF8",
+      "codeBg": "#102D46",
+      "porque": "Los azules de Flutter y el verde petróleo distinguen responsabilidades sobre un fondo claro de documentación técnica."
+    },
+    "sources": [
+      {
+        "title": "Guide to app architecture",
+        "url": "https://docs.flutter.dev/app-architecture/guide?utm_source=openai"
+      }
+    ],
+    "style": "SWISS TECH: crisp white page with almost no texture; full-width thin black rule header with \"Polyedro\" left and widely letter-spaced topic label right with a short thick accent segment; monumental tight grotesque headline in black with ONE word in accent #0069AD; diagrams as precise minimal vector drawings: black 2px strokes, square nodes, numbered labels in mono, accent only on the critical path; generous white space, strict 12-column grid. Footer: thin rule, \"@POLYEDRO.DEV\" left and folio right with the number in accent.\n\nDESIGN RULES (non-negotiable): one dominant entry point per slide; headline at least 3x body size; max 3 text levels; generous margins on a strict grid; at least 30% calm negative space; 60-30-10 color with ONE accent reserved for the key word, the highlighted code line or the critical arrow; WCAG contrast >= 4.5:1 for every text; diagrams are clean precise vector drawings (consistent stroke weight, aligned boxes, arrowheads that clearly touch their targets, no crossing lines); code is set in a real monospaced font with correct indentation, line numbers and restrained syntax colors derived from the palette. Zero generic AI aesthetics: no neon glow, no glowing circuits, no holograms, no robots, no glowing brains, no blue-purple gradients. It must look designed by a top human editorial/tech-publication studio.\nCANVAS: the image is 2:3 but will be TRIMMED to 4:5 — the top 9% and bottom 9% bands are cut away and must contain ONLY background texture; start the header at 12% and end the footer (its bottom edge, folio included) at 82% of the height — never lower; the folio must be fully visible. LIGHTING: the page background is evenly lit and the same tone edge to edge (no vignette, smoke or dark corners).\nTEXT: render every quoted string EXACTLY, character by character (Spanish accents, code symbols like { } ( ) => ; < > and indentation). Do not add any extra words, extra code snippets, extra UI windows, fake code or lorem ipsum: show code ONLY on slides that quote code lines, and only those lines.\nTopic palette: background #F3F8FC, ink #102D46, muted #476279, accent #0069AD, accent 2 #007568, surface #DFEDF8, code background #102D46.",
+    "slides": [
+      {
+        "n": 1,
+        "tipo": "portada",
+        "titulo": "Flutter por capas con Riverpod",
+        "prompt": "COVER slide. Kicker \"FLUTTER Y RIVERPOD\". Headline \"Flutter por capas con Riverpod\" with the key word \"capas\" in the accent color. Subtitle \"Dónde colocar tus widgets, la lógica de negocio y el acceso a datos.\". Hero visual: a striking but simple technical illustration that teases the topic (Flutter: arquitectura por capas con Riverpod, estructura de carpetas y flujo de datos) — e.g. a fragment of a diagram or a code window peeking in from the edge — large, lower half, never covering the headline. The hero is purely graphic: it carries NO labels, NO extra words and NO invented claims; if code appears it is blurred/abstract, not readable.",
+        "img": "img/flutter-arquitectura-1.jpg"
+      },
+      {
+        "n": 2,
+        "tipo": "arquitectura",
+        "titulo": "Tres capas, una dirección",
+        "prompt": "ARCHITECTURE DIAGRAM slide. Headline \"Tres capas, una dirección\" with the key word \"capas\" in the accent color. A clear architecture diagram: box 1 labelled \"Presentation\" with small caption \"Widgets y providers de pantalla\"; box 2 labelled \"Domain\" with small caption \"Entidades, contratos y casos de uso\"; box 3 labelled \"Data\" with small caption \"Repositorios concretos y servicios\". Connections: arrow from \"Presentation\" to \"Domain\" labelled \"Usa casos\"; arrow from \"Data\" to \"Domain\" labelled \"Implementa contratos\". Layout in tidy layers/rows, generous spacing, legible labels; the main path in the accent color.",
+        "img": "img/flutter-arquitectura-2.jpg"
+      },
+      {
+        "n": 3,
+        "tipo": "estructura",
+        "titulo": "Cada feature, sus tres capas",
+        "prompt": "PROJECT STRUCTURE slide. Headline \"Cada feature, sus tres capas\" with the key word \"feature\" in the accent color. A card showing this folder tree EXACTLY, with small folder and file icons and thin guide lines, preserving indentation:\nlib/\n  features/\n    profile/\n      presentation/\n        profile_page.dart\n        profile_provider.dart\n      domain/\n        profile.dart\n        profile_repository.dart\n        get_profile.dart\n      data/\n        profile_repository_impl.dart\n",
+        "img": "img/flutter-arquitectura-3.jpg"
+      },
+      {
+        "n": 4,
+        "tipo": "codigo",
+        "titulo": "Providers que se componen",
+        "prompt": "CODE slide. Headline \"Providers que se componen\" with the key word \"componen\" in the accent color. A large code editor window (file tab \"profile_provider.dart\", language dart) showing EXACTLY these numbered lines, one per row, preserving indentation:\n1  import 'package:riverpod/riverpod.dart';\n2  \n3  typedef GetName = Future<String> Function();\n4  \n5  final getNameProvider = Provider<GetName>(\n6    (ref) => () async => 'Ada',\n7  );\n8  \n9  final nameProvider = FutureProvider<String>(\n10    (ref) => ref.watch(getNameProvider)(),\n11  );\nHighlight line(s) 9, 10 with the accent band and connect them with a thin callout line to the note \"El provider observa e invoca una dependencia sustituible con datos locales.\". Nothing else on the slide.",
+        "img": "img/flutter-arquitectura-4.jpg"
+      },
+      {
+        "n": 5,
+        "tipo": "flujo",
+        "titulo": "Así viaja un dato hasta la UI",
+        "prompt": "FLOW DIAGRAM slide. Headline \"Así viaja un dato hasta la UI\" with the key word \"dato\" in the accent color. A step-by-step flow with numbered stages in reading order: box 1 labelled \"Widget\" with small caption \"Observa el estado del perfil\"; box 2 labelled \"FutureProvider\" with small caption \"Gestiona la operación asíncrona\"; box 3 labelled \"Caso de uso\" with small caption \"Solicita el perfil al repositorio\"; box 4 labelled \"Repositorio\" with small caption \"Transforma respuestas en entidades\"; box 5 labelled \"Servicio API\" with small caption \"Ejecuta la petición HTTP\". Connections: arrow from \"Widget\" to \"FutureProvider\" labelled \"ref.watch\"; arrow from \"FutureProvider\" to \"Caso de uso\" labelled \"Ejecuta\"; arrow from \"Caso de uso\" to \"Repositorio\" labelled \"Consulta\"; arrow from \"Repositorio\" to \"Servicio API\" labelled \"Solicita datos\"; arrow from \"Servicio API\" to \"Repositorio\" labelled \"Respuesta JSON\"; arrow from \"Repositorio\" to \"Caso de uso\" labelled \"Entidad Profile\"; arrow from \"Caso de uso\" to \"FutureProvider\" labelled \"Devuelve resultado\"; arrow from \"FutureProvider\" to \"Widget\" labelled \"AsyncValue\". Each stage numbered with a small circled number; the critical step highlighted in the accent color.",
+        "img": "img/flutter-arquitectura-5.jpg"
+      },
+      {
+        "n": 6,
+        "tipo": "cierre",
+        "titulo": "Separa responsabilidades, no solo carpetas",
+        "prompt": "CLOSING slide. Headline \"Separa responsabilidades, no solo carpetas\". Subtitle \"Empieza con presentación y datos. Añade dominio cuando la lógica compleja o reutilizable lo justifique.\". A small symbolic technical icon above the headline. A pill button in the accent color with a bookmark icon and the text \"Guarda la guía\".",
+        "img": "img/flutter-arquitectura-6.jpg"
+      }
+    ]
+  },
+  "http-status-chuleta": {
+    "formato": "individual",
+    "skin": "swiss",
+    "tema": "Chuleta de códigos de estado HTTP",
+    "kicker": "REFERENCIA RÁPIDA HTTP",
+    "paleta": {
+      "background": "#F5F7FA",
+      "ink": "#152536",
+      "muted": "#4B5D70",
+      "accent": "#086647",
+      "accent2": "#B33225",
+      "panel": "#FFFFFF",
+      "codeBg": "#E6EDF3",
+      "porque": "El fondo claro y los acentos verde y rojo evocan el inspector de red del navegador."
+    },
+    "sources": [
+      {
+        "title": "Hypertext Transfer Protocol (HTTP) Status Code Registry",
+        "url": "https://www.iana.org/assignments/http-status-codes"
+      }
+    ],
+    "style": "SWISS TECH: crisp white page with almost no texture; full-width thin black rule header with \"Polyedro\" left and widely letter-spaced topic label right with a short thick accent segment; monumental tight grotesque headline in black with ONE word in accent #086647; diagrams as precise minimal vector drawings: black 2px strokes, square nodes, numbered labels in mono, accent only on the critical path; generous white space, strict 12-column grid. Footer: thin rule, \"@POLYEDRO.DEV\" left and folio right with the number in accent.\n\nDESIGN RULES (non-negotiable): one dominant entry point per slide; headline at least 3x body size; max 3 text levels; generous margins on a strict grid; at least 30% calm negative space; 60-30-10 color with ONE accent reserved for the key word, the highlighted code line or the critical arrow; WCAG contrast >= 4.5:1 for every text; diagrams are clean precise vector drawings (consistent stroke weight, aligned boxes, arrowheads that clearly touch their targets, no crossing lines); code is set in a real monospaced font with correct indentation, line numbers and restrained syntax colors derived from the palette. Zero generic AI aesthetics: no neon glow, no glowing circuits, no holograms, no robots, no glowing brains, no blue-purple gradients. It must look designed by a top human editorial/tech-publication studio.\nCANVAS: the image is 2:3 but will be TRIMMED to 4:5 — the top 9% and bottom 9% bands are cut away and must contain ONLY background texture; start the header at 12% and end the footer (its bottom edge) at 84% of the height — never lower. LIGHTING: the page background is evenly lit and the same tone edge to edge (no vignette, smoke or dark corners).\nTEXT: render every quoted string EXACTLY, character by character (Spanish accents, code symbols like { } ( ) => ; < > and indentation). Do not add any extra words, fake code or lorem ipsum.\nTopic palette: background #F5F7FA, ink #152536, muted #4B5D70, accent #086647, accent 2 #B33225, surface #FFFFFF, code background #E6EDF3.",
+    "slides": [
+      {
+        "n": 1,
+        "tipo": "chuleta",
+        "titulo": "Códigos de estado HTTP más usados",
+        "prompt": "CHEAT SHEET slide. Headline \"Códigos de estado HTTP más usados\". A tidy grid of 8 cells, each with a bold code/term and a short meaning: \"200 · OK\" → \"Solicitud procesada con éxito\"; \"201 · Creado\" → \"Recurso creado correctamente\"; \"301 · Redirección permanente\" → \"Recurso trasladado de forma permanente\"; \"302 · Redirección temporal\" → \"Recurso disponible temporalmente en otra URL\"; \"400 · Solicitud incorrecta\" → \"El servidor detectó una petición inválida\"; \"404 · No encontrado\" → \"Recurso solicitado no encontrado\"; \"500 · Error interno\" → \"Fallo inesperado del servidor\"; \"503 · Servicio no disponible\" → \"Servicio temporalmente no disponible\". Group by color family using tints of the palette; one cell in the accent color.",
+        "img": "img/http-status-chuleta-1.jpg"
+      }
+    ]
+  },
+  "http-url-viaje": {
+    "formato": "carrusel",
+    "skin": "blueprint",
+    "tema": "Qué pasa cuando escribes una URL",
+    "kicker": "REDES Y NAVEGADORES",
+    "paleta": {
+      "background": "#F5F2EA",
+      "ink": "#102D38",
+      "muted": "#49616A",
+      "accent": "#00675F",
+      "accent2": "#A34120",
+      "panel": "#E2EAE7",
+      "codeBg": "#102D38",
+      "porque": "El azul petróleo, el cobre y el papel técnico evocan diagramas de red y documentación de protocolos."
+    },
+    "sources": [
+      {
+        "title": "How the web works - Learn web development | MDN",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Web_standards/How_the_web_works?utm_source=openai"
+      },
+      {
+        "title": "RFC 9114: HTTP/3",
+        "url": "https://www.rfc-editor.org/rfc/rfc9114.html?utm_source=openai"
+      }
+    ],
+    "style": "TECHNICAL BLUEPRINT: deep blueprint paper in #F5F2EA with a fine light grid and slight paper fibre; all drawings in crisp off-white technical line work (1.5px strokes), boxes with small corner ticks, dimension lines, numbered circular callouts in accent #00675F; text in a condensed technical sans uppercase for labels and a clean grotesque for headlines in near-white; a small title block in the bottom-right corner like an engineering drawing (with \"POLYEDRO · DEV\" and the folio). Header: thin rule with kicker label.\n\nDESIGN RULES (non-negotiable): one dominant entry point per slide; headline at least 3x body size; max 3 text levels; generous margins on a strict grid; at least 30% calm negative space; 60-30-10 color with ONE accent reserved for the key word, the highlighted code line or the critical arrow; WCAG contrast >= 4.5:1 for every text; diagrams are clean precise vector drawings (consistent stroke weight, aligned boxes, arrowheads that clearly touch their targets, no crossing lines); code is set in a real monospaced font with correct indentation, line numbers and restrained syntax colors derived from the palette. Zero generic AI aesthetics: no neon glow, no glowing circuits, no holograms, no robots, no glowing brains, no blue-purple gradients. It must look designed by a top human editorial/tech-publication studio.\nCANVAS: the image is 2:3 but will be TRIMMED to 4:5 — the top 9% and bottom 9% bands are cut away and must contain ONLY background texture; start the header at 12% and end the footer (its bottom edge) at 84% of the height — never lower. LIGHTING: the page background is evenly lit and the same tone edge to edge (no vignette, smoke or dark corners).\nTEXT: render every quoted string EXACTLY, character by character (Spanish accents, code symbols like { } ( ) => ; < > and indentation). Do not add any extra words, fake code or lorem ipsum.\nTopic palette: background #F5F2EA, ink #102D38, muted #49616A, accent #00675F, accent 2 #A34120, surface #E2EAE7, code background #102D38.",
+    "slides": [
+      {
+        "n": 1,
+        "tipo": "portada",
+        "titulo": "¿Qué pasa cuando escribes una URL?",
+        "prompt": "COVER slide. Kicker \"REDES Y NAVEGADORES\". Headline \"¿Qué pasa cuando escribes una URL?\" with the key word \"URL\" in the accent color. Subtitle \"Desde la resolución DNS hasta el primer píxel que pinta tu navegador.\". Hero visual: a striking but simple technical illustration that teases the topic (Qué pasa cuando escribes una URL) — e.g. a fragment of a diagram or a code window peeking in from the edge — large, lower half, never covering the headline. The hero is purely graphic: it carries NO labels, NO extra words and NO invented claims; if code appears it is blurred/abstract, not readable.",
+        "img": "img/http-url-viaje-1.jpg"
+      },
+      {
+        "n": 2,
+        "tipo": "flujo",
+        "titulo": "Antes de pedir el HTML",
+        "prompt": "FLOW DIAGRAM slide. Headline \"Antes de pedir el HTML\". Subtitle \"Una navegación HTTPS sin caché ni conexiones reutilizables.\". A step-by-step flow with numbered stages in reading order: box 1 labelled \"Navegador\" with small caption \"Interpreta la URL\"; box 2 labelled \"DNS\" with small caption \"Resuelve el dominio a IP\"; box 3 labelled \"TCP + TLS\" with small caption \"Conexión y cifrado sucesivos\"; box 4 labelled \"QUIC\" with small caption \"Integra TLS 1.3\"; box 5 labelled \"Petición HTTP\" with small caption \"Solicita el recurso al servidor\". Connections: arrow from \"Navegador\" to \"DNS\" labelled \"Consulta el dominio\"; arrow from \"DNS\" to \"TCP + TLS\" labelled \"Ruta HTTP/2\"; arrow from \"DNS\" to \"QUIC\" labelled \"Ruta HTTP/3\"; arrow from \"TCP + TLS\" to \"Petición HTTP\" labelled \"Canal seguro\"; arrow from \"QUIC\" to \"Petición HTTP\" labelled \"Canal seguro\". Each stage numbered with a small circled number; the critical step highlighted in the accent color.",
+        "img": "img/http-url-viaje-2.jpg"
+      },
+      {
+        "n": 3,
+        "tipo": "comparativa",
+        "titulo": "HTTP/2 vs HTTP/3: cambia el transporte",
+        "prompt": "COMPARISON slide. Headline \"HTTP/2 vs HTTP/3: cambia el transporte\". Subtitle \"Ambos multiplexan peticiones. La diferencia aparece cuando se pierden paquetes.\". Two side-by-side columns marked with big neutral letters \"A\" and \"B\": column A titled \"HTTP/2\" with rows \"TCP como transporte\", \"TLS sobre TCP en HTTPS\", \"Pérdidas pueden bloquear todos los flujos\"; column B titled \"HTTP/3\" with rows \"QUIC sobre UDP\", \"TLS 1.3 integrado\", \"Flujos con entrega independiente\". A small round \"vs\" badge between them; give one column the accent highlight.",
+        "img": "img/http-url-viaje-3.jpg"
+      },
+      {
+        "n": 4,
+        "tipo": "codigo",
+        "titulo": "Mide la navegación desde DevTools",
+        "prompt": "CODE slide. Headline \"Mide la navegación desde DevTools\". Subtitle \"Ejecuta este JavaScript en la consola después de cargar la página.\". A large code editor window (file tab \"navigation.js\", language javascript) showing EXACTLY these numbered lines, one per row, preserving indentation:\n1  const [n] = performance\n2    .getEntriesByType('navigation');\n3  \n4  console.table({\n5    protocolo: n.nextHopProtocol,\n6    dns: n.domainLookupEnd\n7      - n.domainLookupStart,\n8    ttfb: n.responseStart,\n9    descarga: n.responseEnd\n10      - n.responseStart\n11  });\nHighlight line(s) 5, 8 with the accent band and connect them with a thin callout line to the note \"Identifica el protocolo y mide el primer byte en milisegundos.\". Nothing else on the slide.",
+        "img": "img/http-url-viaje-4.jpg"
+      },
+      {
+        "n": 5,
+        "tipo": "chuleta",
+        "titulo": "De la respuesta a los píxeles",
+        "prompt": "CHEAT SHEET slide. Headline \"De la respuesta a los píxeles\". Subtitle \"El navegador puede empezar a procesar HTML mientras sigue recibiendo datos.\". A tidy grid of 6 cells, each with a bold code/term and a short meaning: \"Respuesta HTTP\" → \"Llegan el estado, las cabeceras y el cuerpo.\"; \"HTML → DOM\" → \"El navegador construye el árbol de elementos.\"; \"CSS → CSSOM\" → \"Procesa las reglas de estilo disponibles.\"; \"Cálculo de estilos\" → \"Determina qué estilos corresponden a cada elemento.\"; \"Layout\" → \"Calcula tamaños y posiciones de los elementos.\"; \"Paint y composición\" → \"Dibuja el contenido y combina las capas necesarias.\". Group by color family using tints of the palette; one cell in the accent color.",
+        "img": "img/http-url-viaje-5.jpg"
+      },
+      {
+        "n": 6,
+        "tipo": "cierre",
+        "titulo": "Antes de optimizar, identifica el cuello de botella",
+        "prompt": "CLOSING slide. Headline \"Antes de optimizar, identifica el cuello de botella\". Subtitle \"Usa Network para investigar la red y Performance para analizar el renderizado.\". A small symbolic technical icon above the headline. A pill button in the accent color with a bookmark icon and the text \"Guarda esta guía\".",
+        "img": "img/http-url-viaje-6.jpg"
+      }
+    ]
+  },
+  "java-virtual-threads": {
+    "formato": "carrusel",
+    "skin": "ide",
+    "tema": "Java: virtual threads (Project Loom)",
+    "kicker": "JAVA PROJECT LOOM",
+    "paleta": {
+      "background": "#F7F3EA",
+      "ink": "#142D3D",
+      "muted": "#485F6B",
+      "accent": "#B53D12",
+      "accent2": "#17617D",
+      "panel": "#E4EBEC",
+      "codeBg": "#132C3B",
+      "porque": "El azul y el naranja evocan Java, mientras el fondo crema y las líneas entrelazadas recuerdan el telar de Project Loom."
+    },
+    "sources": [
+      {
+        "title": "Virtual Threads",
+        "url": "https://docs.oracle.com/en/java/javase/27/core/virtual-threads.html?utm_source=openai"
+      }
+    ],
+    "style": "CODE EDITOR EDITORIAL: warm off-white paper page #F7F3EA with fine grain; headline in a bold tight grotesque (like Inter Tight Bold) in ink #142D3D, the key word in accent #B53D12; code always shown inside a realistic editor window card: rounded 20px corners, background #132C3B, three small window dots, a file tab with the file name, line numbers in muted grey, soft long shadow on the paper; highlighted code line marked with a translucent accent band and a thin callout line to a handwritten-style note; small mono kicker with a tiny accent square. Header: \"Polyedro · Dev\" left, topic tag right, thin rule. Footer: \"@polyedro.dev\" and the folio in small mono.\n\nDESIGN RULES (non-negotiable): one dominant entry point per slide; headline at least 3x body size; max 3 text levels; generous margins on a strict grid; at least 30% calm negative space; 60-30-10 color with ONE accent reserved for the key word, the highlighted code line or the critical arrow; WCAG contrast >= 4.5:1 for every text; diagrams are clean precise vector drawings (consistent stroke weight, aligned boxes, arrowheads that clearly touch their targets, no crossing lines); code is set in a real monospaced font with correct indentation, line numbers and restrained syntax colors derived from the palette. Zero generic AI aesthetics: no neon glow, no glowing circuits, no holograms, no robots, no glowing brains, no blue-purple gradients. It must look designed by a top human editorial/tech-publication studio.\nCANVAS: the image is 2:3 but will be TRIMMED to 4:5 — the top 9% and bottom 9% bands are cut away and must contain ONLY background texture; start the header at 12% and end the footer (its bottom edge, folio included) at 82% of the height — never lower; the folio must be fully visible. LIGHTING: the page background is evenly lit and the same tone edge to edge (no vignette, smoke or dark corners).\nTEXT: render every quoted string EXACTLY, character by character (Spanish accents, code symbols like { } ( ) => ; < > and indentation). Do not add any extra words, extra code snippets, extra UI windows, fake code or lorem ipsum: show code ONLY on slides that quote code lines, and only those lines.\nTopic palette: background #F7F3EA, ink #142D3D, muted #485F6B, accent #B53D12, accent 2 #17617D, surface #E4EBEC, code background #132C3B.",
+    "slides": [
+      {
+        "n": 1,
+        "tipo": "portada",
+        "titulo": "Java: ¿cuándo ganan los hilos virtuales?",
+        "prompt": "COVER slide. Kicker \"JAVA PROJECT LOOM\". Headline \"Java: ¿cuándo ganan los hilos virtuales?\" with the key word \"virtuales\" in the accent color. Subtitle \"Más solicitudes concurrentes sin abandonar el código bloqueante que ya conoces.\". Hero visual: a striking but simple technical illustration that teases the topic (Java: virtual threads (Project Loom)) — e.g. a fragment of a diagram or a code window peeking in from the edge — large, lower half, never covering the headline. The hero is purely graphic: it carries NO labels, NO extra words and NO invented claims; if code appears it is blurred/abstract, not readable.",
+        "img": "img/java-virtual-threads-1.jpg"
+      },
+      {
+        "n": 2,
+        "tipo": "comparativa",
+        "titulo": "Dos tipos de hilo, distinta gestión",
+        "prompt": "COMPARISON slide. Headline \"Dos tipos de hilo, distinta gestión\". Two side-by-side columns marked with big neutral letters \"A\" and \"B\": column A titled \"Hilos de plataforma\" with rows \"Los planifica el sistema operativo\", \"Hilo nativo dedicado\", \"Mayor coste por hilo\"; column B titled \"Hilos virtuales\" with rows \"Los planifica la JVM\", \"Comparten hilos de plataforma\", \"Menor coste por hilo\". A small round \"vs\" badge between them; give one column the accent highlight.",
+        "img": "img/java-virtual-threads-2.jpg"
+      },
+      {
+        "n": 3,
+        "tipo": "flujo",
+        "titulo": "¿Qué ocurre mientras esperas una respuesta?",
+        "prompt": "FLOW DIAGRAM slide. Headline \"¿Qué ocurre mientras esperas una respuesta?\". A step-by-step flow with numbered stages in reading order: box 1 labelled \"Hilo virtual\" with small caption \"Ejecuta sobre un hilo portador\"; box 2 labelled \"Espera de red\" with small caption \"La lectura se bloquea\"; box 3 labelled \"Portador disponible\" with small caption \"Puede ejecutar otro hilo virtual\"; box 4 labelled \"Respuesta recibida\" with small caption \"La JVM reprograma el hilo\". Connections: arrow from \"Hilo virtual\" to \"Espera de red\" labelled \"Solicita datos\"; arrow from \"Espera de red\" to \"Portador disponible\" labelled \"Puede liberarlo\"; arrow from \"Portador disponible\" to \"Respuesta recibida\" labelled \"Llegan datos\"; arrow from \"Respuesta recibida\" to \"Hilo virtual\" labelled \"Reanuda ejecución\". Each stage numbered with a small circled number; the critical step highlighted in the accent color.",
+        "img": "img/java-virtual-threads-3.jpg"
+      },
+      {
+        "n": 4,
+        "tipo": "codigo",
+        "titulo": "Crea tu primer hilo virtual",
+        "prompt": "CODE slide. Headline \"Crea tu primer hilo virtual\". A large code editor window (file tab \"LoomDemo.java\", language java) showing EXACTLY these numbered lines, one per row, preserving indentation:\n1  class LoomDemo {\n2    public static void main(String[] args)\n3        throws InterruptedException {\n4      var hilo = Thread.startVirtualThread(\n5          () -> System.out.println(\n6              Thread.currentThread()\n7                  .isVirtual()));\n8      hilo.join();\n9    }\n10  }\nHighlight line(s) 4, 8 with the accent band and connect them with a thin callout line to the note \"startVirtualThread inicia la tarea; join espera a que termine.\". Nothing else on the slide.",
+        "img": "img/java-virtual-threads-4.jpg"
+      },
+      {
+        "n": 5,
+        "tipo": "chuleta",
+        "titulo": "Cuándo ganan y cuándo no",
+        "prompt": "CHEAT SHEET slide. Headline \"Cuándo ganan y cuándo no\". A tidy grid of 5 cells, each with a bold code/term and a short meaning: \"Sí: APIs concurrentes\" → \"Muchas solicitudes esperan respuestas de servicios externos.\"; \"Sí: consultas bloqueantes\" → \"Muchas tareas independientes esperan resultados de la base de datos.\"; \"No: cálculo intensivo\" → \"Más hilos no aumentan la capacidad de la CPU.\"; \"No: poca concurrencia\" → \"El ahorro de recursos puede resultar insignificante.\"; \"Evita agrupar hilos virtuales\" → \"Crea uno por tarea. Limita los recursos escasos con semáforos.\". Group by color family using tints of the palette; one cell in the accent color.",
+        "img": "img/java-virtual-threads-5.jpg"
+      },
+      {
+        "n": 6,
+        "tipo": "cierre",
+        "titulo": "Más concurrencia, no más velocidad por tarea",
+        "prompt": "CLOSING slide. Headline \"Más concurrencia, no más velocidad por tarea\". Subtitle \"Si tu servicio pasa tiempo esperando, prueba hilos virtuales y mide solicitudes por segundo y latencia.\". A small symbolic technical icon above the headline. A pill button in the accent color with a bookmark icon and the text \"Guarda esta guía\".",
+        "img": "img/java-virtual-threads-6.jpg"
+      }
+    ]
+  },
+  "proyectos-nuevos-2026": {
+    "formato": "carrusel",
+    "skin": "swiss",
+    "tema": "Lanzamientos de desarrollo de software de 2026: Go, Vite y Astro",
+    "kicker": "DESARROLLO DE SOFTWARE",
+    "paleta": {
+      "background": "#F6F3E9",
+      "ink": "#142E30",
+      "muted": "#506361",
+      "accent": "#A33D24",
+      "accent2": "#00675E",
+      "panel": "#E3E9DF",
+      "codeBg": "#122C2E",
+      "porque": "Una estética de manual de ingeniería impreso combina diagramas técnicos, anotaciones terracota y código de alto contraste."
+    },
+    "sources": [
+      {
+        "title": "Go 1.26 Release Notes - The Go Programming Language",
+        "url": "https://go.dev/doc/go1.26"
+      },
+      {
+        "title": "Vite 8.0 is out! | Vite",
+        "url": "https://vite.dev/blog/announcing-vite8"
+      },
+      {
+        "title": "Astro 6.0 | Astro",
+        "url": "https://astro.build/blog/astro-6/"
+      }
+    ],
+    "style": "SWISS TECH: crisp white page with almost no texture; full-width thin black rule header with \"Polyedro\" left and widely letter-spaced topic label right with a short thick accent segment; monumental tight grotesque headline in black with ONE word in accent #A33D24; diagrams as precise minimal vector drawings: black 2px strokes, square nodes, numbered labels in mono, accent only on the critical path; generous white space, strict 12-column grid. Footer: thin rule, \"@POLYEDRO.DEV\" left and folio right with the number in accent.\n\nDESIGN RULES (non-negotiable): one dominant entry point per slide; headline at least 3x body size; max 3 text levels; generous margins on a strict grid; at least 30% calm negative space; 60-30-10 color with ONE accent reserved for the key word, the highlighted code line or the critical arrow; WCAG contrast >= 4.5:1 for every text; diagrams are clean precise vector drawings (consistent stroke weight, aligned boxes, arrowheads that clearly touch their targets, no crossing lines); code is set in a real monospaced font with correct indentation, line numbers and restrained syntax colors derived from the palette. Zero generic AI aesthetics: no neon glow, no glowing circuits, no holograms, no robots, no glowing brains, no blue-purple gradients. It must look designed by a top human editorial/tech-publication studio.\nCANVAS: the image is 2:3 but will be TRIMMED to 4:5 — the top 9% and bottom 9% bands are cut away and must contain ONLY background texture; start the header at 12% and end the footer (its bottom edge, folio included) at 82% of the height — never lower; the folio must be fully visible. LIGHTING: the page background is evenly lit and the same tone edge to edge (no vignette, smoke or dark corners).\nTEXT: render every quoted string EXACTLY, character by character (Spanish accents, code symbols like { } ( ) => ; < > and indentation). Do not add any extra words, extra code snippets, extra UI windows, fake code or lorem ipsum: show code ONLY on slides that quote code lines, and only those lines.\nTopic palette: background #F6F3E9, ink #142E30, muted #506361, accent #A33D24, accent 2 #00675E, surface #E3E9DF, code background #122C2E.",
+    "slides": [
+      {
+        "n": 1,
+        "tipo": "portada",
+        "titulo": "3 lanzamientos de 2026 que merece la pena conocer",
+        "prompt": "COVER slide. Kicker \"DESARROLLO DE SOFTWARE\". Headline \"3 lanzamientos de 2026 que merece la pena conocer\" with the key word \"2026\" in the accent color. Subtitle \"Go, Vite y Astro: qué cambia en tu código y en tus builds.\". Hero visual: a striking but simple technical illustration that teases the topic (Lanzamientos de desarrollo de software de 2026: Go, Vite y Astro) — e.g. a fragment of a diagram or a code window peeking in from the edge — large, lower half, never covering the headline. The hero is purely graphic: it carries NO labels, NO extra words and NO invented claims; if code appears it is blurred/abstract, not readable.",
+        "img": "img/proyectos-nuevos-2026-1.jpg"
+      },
+      {
+        "n": 2,
+        "tipo": "codigo",
+        "titulo": "Go 1.26: punteros sin variables auxiliares",
+        "prompt": "CODE slide. Headline \"Go 1.26: punteros sin variables auxiliares\". A large code editor window (file tab \"main.go\", language go) showing EXACTLY these numbered lines, one per row, preserving indentation:\n1  package main\n2  \n3  import \"fmt\"\n4  \n5  func main() {\n6      edad := new(28)\n7      fmt.Println(*edad)\n8  }\nHighlight line(s) 6 with the accent band and connect them with a thin callout line to the note \"new(28) devuelve un *int inicializado con el valor 28.\". Nothing else on the slide.",
+        "img": "img/proyectos-nuevos-2026-2.jpg"
+      },
+      {
+        "n": 3,
+        "tipo": "arquitectura",
+        "titulo": "Vite 8 unifica el empaquetado con Rolldown",
+        "prompt": "ARCHITECTURE DIAGRAM slide. Headline \"Vite 8 unifica el empaquetado con Rolldown\". A clear architecture diagram: box 1 labelled \"Vite 7\" with small caption \"esbuild en desarrollo\"; box 2 labelled \"Vite 7\" with small caption \"Rollup en producción\"; box 3 labelled \"Vite 8\" with small caption \"Rolldown en ambos\"; box 4 labelled \"Un solo grafo\" with small caption \"mismo resultado dev y build\". Connections: arrow from \"Vite 7\" to \"Vite 8\" labelled \"unifica\"; arrow from \"Vite 7\" to \"Vite 8\" labelled \"unifica\"; arrow from \"Vite 8\" to \"Un solo grafo\". Layout in tidy layers/rows, generous spacing, legible labels; the main path in the accent color.",
+        "img": "img/proyectos-nuevos-2026-3.jpg"
+      },
+      {
+        "n": 4,
+        "tipo": "dato",
+        "titulo": "Vite 8: el caso de Linear",
+        "prompt": "DATA slide. Small label \"Tiempo de build de producción durante las pruebas\". MONUMENTAL figure \"46 s → 6 s\" in the accent color as the single entry point. Thin divider. Headline \"Vite 8: el caso de Linear\". Tiny source line \"Fuente · Vite · Anuncio oficial de Vite 8 · 12/03/2026\".",
+        "img": "img/proyectos-nuevos-2026-4.jpg"
+      },
+      {
+        "n": 5,
+        "tipo": "comparativa",
+        "titulo": "Astro 6: ¿cuándo cargar el contenido?",
+        "prompt": "COMPARISON slide. Headline \"Astro 6: ¿cuándo cargar el contenido?\". Two side-by-side columns marked with big neutral letters \"A\" and \"B\": column A titled \"Colecciones estáticas\" with rows \"Carga durante el build\", \"Cambios requieren recompilar\", \"Ideal para documentación estable\"; column B titled \"Colecciones en vivo\" with rows \"Carga en cada petición\", \"Actualización sin recompilar\", \"Ideal para noticias y catálogos\". A small round \"vs\" badge between them; give one column the accent highlight.",
+        "img": "img/proyectos-nuevos-2026-5.jpg"
+      },
+      {
+        "n": 6,
+        "tipo": "cierre",
+        "titulo": "¿Qué probar primero en tu proyecto?",
+        "prompt": "CLOSING slide. Headline \"¿Qué probar primero en tu proyecto?\". Subtitle \"Go para simplificar código, Vite para medir builds y Astro para publicar contenido dinámico.\". A small symbolic technical icon above the headline. A pill button in the accent color with a bookmark icon and the text \"Guarda esta guía\".",
+        "img": "img/proyectos-nuevos-2026-6.jpg"
+      }
+    ]
+  },
+  "rest-graphql-grpc": {
+    "formato": "individual",
+    "skin": "blueprint",
+    "tema": "REST vs GraphQL vs gRPC: cuándo usar cada uno",
+    "kicker": "DISEÑO DE APIS",
+    "paleta": {
+      "background": "#F6F4EE",
+      "ink": "#172B35",
+      "muted": "#52636C",
+      "accent": "#00685F",
+      "accent2": "#952D50",
+      "panel": "#E5ECEA",
+      "codeBg": "#142D36",
+      "porque": "El marfil y la tinta oscura evocan documentación técnica; petróleo y granate distinguen protocolos y decisiones."
+    },
+    "sources": [
+      {
+        "title": "API Design - Azure Architecture Center | Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/azure/architecture/microservices/design/api-design?utm_source=openai"
+      },
+      {
+        "title": "Queries | GraphQL",
+        "url": "https://graphql.org/learn/queries/?utm_source=openai"
+      },
+      {
+        "title": "The state of gRPC in the browser | gRPC",
+        "url": "https://grpc.io/blog/state-of-grpc-web/?utm_source=openai"
+      }
+    ],
+    "style": "TECHNICAL BLUEPRINT: deep blueprint paper in #F6F4EE with a fine light grid and slight paper fibre; all drawings in crisp off-white technical line work (1.5px strokes), boxes with small corner ticks, dimension lines, numbered circular callouts in accent #00685F; text in a condensed technical sans uppercase for labels and a clean grotesque for headlines in near-white; a small title block in the bottom-right corner like an engineering drawing (with \"POLYEDRO · DEV\" and the folio). Header: thin rule with kicker label.\n\nDESIGN RULES (non-negotiable): one dominant entry point per slide; headline at least 3x body size; max 3 text levels; generous margins on a strict grid; at least 30% calm negative space; 60-30-10 color with ONE accent reserved for the key word, the highlighted code line or the critical arrow; WCAG contrast >= 4.5:1 for every text; diagrams are clean precise vector drawings (consistent stroke weight, aligned boxes, arrowheads that clearly touch their targets, no crossing lines); code is set in a real monospaced font with correct indentation, line numbers and restrained syntax colors derived from the palette. Zero generic AI aesthetics: no neon glow, no glowing circuits, no holograms, no robots, no glowing brains, no blue-purple gradients. It must look designed by a top human editorial/tech-publication studio.\nCANVAS: the image is 2:3 but will be TRIMMED to 4:5 — the top 9% and bottom 9% bands are cut away and must contain ONLY background texture; start the header at 12% and end the footer (its bottom edge) at 84% of the height — never lower. LIGHTING: the page background is evenly lit and the same tone edge to edge (no vignette, smoke or dark corners).\nTEXT: render every quoted string EXACTLY, character by character (Spanish accents, code symbols like { } ( ) => ; < > and indentation). Do not add any extra words, fake code or lorem ipsum.\nTopic palette: background #F6F4EE, ink #172B35, muted #52636C, accent #00685F, accent 2 #952D50, surface #E5ECEA, code background #142D36.",
+    "slides": [
+      {
+        "n": 1,
+        "tipo": "chuleta",
+        "titulo": "REST, GraphQL o gRPC: ¿cuál elegir?",
+        "prompt": "CHEAT SHEET slide. Headline \"REST, GraphQL o gRPC: ¿cuál elegir?\" with the key word \"elegir\" in the accent color. Subtitle \"Decide según el consumidor, el formato y el patrón de comunicación.\". A tidy grid of 6 cells, each with a bold code/term and a short meaning: \"REST · Formato y transporte\" → \"JSON sobre HTTP, habitualmente.\"; \"REST · Cuándo usarlo\" → \"APIs públicas y recursos CRUD. Integración sencilla y caché HTTP.\"; \"GraphQL · Formato y transporte\" → \"Consultas GraphQL y respuestas JSON, normalmente sobre HTTP.\"; \"GraphQL · Cuándo usarlo\" → \"Interfaces con necesidades distintas. Cada cliente selecciona sus campos.\"; \"gRPC · Formato y transporte\" → \"Protobuf binario sobre HTTP/2 en su configuración habitual.\"; \"gRPC · Cuándo usarlo\" → \"Comunicación entre microservicios. Contratos tipados y streaming bidireccional.\". Group by color family using tints of the palette; one cell in the accent color.",
+        "img": "img/rest-graphql-grpc-1.jpg"
+      }
+    ]
+  }
+}

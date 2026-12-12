@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polyedro · Showroom por capas editables — tech</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=JetBrains+Mono:wght@400;600;700&family=Oswald:wght@500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#141412; --panel:#1E1D1A; --line:#33312C; --ink:#F3EFE7; --muted:#A39D92; --acc:#E85527; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 15px/1.5 'Inter Tight', sans-serif; padding: 40px clamp(16px, 4vw, 56px) 80px; }
+  header h1 { font: 700 34px/1.05 'Fraunces', serif; letter-spacing: -.02em; }
+  header h1 em { color: var(--acc); font-style: italic; font-weight: 500; }
+  header p { color: var(--muted); max-width: 860px; margin-top: 10px; }
+  code { font: 13px 'JetBrains Mono'; color: #E8C9A8; }
+  .mono { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 6px; }
+  .pill { border: 1px solid var(--line); background: transparent; color: var(--ink); border-radius: 99px; padding: 8px 15px; font: 500 13px 'Inter Tight'; cursor: pointer; display: flex; gap: 8px; align-items: center; }
+  .pill.on { border-color: var(--acc); background: #2A1D17; }
+  .pill i { width: 10px; height: 10px; border-radius: 50%; }
+  .pill small { color: var(--muted); font: 10px 'JetBrains Mono'; text-transform: uppercase; letter-spacing: .1em; }
+  .how { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin: 22px 0 26px; }
+  .how div { background: var(--panel); padding: 14px 16px; font-size: 13px; color: var(--muted); }
+  .how b { display: block; color: var(--ink); font-size: 14px; margin: 4px 0 2px; }
+  .piece { margin: 34px 0 54px; }
+  .piece h2 { font: 700 24px/1.15 'Fraunces', serif; margin: 6px 0 14px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; }
+  .card { cursor: pointer; }
+  .thumb { width: 100%; aspect-ratio: 4/5; overflow: hidden; border-radius: 10px; position: relative; box-shadow: 0 14px 40px #0007; }
+  .thumb > .ly-root { position: absolute; top: 0; left: 0; transform-origin: 0 0; pointer-events: none; }
+  .card figcaption { display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; }
+  .card figcaption b { font-weight: 600; }
+  /* editor */
+  #ed { position: fixed; inset: 0; background: #0E0E0Df2; display: none; z-index: 20; grid-template-columns: 1fr 340px; }
+  #ed.on { display: grid; }
+  #ed .stagewrap { display: grid; place-items: center; overflow: hidden; position: relative; }
+  #ed .canvas { position: relative; box-shadow: 0 30px 80px #000a; }
+  #ed .canvas > .ly-root { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+  #ed aside { background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  #ed aside header { padding: 18px; border-bottom: 1px solid var(--line); }
+  #ed aside header h3 { font: 700 18px 'Fraunces', serif; margin-top: 4px; }
+  #ed .tools { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 18px; border-bottom: 1px solid var(--line); }
+  #ed .tools button, #ed .nav button { background: #2A2825; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: 500 12px 'Inter Tight'; cursor: pointer; }
+  #ed .tools button.on { border-color: var(--acc); }
+  #layers { overflow: auto; flex: 1; padding: 8px 10px 20px; }
+  #layers .li { display: grid; grid-template-columns: 22px 1fr 24px 24px; gap: 6px; align-items: center; padding: 6px 8px; border-radius: 7px; font-size: 12.5px; cursor: pointer; color: #DDD7CC; }
+  #layers .li:hover { background: #26241F; }
+  #layers .li.sel { background: #3A2219; color: #fff; }
+  #layers .li .k { font: 10px 'JetBrains Mono'; color: var(--muted); text-align: center; }
+  #layers .li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #layers .li button { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 13px; padding: 0; }
+  #layers .li.off span { opacity: .4; text-decoration: line-through; }
+  #ed .nav { position: absolute; top: 18px; left: 18px; display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 12px; z-index: 2; }
+  #ed .hint { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); color: var(--muted); font-size: 12px; background: #1E1D1Acc; padding: 6px 12px; border-radius: 99px; }
+  .ly.sel { outline: 3px solid #4C8DFF; outline-offset: 2px; }
+  .outlines .ly:not(.locked) { outline: 1.5px dashed rgba(76,141,255,.75); }
+  .ly-root.editing .ly:not(.locked) { cursor: move; }
+  .ly-root.editing .ly-text { cursor: text; }
+  .ly { position: absolute; }
+  .ly > svg { display: block; overflow: visible; }
+  .ly-text[contenteditable=true] { outline: 3px solid #FFB020; background: rgba(255,255,255,.06); }
+  body.solo { padding: 0; background: #000; }
+  body.solo > *:not(#solo) { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="mono">Polyedro IMG · showroom 05 · tech por capas</div>
+  <h1>Showroom <em>por capas editables</em>: código, diagramas y arquitecturas</h1>
+  <p>Mismo contenido investigado por GPT que el showroom tech full IA, pero ahora cada lámina es una <code>SocialCanvasScene</code> del editor: titular a dos voces con runs de acento, ventanas de código con resaltado sintáctico real, nodos y flechas conectadas, árboles de carpetas, comparativas y chuletas, y la IA solo dibuja el <b>recorte</b> (capa imagen). Todo se puede mover y reescribir. Abre una lámina para ver su panel de capas.</p>
+</header>
+<div class="how">
+  <div><span class="mono">texto</span><b>Doble clic para reescribir</b>El titular conserva la palabra en acento (run de estilo).</div>
+  <div><span class="mono">diagramas</span><b>Arrastra un nodo</b>Su icono, número y etiquetas lo siguen; las flechas se recalculan.</div>
+  <div><span class="mono">código</span><b>Resaltado por runs</b>Palabras clave, cadenas y comentarios con contraste ≥4,5:1.</div>
+  <div><span class="mono">capas</span><b>Ocultar · bloquear</b>Fondo y texturas llegan bloqueados; el resto es libre.</div>
+  <div><span class="mono">IA</span><b>Solo el recorte</b>GPT Image hace el objeto; la tipografía es real y editable.</div>
+</div>
+<div class="pills" id="fmt"></div>
+<div class="pills" id="topics"></div>
+<div id="list"></div>
+<div id="solo"></div>
+
+<div id="ed">
+  <div class="stagewrap">
+    <div class="nav"><button data-n="-1">‹ Anterior</button><button data-n="1">Siguiente ›</button><span id="edpos"></span><button data-close>Cerrar ✕</button></div>
+    <div class="canvas" id="canvas"></div>
+    <div class="hint">Clic: seleccionar · arrastrar: mover · doble clic en texto: editar · Supr: ocultar · Esc: cerrar</div>
+  </div>
+  <aside>
+    <header><div class="mono" id="edskin"></div><h3 id="edtitle"></h3></header>
+    <div class="tools"><button id="tOutline">Contornos</button><button id="tReset">Restablecer</button><button id="tJson">Copiar JSON de escena</button></div>
+    <div id="layers"></div>
+  </aside>
+</div>
+
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="tech-capas.js"></script>
+<script>
+const P = window.PIEZAS_TECH, L = window.PolyLayers, TC = window.PolyTech;
+const SKIN = { ide: 'Editor de código', blueprint: 'Blueprint', whiteboard: 'Pizarra', swiss: 'Suizo tech', clay: 'Isométrico clay', archive: 'Archivo' };
+const TIPO = { portada: 'Portada', codigo: 'Código', arquitectura: 'Arquitectura', flujo: 'Flujo', estructura: 'Estructura', comparativa: 'Comparativa', dato: 'Dato', chuleta: 'Chuleta', cierre: 'Cierre' };
+const qs = new URLSearchParams(location.search);
+let fmt = qs.get('f') || 'all', cur = qs.get('topic') || 'all', flat = [];
+const scenes = {}; // escenas vivas (editadas) por clave slug:i
+const sceneOf = (p, i) => scenes[`${p._slug}:${i}`] ??= TC.compose(p, i, p._img);
+const slides = p => p._formato === 'individual' ? [0] : p.laminas.map((_, i) => i);
+
+function mount(host, scene, fitTo) {
+  const root = document.createElement('div'); host.innerHTML = ''; host.appendChild(root);
+  L.render(scene, root);
+  const k = fitTo / L.W; root.style.transform = `scale(${k})`; root.style.transformOrigin = '0 0'; root.style.position = 'absolute'; root.style.left = '0'; root.style.top = '0';
+  return root;
+}
+function afterFonts(fn) { fn(); document.fonts.ready.then(fn); setTimeout(fn, 1200); }
+
+/* ── modo captura: ?solo=slug:i ── */
+if (qs.get('solo')) {
+  document.body.classList.add('solo');
+  const [slug, i] = qs.get('solo').split(':'); const p = P.find(x => x._slug.startsWith(slug));
+  const host = document.getElementById('solo');
+  afterFonts(() => { delete scenes[`${p._slug}:${+i || 0}`]; mount(host, sceneOf(p, +i || 0), L.W); });
+} else if (qs.get('sheet')) {
+  document.body.classList.add('solo');
+  const p = P.find(x => x._slug.startsWith(qs.get('sheet'))); const host = document.getElementById('solo');
+  host.style.cssText = 'display:grid;grid-template-columns:repeat(3,450px);gap:4px;background:#111';
+  afterFonts(() => { host.innerHTML = ''; slides(p).forEach(i => { const d = document.createElement('div'); d.style.cssText = 'width:450px;height:562.5px;position:relative;overflow:hidden'; host.appendChild(d); delete scenes[`${p._slug}:${i}`]; mount(d, sceneOf(p, i), 450); }); });
+}
+
+function pills() {
+  document.getElementById('fmt').innerHTML = [['all', 'Todo'], ['carrusel', 'Carruseles'], ['individual', 'Individuales']].map(([k, l]) => `<button class="pill ${fmt === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('');
+  document.getElementById('topics').innerHTML = `<button class="pill ${cur === 'all' ? 'on' : ''}" data-t="all">Todos</button>` + P.filter(p => fmt === 'all' || p._formato === fmt)
+    .map(p => `<button class="pill ${cur === p._slug ? 'on' : ''}" data-t="${p._slug}"><i style="background:${p.paleta.accent}"></i>${p.kicker}<small>${SKIN[p._skin]}</small></button>`).join('');
+}
+document.addEventListener('click', e => {
+  const f = e.target.closest('[data-f]'), t = e.target.closest('[data-t]');
+  if (!f && !t) return;
+  if (f) { fmt = f.dataset.f; cur = 'all'; } else cur = t.dataset.t;
+  const q = new URLSearchParams(); if (fmt !== 'all') q.set('f', fmt); if (cur !== 'all') q.set('topic', cur); history.replaceState(null, '', '?' + q);
+  pills(); list(); refreshThumbs();
+});
+function list() {
+  flat = [];
+  const vis = P.filter(p => (fmt === 'all' || p._formato === fmt) && (cur === 'all' || p._slug === cur));
+  const singles = vis.filter(p => p._formato === 'individual'), cars = vis.filter(p => p._formato !== 'individual');
+  const card = (p, i, label) => { const k = flat.push([p, i]) - 1; const l = p.laminas[i]; return `<figure class="card" data-k="${k}"><div class="thumb" data-slug="${p._slug}" data-i="${i}"></div><figcaption><b>${label}</b><span class="mono">${TIPO[l.tipo] ?? l.tipo}</span></figcaption></figure>`; };
+  let html = '';
+  if (singles.length) html += `<section class="piece"><div class="mono">Piezas individuales · ${singles.length}</div><h2>Una lámina que funciona sola</h2><div class="row">${singles.map(p => card(p, 0, p.tema)).join('')}</div></section>`;
+  html += cars.map(p => `<section class="piece"><div class="mono">Carrusel · ${SKIN[p._skin]} · ${p.laminas.length} láminas</div><h2>${p.tema}</h2><div class="row">${slides(p).map(i => card(p, i, `${String(i + 1).padStart(2, '0')} · ${p.laminas[i].titulo ?? ''}`)).join('')}</div></section>`).join('');
+  document.getElementById('list').innerHTML = html;
+}
+function refreshThumbs() {
+  document.querySelectorAll('.thumb').forEach(th => { const p = P.find(x => x._slug === th.dataset.slug); mount(th, sceneOf(p, +th.dataset.i), th.clientWidth); });
+}
+addEventListener('resize', () => { refreshThumbs(); if (ed.classList.contains('on')) open(curK); });
+
+/* ── editor ── */
+const ed = document.getElementById('ed'), canvas = document.getElementById('canvas');
+let curK = 0, root = null, api = null, selId = null;
+document.getElementById('list').addEventListener('click', e => { const f = e.target.closest('.card'); if (f) open(+f.dataset.k); });
+function open(k) {
+  curK = (k + flat.length) % flat.length; const [p, i] = flat[curK];
+  ed.classList.add('on');
+  const box = canvas.parentElement.getBoundingClientRect(), s = Math.min((box.width - 80) / L.W, (box.height - 110) / L.H);
+  canvas.style.width = L.W * s + 'px'; canvas.style.height = L.H * s + 'px';
+  root = mount(canvas, sceneOf(p, i), L.W * s); root.classList.add('editing');
+  api = L.makeEditable(root, ev => { if (ev.type === 'select') selId = ev.id; layers(); if (ev.type !== 'select') refreshThumb(p, i); });
+  document.getElementById('edtitle').textContent = p.laminas[i].titulo || p.tema;
+  document.getElementById('edskin').textContent = `${SKIN[p._skin]} · ${TIPO[p.laminas[i].tipo]} · ${root.__scene.elements.length} capas`;
+  document.getElementById('edpos').textContent = `${curK + 1} / ${flat.length}`;
+  selId = null; layers();
+}
+function refreshThumb(p, i) { const th = document.querySelector(`.thumb[data-slug="${p._slug}"][data-i="${i}"]`); if (th) mount(th, sceneOf(p, i), th.clientWidth); }
+function layers() {
+  const sc = root.__scene; const K = { text: 'T', rect: '▭', circle: '○', ellipse: '○', image: '▣', svg: '✦', line: '→' };
+  document.getElementById('layers').innerHTML = [...sc.elements].reverse().map(e => `<div class="li ${e.id === selId ? 'sel' : ''} ${e.hidden ? 'off' : ''}" data-id="${e.id}"><span class="k">${K[e.type] ?? '·'}</span><span title="${e.name}">${e.name}${e.anchor ? ' ↳' : ''}</span><button data-act="eye" title="Ocultar">${e.hidden ? '◌' : '👁'}</button><button data-act="lock" title="Bloquear">${e.locked ? '🔒' : '🔓'}</button></div>`).join('');
+}
+document.getElementById('layers').addEventListener('click', e => {
+  const li = e.target.closest('.li'); if (!li) return;
+  const el = root.__scene.elements.find(x => x.id === li.dataset.id), act = e.target.dataset.act;
+  if (act === 'eye') el.hidden = !el.hidden; else if (act === 'lock') el.locked = !el.locked; else { if (!el.connector) { selId = el.id; api.select(el.id); } layers(); return; }
+  api.refresh(); layers(); refreshThumb(...flat[curK]);
+});
+ed.addEventListener('click', e => { const n = e.target.closest('[data-n]'); if (n) open(curK + +n.dataset.n); if (e.target.closest('[data-close]')) ed.classList.remove('on'); });
+document.getElementById('tOutline').onclick = e => { canvas.classList.toggle('outlines'); e.target.classList.toggle('on'); };
+document.getElementById('tReset').onclick = () => { const [p, i] = flat[curK]; delete scenes[`${p._slug}:${i}`]; open(curK); refreshThumb(p, i); };
+document.getElementById('tJson').onclick = async e => { const sc = root.__scene; const json = JSON.stringify({ ...sc, meta: undefined, elements: sc.elements.map(({ __base, ...x }) => x) }, null, 2); await navigator.clipboard.writeText(json).catch(() => {}); e.target.textContent = `Copiado · ${(json.length / 1024).toFixed(1)} KB`; setTimeout(() => e.target.textContent = 'Copiar JSON de escena', 1600); };
+addEventListener('keydown', e => {
+  if (!ed.classList.contains('on') || document.activeElement?.isContentEditable) return;
+  if (e.key === 'Escape') ed.classList.remove('on');
+  if (e.key === 'ArrowRight') open(curK + 1); if (e.key === 'ArrowLeft') open(curK - 1);
+  if ((e.key === 'Delete' || e.key === 'Backspace') && selId) { const el = root.__scene.elements.find(x => x.id === selId); if (el && !el.locked) { el.hidden = true; api.refresh(); layers(); refreshThumb(...flat[curK]); } }
+});
+if (!qs.get('solo') && !qs.get('sheet')) { pills(); list(); afterFonts(refreshThumbs); }
+</script>
+</body>
+</html>

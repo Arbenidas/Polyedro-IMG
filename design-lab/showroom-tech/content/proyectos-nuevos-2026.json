@@ -1,0 +1,134 @@
+{
+  "tema": "Lanzamientos de desarrollo de software de 2026: Go, Vite y Astro",
+  "kicker": "DESARROLLO DE SOFTWARE",
+  "paleta": {
+    "background": "#F6F3E9",
+    "ink": "#142E30",
+    "muted": "#506361",
+    "accent": "#A33D24",
+    "accent2": "#00675E",
+    "panel": "#E3E9DF",
+    "codeBg": "#122C2E",
+    "porque": "Una estética de manual de ingeniería impreso combina diagramas técnicos, anotaciones terracota y código de alto contraste."
+  },
+  "laminas": [
+    {
+      "tipo": "portada",
+      "titulo": "3 lanzamientos de 2026 que merece la pena conocer",
+      "palabra_clave": "2026",
+      "subtitulo": "Go, Vite y Astro: qué cambia en tu código y en tus builds."
+    },
+    {
+      "tipo": "codigo",
+      "titulo": "Go 1.26: punteros sin variables auxiliares",
+      "codigo": {
+        "lenguaje": "go",
+        "archivo": "main.go",
+        "lineas": [
+          "package main",
+          "",
+          "import \"fmt\"",
+          "",
+          "func main() {",
+          "    edad := new(28)",
+          "    fmt.Println(*edad)",
+          "}"
+        ],
+        "resalta": [
+          6
+        ],
+        "nota": "new(28) devuelve un *int inicializado con el valor 28."
+      }
+    },
+    {
+      "tipo": "arquitectura",
+      "titulo": "Vite 8 unifica el empaquetado con Rolldown",
+      "nodos": [
+        {
+          "id": "a",
+          "label": "Vite 7",
+          "detalle": "esbuild en desarrollo"
+        },
+        {
+          "id": "b",
+          "label": "Vite 7",
+          "detalle": "Rollup en producción"
+        },
+        {
+          "id": "c",
+          "label": "Vite 8",
+          "detalle": "Rolldown en ambos"
+        },
+        {
+          "id": "d",
+          "label": "Un solo grafo",
+          "detalle": "mismo resultado dev y build"
+        }
+      ],
+      "flechas": [
+        {
+          "de": "a",
+          "a": "c",
+          "label": "unifica"
+        },
+        {
+          "de": "b",
+          "a": "c",
+          "label": "unifica"
+        },
+        {
+          "de": "c",
+          "a": "d",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "tipo": "dato",
+      "titulo": "Vite 8: el caso de Linear",
+      "valor": "46 s → 6 s",
+      "etiqueta": "Tiempo de build de producción durante las pruebas",
+      "fuente": "Vite · Anuncio oficial de Vite 8 · 12/03/2026"
+    },
+    {
+      "tipo": "comparativa",
+      "titulo": "Astro 6: ¿cuándo cargar el contenido?",
+      "a": "Colecciones estáticas",
+      "b": "Colecciones en vivo",
+      "a_items": [
+        "Carga durante el build",
+        "Cambios requieren recompilar",
+        "Ideal para documentación estable"
+      ],
+      "b_items": [
+        "Carga en cada petición",
+        "Actualización sin recompilar",
+        "Ideal para noticias y catálogos"
+      ]
+    },
+    {
+      "tipo": "cierre",
+      "titulo": "¿Qué probar primero en tu proyecto?",
+      "subtitulo": "Go para simplificar código, Vite para medir builds y Astro para publicar contenido dinámico.",
+      "boton": "Guarda esta guía"
+    }
+  ],
+  "_slug": "proyectos-nuevos-2026",
+  "_formato": "carrusel",
+  "_topic": "Proyectos y lanzamientos de desarrollo de software de 2026 que vale la pena conocer (lenguajes, frameworks, herramientas open source): datos concretos y verificables de cada uno",
+  "_model": "gpt-6.3-astra",
+  "_sources": [
+    {
+      "title": "Go 1.26 Release Notes - The Go Programming Language",
+      "url": "https://go.dev/doc/go1.26"
+    },
+    {
+      "title": "Vite 8.0 is out! | Vite",
+      "url": "https://vite.dev/blog/announcing-vite8"
+    },
+    {
+      "title": "Astro 6.0 | Astro",
+      "url": "https://astro.build/blog/astro-6/"
+    }
+  ]
+}

@@ -47,6 +47,8 @@ jobs:
           rm -f "$RUNNER_TEMP/fn.env"
       - name: Desplegar la función
         run: supabase functions deploy img-openai --yes --project-ref "$PROJECT_REF" --no-verify-jwt
+      - name: Desplegar la función de catálogo (img-product)
+        run: supabase functions deploy img-product --yes --project-ref "$PROJECT_REF" --no-verify-jwt
 
   web:
     name: Web en Netlify

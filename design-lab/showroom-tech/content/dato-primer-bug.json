@@ -1,0 +1,72 @@
+{
+  "tema": "La polilla del Harvard Mark II y el origen de debugging",
+  "kicker": "HISTORIA DE LA COMPUTACIÓN",
+  "paleta": {
+    "background": "#F5F0E3",
+    "ink": "#192D3D",
+    "muted": "#52616A",
+    "accent": "#913F24",
+    "accent2": "#28566A",
+    "panel": "#E8E1CF",
+    "codeBg": "#DFE5E2",
+    "porque": "El papel envejecido, la tinta azul y el sepia evocan los cuadernos de laboratorio de la época."
+  },
+  "laminas": [
+    {
+      "tipo": "chuleta",
+      "titulo": "El primer bug no inventó el debugging",
+      "items": [
+        {
+          "t": "Antes de la informática",
+          "d": "Los ingenieros ya llamaban bug a un fallo técnico."
+        },
+        {
+          "t": "1945 · Debugging",
+          "d": "El término ya aparecía en publicaciones sobre motores aeronáuticos."
+        },
+        {
+          "t": "9 de septiembre de 1947",
+          "d": "El equipo del Harvard Mark II investiga un fallo."
+        },
+        {
+          "t": "Panel F · Relé 70",
+          "d": "Encuentran una polilla atrapada entre los contactos eléctricos."
+        },
+        {
+          "t": "Un bug literal",
+          "d": "Retiran el insecto y lo pegan al registro de operaciones."
+        },
+        {
+          "t": "El legado de Grace Hopper",
+          "d": "Ella y su equipo popularizaron ambos términos en informática."
+        },
+        {
+          "t": "Debugging hoy",
+          "d": "Proceso de localizar, comprender y corregir errores."
+        },
+        {
+          "t": "Fuentes históricas",
+          "d": "Smithsonian · US Navy CHIPS · World Wide Words"
+        }
+      ]
+    }
+  ],
+  "_slug": "dato-primer-bug",
+  "_formato": "individual",
+  "_topic": "Dato curioso de la historia de la computación: el 'primer bug' (la polilla del Harvard Mark II, 1947) y el origen del término debugging",
+  "_model": "gpt-6.3-astra",
+  "_sources": [
+    {
+      "title": "Log Book With Computer Bug | Smithsonian Institution",
+      "url": "https://www.si.edu/object/log-book-computer-bug%3Anmah_334663?utm_source=openai"
+    },
+    {
+      "title": "Bug: The True Origin of Computer Errors Explained",
+      "url": "https://www.worldwidewords.org/qa-bug1.html?utm_source=openai"
+    },
+    {
+      "title": "CHIPS Articles: First Computer Bug Discovered",
+      "url": "https://www.doncio.navy.mil/%28m4jrto45tnpm4b45jxmngz3v%29/CHIPS/ArticleDetails.aspx?ID=5475&utm_source=openai"
+    }
+  ]
+}

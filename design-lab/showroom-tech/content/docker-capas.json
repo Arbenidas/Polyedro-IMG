@@ -1,0 +1,63 @@
+{
+  "tema": "Cómo se construye una imagen Docker por capas con un Dockerfile multi-stage",
+  "kicker": "DOCKER MULTI-STAGE",
+  "paleta": {
+    "background": "#F1F6FC",
+    "ink": "#10243E",
+    "muted": "#48617C",
+    "accent": "#0055B8",
+    "accent2": "#00766B",
+    "panel": "#FFFFFF",
+    "codeBg": "#0C2038",
+    "porque": "El azul marítimo de Docker y el fondo de terminal distinguen la compilación de la imagen final."
+  },
+  "laminas": [
+    {
+      "tipo": "codigo",
+      "titulo": "Así construye Docker una imagen por capas",
+      "palabra_clave": "capas",
+      "subtitulo": "Compila en una etapa y copia solo el binario a la imagen final.",
+      "codigo": {
+        "lenguaje": "dockerfile",
+        "archivo": "Dockerfile",
+        "lineas": [
+          "# COMPILACIÓN · Hereda las capas de Go",
+          "FROM golang:alpine AS build",
+          "# Capa: código fuente",
+          "COPY main.go /main.go",
+          "# Capa: binario y archivos de compilación",
+          "RUN CGO_ENABLED=0 go build -o /app /main.go",
+          "",
+          "# EJECUCIÓN · Base vacía",
+          "FROM scratch",
+          "COPY --from=build /app /app",
+          "ENTRYPOINT [\"/app\"]"
+        ],
+        "resalta": [
+          9,
+          10,
+          11
+        ],
+        "nota": "COPY añade la única capa final. ENTRYPOINT solo configura el arranque."
+      }
+    }
+  ],
+  "_slug": "docker-capas",
+  "_formato": "individual",
+  "_topic": "Cómo se construye una imagen Docker por capas: un Dockerfile multi-stage sencillo y qué capa sale de cada instrucción",
+  "_model": "gpt-6.3-astra",
+  "_sources": [
+    {
+      "title": "Dockerfile reference | Docker Docs",
+      "url": "https://docs.docker.com/reference/dockerfile/"
+    },
+    {
+      "title": "Multi-stage builds | Docker Docs",
+      "url": "https://docs.docker.com/build/building/multi-stage/"
+    },
+    {
+      "title": "Storage drivers | Docker Docs",
+      "url": "https://docs.docker.com/engine/storage/drivers/"
+    }
+  ]
+}
