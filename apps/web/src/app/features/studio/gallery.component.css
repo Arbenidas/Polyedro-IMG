@@ -197,3 +197,7 @@
   .piece-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
   .gallery-head { flex-wrap: wrap; align-items: flex-start; }
 }
+
+.cache-note { margin: 2rem 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; font-size: 0.8rem; }
+.cache-clear { font: inherit; font-weight: 600; padding: 0.15rem 0.6rem; border: 1px solid currentColor; border-radius: 999px; background: transparent; color: var(--text, inherit); cursor: pointer; }
+.cache-clear:disabled { opacity: 0.5; cursor: default; }

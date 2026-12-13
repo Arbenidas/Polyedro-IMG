@@ -63,5 +63,12 @@
         }
       </ul>
     }
+    @if(cacheInfo(); as info){
+      <p class="cache-note muted">
+        Imágenes guardadas en este navegador: {{info.count}} · {{megabytes(info.bytes)}} MB de {{megabytes(info.limit)}} MB.
+        Así no se vuelven a descargar.
+        <button type="button" class="cache-clear" (click)="clearImageCache()" [disabled]="clearing() || !info.count">{{clearing() ? 'Vaciando…' : 'Vaciar'}}</button>
+      </p>
+    }
   </section>
 </main>
