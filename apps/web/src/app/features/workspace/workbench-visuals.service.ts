@@ -69,8 +69,8 @@ export class WorkbenchVisualsService {
   }
   draft<T>(kind:'carousel',input:Record<string,unknown>,signal:AbortSignal){return this.localMode?this.local.draft<T>(kind,input,signal):this.hosted.workbenchRequest<T>('slide',input,signal);}
   private async remoteBlob(path:string,signal:AbortSignal){
-    const {data,error}=await this.remote.signedUrl(path);if(error||!data?.signedUrl)throw error??new Error('No se encontró el original.');
-    const response=await fetch(data.signedUrl,{signal});if(!response.ok)throw new Error('No se pudo descargar el original.');return response.blob();
+    // Desde la caché persistente del navegador: solo se descarga la primera vez.
+    try{return await this.remote.blob(path,signal);}catch(error){if(signal.aborted)throw error;throw new Error('No se pudo descargar el original.');}
   }
   async review(element:SocialCanvasElement,slideId:string,signal:AbortSignal):Promise<{source:CutoutEditorSource;release:()=>void}>{
     const generation=element.generation;if(!generation)throw new Error('Esta imagen no tiene original.');

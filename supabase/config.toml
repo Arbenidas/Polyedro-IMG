@@ -6,3 +6,7 @@ project_id = "polyedro-img"
 # La función valida la sesión de Supabase ella misma (ver index.ts), así puede
 # aceptar también las claves publicables nuevas, que no son JWT.
 verify_jwt = false
+
+[functions.img-r2]
+# Almacenamiento opcional en Cloudflare R2: apagado mientras falten los secretos R2_*.
+verify_jwt = false

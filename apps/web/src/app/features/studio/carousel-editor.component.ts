@@ -517,11 +517,8 @@ export class CarouselEditorComponent implements OnInit, OnDestroy {
   readonly resolveAsset = async (path: string) => {
     if (path.startsWith("local:")) return this.localVisuals.resolve(path.slice(6));
     if (!this.assetCache.has(path)) this.assetCache.set(path, (async () => {
-      const { data, error } = await this.assets.signedUrl(path);
-      if (error || !data?.signedUrl) throw error ?? new Error("No se pudo abrir la imagen privada.");
-      const response = await fetch(data.signedUrl);
-      if (!response.ok) throw new Error("No se pudo descargar la imagen privada.");
-      return this.dataUrl(await response.blob());
+      // Desde la caché persistente del navegador: solo se descarga la primera vez.
+      return this.dataUrl(await this.assets.blob(path));
     })().catch(error => { this.assetCache.delete(path); throw error; }));
     return this.assetCache.get(path)!;
   };

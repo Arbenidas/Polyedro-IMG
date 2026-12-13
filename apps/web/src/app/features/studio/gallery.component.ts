@@ -23,6 +23,8 @@ type Filter = "all" | "carousel" | "single";
 export class GalleryCache {
   readonly pieces = new Map<string, EditorialOutput[]>();
   readonly thumbs = new Map<string, { url: string; version: string }>();
+  /** URL que la galería creó al dibujar una miniatura (las únicas que puede revocar). */
+  readonly drawn = new Set<string>();
   version(piece: EditorialOutput) { return `${piece.id}:${piece.updated_at ?? ""}`; }
 }
 
@@ -46,6 +48,10 @@ export class GalleryComponent implements OnInit, OnDestroy {
     return f === "all" ? this.pieces() : this.pieces().filter(p => (this.slideCount(p) > 1) === (f === "carousel"));
   });
 
+  /** Caché de imágenes de este navegador (para verla y vaciarla). */
+  readonly cacheInfo = signal<{ count: number; bytes: number; limit: number } | null>(null);
+  readonly clearing = signal(false);
+
   private destroyed = false;
   private readonly assetCache = new Map<string, Promise<string>>();
 
@@ -63,13 +69,32 @@ export class GalleryComponent implements OnInit, OnDestroy {
       this.cache.pieces.set(this.brandId, list);
       this.pieces.set(list);
       this.thumbs.set(this.cachedThumbs(list));
-      void this.loadThumbs(list.filter(p => this.cache.thumbs.get(p.id)?.version !== this.cache.version(p)));
+      void this.loadThumbs(list.filter(p => this.cache.thumbs.get(p.id)?.version !== this.cache.version(p))).finally(() => this.refreshCacheInfo());
     } catch (e) {
       this.error.set(e instanceof Error ? e.message : "No se pudo cargar la galería.");
     } finally {
       this.loading.set(false);
     }
   }
+
+  async refreshCacheInfo() {
+    this.cacheInfo.set(await this.assets.cacheUsage());
+  }
+
+  async clearImageCache() {
+    if (this.clearing()) return;
+    this.clearing.set(true);
+    try {
+      await this.assets.clearCache();
+    } catch {
+      // Sin IndexedDB no hay nada que vaciar.
+    } finally {
+      this.clearing.set(false);
+      await this.refreshCacheInfo();
+    }
+  }
+
+  megabytes(bytes: number) { return Math.round(bytes / 1024 / 1024).toLocaleString("es"); }
 
   ngOnDestroy() {
     this.destroyed = true;
@@ -89,11 +114,8 @@ export class GalleryComponent implements OnInit, OnDestroy {
     if (path.startsWith("local:")) return this.localVisuals.resolve(path.slice(6));
     if (!this.assetCache.has(path)) {
       this.assetCache.set(path, (async () => {
-        const { data, error } = await this.assets.signedUrl(path);
-        if (error || !data?.signedUrl) throw error ?? new Error("No se pudo abrir la imagen.");
-        const response = await fetch(data.signedUrl);
-        if (!response.ok) throw new Error("No se pudo descargar la imagen.");
-        const blob = await response.blob();
+        // Desde la caché persistente del navegador: solo se descarga la primera vez.
+        const blob = await this.assets.blob(path);
         return await new Promise<string>((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => resolve(String(reader.result));
@@ -119,7 +141,7 @@ export class GalleryComponent implements OnInit, OnDestroy {
     if (!list.length) return;
     let missing = list;
     if (!this.workspace.local) {
-      const found = await this.assets.signedUrls(list.map(p => this.thumbPath(p))).catch(() => ({} as Record<string, string>));
+      const found = await this.assets.localUrls(list.map(p => this.thumbPath(p))).catch(() => ({} as Record<string, string>));
       const ready: Record<string, string> = {};
       for (const piece of list) {
         const url = found[this.thumbPath(piece)];
@@ -145,8 +167,10 @@ export class GalleryComponent implements OnInit, OnDestroy {
         if (this.destroyed) return;
         if (!this.workspace.local) void this.assets.put(this.thumbPath(piece), blob).catch(() => undefined);
         const url = URL.createObjectURL(blob);
+        // Solo se revocan las que dibujó la galería: las de la caché las comparte toda la app.
         const old = this.cache.thumbs.get(piece.id);
-        if (old) URL.revokeObjectURL(old.url);
+        if (old && this.cache.drawn.delete(old.url)) URL.revokeObjectURL(old.url);
+        this.cache.drawn.add(url);
         this.cache.thumbs.set(piece.id, { url, version: this.cache.version(piece) });
         this.thumbs.update(prev => ({ ...prev, [piece.id]: url }));
       } catch {
