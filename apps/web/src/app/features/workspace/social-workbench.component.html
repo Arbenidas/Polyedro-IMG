@@ -409,6 +409,18 @@
                 <small>Monoespaciado · 24 px</small>
               </button>
             </div>
+            <div class="drawer-block">
+              <span class="eyebrow">COMBINACIONES LISTAS</span>
+              <p class="drawer-hint">Tipografías que ya funcionan juntas. Se añaden en el centro y cada línea es su propia capa.</p>
+              <div class="combo-grid">
+                @for(combo of textCombos; track combo.id){
+                  <button type="button" class="combo-tile" (click)="addTextCombo(combo)" [title]="'Añadir combinación ' + combo.label">
+                    <span class="combo-sample" [style.font-family]="combo.font">{{combo.sample}}</span>
+                    <small>{{combo.label}}</small>
+                  </button>
+                }
+              </div>
+            </div>
           </section>
 
         }@else if(panel() === 'image'){
@@ -624,6 +636,25 @@
                 <span>Opacidad · {{opacityPercent(img)}}%</span>
                 <input type="range" min="15" max="100" step="5" [ngModel]="opacityPercent(img)" (ngModelChange)="setLayerOpacity($event)">
               </div>
+              <poly-choice-menu label="Estilo de impresión" [options]="filterChoices" [value]="img.imageFilter ?? 'none'" (valueChange)="setImageFilter($any($event))" />
+              @if(hasInks(img)){
+                @let inks = filterInks(img);
+                <div class="ink-row">
+                  <label class="ink-pick"><input type="color" [ngModel]="inks[0]" (ngModelChange)="setFilterInk(0, $event)" aria-label="Tinta principal"><span>{{singleInk(img) ? 'Tinta' : 'Tinta 1'}}</span></label>
+                  <label class="ink-pick"><input type="color" [ngModel]="inks[1]" (ngModelChange)="setFilterInk(1, $event)" [attr.aria-label]="singleInk(img) ? 'Color del papel' : 'Tinta 2'"><span>{{singleInk(img) ? 'Papel' : 'Tinta 2'}}</span></label>
+                  @if(img.duotoneColors){<button type="button" class="link-btn" (click)="resetInks()">Restablecer</button>}
+                </div>
+                <div class="ink-presets" role="group" aria-label="Tintas de risografía">
+                  @for(p of inkPresets; track p.label){
+                    <button type="button" class="ink-preset" [title]="p.label" [attr.aria-label]="p.label" (click)="setInkPreset(p.inks)">
+                      <i [style.background]="p.inks[0]"></i><i [style.background]="p.inks[1]"></i>
+                    </button>
+                  }
+                </div>
+              }
+              <button type="button" class="secondary-btn wide-btn" [attr.aria-pressed]="!!img.dieCutBorder" (click)="toggleDieCutBorder(img)">
+                {{img.dieCutBorder ? 'Quitar borde blanco de sticker' : 'Añadir borde blanco de sticker'}}
+              </button>
               <button type="button" class="secondary-btn wide-btn" [attr.aria-pressed]="!!img.shadow" (click)="toggleImageShadow(img)">
                 {{img.shadow ? 'Quitar sombra de profundidad' : 'Añadir sombra de profundidad'}}
               </button>
@@ -654,6 +685,37 @@
               <div><span class="eyebrow">ELEMENTOS</span><h2>Formas y collage</h2></div>
               <button type="button" class="ghost-icon" (click)="collapsePanel()" aria-label="Ocultar panel"><poly-icon name="panel-close" [size]="16" /></button>
             </header>
+
+            <div class="drawer-block">
+              <span class="eyebrow">BIBLIOTECA</span>
+              <div class="lib-tabs" role="tablist" aria-label="Tipo de elemento">
+                @for(g of library; track g.id){
+                  <button type="button" role="tab" [attr.aria-selected]="libGroup() === g.id" (click)="libGroup.set(g.id)">{{g.label}}</button>
+                }
+              </div>
+              @let group = currentLibGroup();
+              <p class="drawer-hint">{{group.hint}}</p>
+              @if(group.tinted){
+                <div class="lib-colors" role="group" aria-label="Color del trazo">
+                  @for(c of libColors; track c){
+                    <button type="button" class="swatch" [style.background]="c" [attr.aria-pressed]="libColor() === c" [attr.aria-label]="'Trazo ' + c" (click)="libColor.set(c)"></button>
+                  }
+                  <label class="swatch custom-swatch" title="Otro color"><input type="color" [ngModel]="libColor()" (ngModelChange)="libColor.set($event)" aria-label="Otro color de trazo"></label>
+                </div>
+              }
+              <div class="lib-grid" [class.dark]="group.tinted && (libColor() === '#ffffff' || libColor() === '#ffb3d6' || libColor() === '#c8ff3d' || libColor() === '#f6c21c')">
+                @for(item of group.items; track item.id){
+                  <button type="button" class="lib-tile" (click)="addLibraryItem(item)" [title]="'Añadir ' + item.label">
+                    @if(item.preview){
+                      <img [src]="group.tinted ? (tintedPreviews()[item.id] || item.preview) : item.preview" alt="" loading="lazy">
+                    }@else{
+                      <span class="lib-label-sample">{{item.label}}</span>
+                    }
+                    <small>{{item.label}}</small>
+                  </button>
+                }
+              </div>
+            </div>
 
             <div class="drawer-block">
               <span class="eyebrow">COLLAGE &amp; EDITORIAL</span>
@@ -975,9 +1037,9 @@
               </div>
             }@else if(el.type === 'image'){
               <div class="bar-cluster" role="group" aria-label="Edición de imagen">
-                <button type="button" class="bar-label-btn" (click)="openPanel('element')" title="Editar prompt o regenerar con IA">
+                <button type="button" class="bar-label-btn" (click)="openPanel('element')" title="Estilo de impresión, tintas, sticker o regenerar con IA">
                   <poly-icon name="sparkles" [size]="14" />
-                  <span>Regenerar</span>
+                  <span>Ajustes</span>
                 </button>
                 @if(el.generation){
                   <button type="button" class="bar-label-btn" [disabled]="busy()" (click)="reviewCutout()" title="Ajustar recorte y borde sticker">

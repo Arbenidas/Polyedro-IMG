@@ -1,7 +1,7 @@
 import type { CollageTemplate } from '../collage-templates';
 import {
-  BLUE, CREAM, GREEN, HAND, INK, KRAFT, LILAC, MINT, MONO, NEWS, NIGHT, ORANGE, PAPER, PINK, POSTER, RED, SANS, SERIF, SKY, TYPE, YEL,
-  HARD, at, burst, card, cutout, doodle, dot, gridPaper, halftone, mix, pill, rect, scene, sticky, svgEl, tape, torn, txt, type E,
+  BLUE, CREAM, GREEN, HAND, INK, KRAFT, LILAC, MINT, MONO, NEWS, NIGHT, ORANGE, PAPER, PINK, POSTER, RED, SERIF, SKY, TYPE, YEL,
+  HARD, burst, card, cutout, doodle, dot, gridPaper, halftone, mix, pill, rect, scene, sticky, svgEl, tape, torn, txt, type E,
 } from '../collage-kit';
 
 const T = '/ui/templates/';

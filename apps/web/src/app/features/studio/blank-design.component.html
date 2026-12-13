@@ -1,0 +1,49 @@
+<poly-app-header />
+<poly-collage-backdrop variant="gallery" />
+<main id="main-content" tabindex="-1" class="workspace-shell showroom-shell blank-shell">
+  <header class="sr-head">
+    <div class="sr-title">
+      <h1 class="poster doodled" polyHeadline>Diseño <em>en blanco</em></h1>
+      <p class="sr-sub">Empieza desde cero, como en una hoja vacía. Elige el tamaño y el color de fondo; en el editor tienes texto, fotos, garabatos, recortes, papel, cinta y filtros de imprenta.</p>
+    </div>
+  </header>
+
+  <section class="bl-step" aria-labelledby="bl-size">
+    <h2 id="bl-size"><span>1</span> Tamaño</h2>
+    <div class="bl-formats" role="radiogroup" aria-label="Tamaño de la publicación">
+      @for(f of formats; track f.id){
+        <button type="button" role="radio" class="bl-format" [attr.aria-checked]="format().id === f.id" (click)="format.set(f)">
+          <span class="bl-shape" [style.aspect-ratio]="ratio(f)" [style.background]="background()"></span>
+          <strong>{{f.label}}</strong>
+          <small>{{f.detail}} · {{f.width}} × {{f.height}}</small>
+        </button>
+      }
+    </div>
+  </section>
+
+  <section class="bl-step" aria-labelledby="bl-bg">
+    <h2 id="bl-bg"><span>2</span> Color de fondo</h2>
+    <div class="bl-swatches" role="radiogroup" aria-label="Color de fondo">
+      @for(b of backgrounds; track b.color){
+        <button type="button" role="radio" class="bl-swatch" [style.background]="b.color" [attr.aria-checked]="background() === b.color" [attr.aria-label]="b.label" [title]="b.label" (click)="background.set(b.color)"></button>
+      }
+      <label class="bl-swatch bl-custom" title="Otro color">
+        <input type="color" [value]="background()" (input)="background.set($any($event.target).value)" aria-label="Otro color de fondo">
+      </label>
+    </div>
+    <p class="bl-note">Puedes cambiarlo después, o poner una foto de fondo desde el editor.</p>
+  </section>
+
+  <section class="bl-step" aria-labelledby="bl-name">
+    <h2 id="bl-name"><span>3</span> Nombre <small>(opcional)</small></h2>
+    <input class="bl-input" type="text" maxlength="80" placeholder="Ej. Lanzamiento de enero" [value]="title()" (input)="title.set($any($event.target).value)" (keydown.enter)="start()">
+  </section>
+
+  <div class="bl-actions">
+    <button type="button" class="primary-cta bl-go" [disabled]="creating()" (click)="start()">
+      <poly-icon name="sparkles" [size]="16" />
+      <span>{{creating() ? 'Abriendo el editor…' : 'Abrir el editor vacío'}}</span>
+    </button>
+    @if(error()){<p class="bl-error" role="alert">{{error()}}</p>}
+  </div>
+</main>

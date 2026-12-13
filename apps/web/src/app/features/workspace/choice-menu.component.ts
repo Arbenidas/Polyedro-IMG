@@ -9,6 +9,12 @@ export const IMAGE_FILTER_CHOICES: ChoiceOption[] = [
   { value: 'bw-contrast', label: 'Blanco y negro', hint: 'Sin color y con más contraste. Da un aire clásico.', sample: 'f-bw' },
   { value: 'halftone-bw', label: 'Trama de puntos', hint: 'Puntos de imprenta, como una foto de periódico.', sample: 'f-halftone' },
   { value: 'duotone', label: 'Duotono', hint: 'Solo dos colores de tu marca: oscuro y claro.', sample: 'f-duotone' },
+  { value: 'risograph', label: 'Risografía', hint: 'Dos tintas que se pisan, un poco desplazadas, con grano. Muy de cartel.', sample: 'f-riso' },
+  { value: 'lino', label: 'Grabado de linóleo', hint: 'Una sola tinta con vetas de gubia. Lo claro se vuelve papel.', sample: 'f-lino' },
+  { value: 'bitmap', label: 'Bitmap', hint: 'Puntitos sueltos de una tinta, como una fotocopia antigua de Photoshop.', sample: 'f-bitmap' },
+  { value: 'halftone-ink', label: 'Trama de color', hint: 'Puntos grandes de una tinta, como un cómic o un cartel serigrafiado.', sample: 'f-hink' },
+  { value: 'photocopy', label: 'Fotocopia', hint: 'Blanco y negro quemado, con rayas y grano de fanzine.', sample: 'f-copy' },
+  { value: 'posterize', label: 'Serigrafía', hint: 'Tres planos de color: tinta oscura, un color y papel.', sample: 'f-poster' },
 ];
 
 /** Modos de fusión: cómo se mezcla la capa con lo que tiene debajo. */
@@ -67,6 +73,15 @@ export const BLEND_CHOICES: ChoiceOption[] = [
     .f-halftone { filter: grayscale(1) contrast(1.4); }
     .f-halftone::after { position: absolute; inset: 0; background: radial-gradient(circle, #15130f 32%, transparent 36%) 0 0 / 4px 4px; mix-blend-mode: screen; opacity: .9; content: ""; }
     .f-duotone { filter: grayscale(1) sepia(1) hue-rotate(185deg) saturate(4) contrast(1.15); }
+    .f-riso { filter: grayscale(1) contrast(1.3) sepia(1) hue-rotate(190deg) saturate(3.5); }
+    .f-riso::after { position: absolute; inset: 0; background: radial-gradient(circle, #ff48b0 34%, transparent 38%) 2px 1px / 5px 5px; mix-blend-mode: multiply; opacity: .75; content: ""; }
+    .f-lino { filter: grayscale(1) contrast(3.2) brightness(1.15) sepia(1) hue-rotate(190deg) saturate(6); }
+    .f-bitmap { filter: grayscale(1) contrast(2.2) sepia(1) hue-rotate(190deg) saturate(5); }
+    .f-bitmap::after { position: absolute; inset: 0; background: radial-gradient(circle, #fff 30%, transparent 34%) 0 0 / 3px 3px; mix-blend-mode: screen; opacity: .8; content: ""; }
+    .f-hink { filter: grayscale(1) contrast(2) sepia(1) hue-rotate(-35deg) saturate(6); }
+    .f-hink::after { position: absolute; inset: 0; background: radial-gradient(circle, transparent 40%, #fff 44%) 0 0 / 6px 6px; mix-blend-mode: screen; content: ""; }
+    .f-copy { filter: grayscale(1) contrast(2.8) brightness(1.1); }
+    .f-poster { filter: contrast(3) saturate(2.2) sepia(.35); }
     .cm-sample.b-normal, .cm-sample.b-multiply, .cm-sample.b-overlay, .cm-sample.b-screen { background: linear-gradient(135deg, #f6c21c 0 50%, #2257d4 50%); }
     .b-normal::after, .b-multiply::after, .b-overlay::after, .b-screen::after { position: absolute; inset: 18%; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff 0 18%, #e3392a 45%, #15130f 100%); content: ""; }
     .b-multiply::after { mix-blend-mode: multiply; }

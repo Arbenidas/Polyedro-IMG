@@ -36,6 +36,14 @@ export const TYPE = 'Special Elite';
 export const HAND = 'Caveat';
 export const MONO = 'Share Tech Mono';
 export const SANS = 'Space Grotesk Variable';
+/* Fuentes de Google que se cargan al usarlas (ver ensureFonts). */
+export const ROUND = 'Fredoka';
+export const SCRIPT = 'Great Vibes';
+export const MARKER = 'Permanent Marker';
+export const SCRAWL = 'Gochi Hand';
+export const BODONI = 'Bodoni Moda';
+export const PLAYFAIR = 'Playfair Display';
+export const BLACK = 'Archivo Black';
 
 export const HARD = (offset = 8, color = INK) => ({ color, blur: 0, offsetX: offset, offsetY: offset });
 export const SOFT = { color: 'rgba(24,18,10,0.28)', blur: 26, offsetX: 0, offsetY: 14 };
@@ -200,14 +208,28 @@ const DOODLES: Record<string, { d: string; fill?: boolean }> = {
   bracket: { d: 'M30 4 C 12 4, 14 46, 4 50 C 14 54, 12 96, 30 96' },
   zigzag: { d: 'M2 70 L14 30 L26 70 L38 30 L50 70 L62 30 L74 70 L86 30 L98 70' },
   plus: { d: 'M50 10 V90 M10 50 H90' },
+  spiral: { d: 'M52 50 C 52 44, 60 44, 60 51 C 60 60, 46 62, 43 52 C 39 39, 58 32, 67 42 C 79 55, 66 74, 48 73 C 28 72, 22 50, 32 36 C 44 18, 76 20, 86 40' },
+  'sparkle-line': { d: 'M50 6 C 53 36, 64 47, 94 50 C 64 53, 53 64, 50 94 C 47 64, 36 53, 6 50 C 36 47, 47 36, 50 6 Z' },
+  'star-line': { d: 'M50 6 L61 38 L95 39 L68 59 L78 92 L50 72 L22 92 L32 59 L5 39 L39 38 Z' },
+  'heart-line': { d: 'M50 86 C 12 60, 6 32, 28 19 C 41 12, 50 24, 50 31 C 50 24, 59 12, 72 19 C 94 32, 88 60, 50 86 Z' },
+  swoosh: { d: 'M20 20 L36 44 M50 8 L52 38 M80 18 L66 42' },
+  drops: { d: 'M30 10 C 18 30, 14 44, 26 50 C 38 54, 42 34, 30 10 Z M66 40 C 56 58, 54 70, 64 74 C 74 76, 78 60, 66 40 Z' },
+  flower: { d: 'M50 50 m-10 0 a10 10 0 1 0 20 0 a10 10 0 1 0 -20 0 M50 40 C 38 10, 62 10, 50 40 M60 50 C 90 38, 90 62, 60 50 M50 60 C 62 90, 38 90, 50 60 M40 50 C 10 62, 10 38, 40 50' },
+  cloud: { d: 'M22 72 C 6 72, 6 50, 22 50 C 20 30, 46 24, 52 40 C 58 24, 86 28, 80 50 C 96 52, 94 74, 78 72 Z' },
+  scribble: { d: 'M6 70 L30 30 L22 76 L48 26 L40 80 L68 28 L60 78 L94 34' },
+  'dashed-curve': { d: 'M4 90 C 20 40, 46 70, 52 46 C 58 22, 30 20, 40 40 C 52 64, 86 40, 96 8' },
+  bow: { d: 'M50 46 C 30 20, 6 30, 14 52 C 20 66, 40 56, 50 46 C 60 56, 80 66, 86 52 C 94 30, 70 20, 50 46 Z M50 46 L36 90 M50 46 L64 90' },
+  speech: { d: 'M14 16 H86 C 92 16, 94 20, 94 26 V62 C 94 68, 90 72, 84 72 H40 L22 90 L26 72 H16 C 10 72, 6 68, 6 62 V26 C 6 20, 10 16, 14 16 Z' },
+  burstline: { d: 'M50 4 L57 30 L82 18 L70 43 L96 50 L70 57 L82 82 L57 70 L50 96 L43 70 L18 82 L30 57 L4 50 L30 43 L18 18 L43 30 Z' },
 };
 
-export function doodle(kind: keyof typeof DOODLES, x: number, y: number, w: number, h: number, color = INK, o: Opt & { width?: number } = {}): E {
-  const { width = 5, ...rest } = o;
+export const DOODLE_KINDS = () => Object.keys(DOODLES);
+export function doodle(kind: keyof typeof DOODLES, x: number, y: number, w: number, h: number, color = INK, o: Opt & { width?: number; dash?: boolean } = {}): E {
+  const { width = 5, dash = false, ...rest } = o;
   const def = DOODLES[kind]!;
   const body = def.fill
     ? `<path d="${def.d}" fill="${color}"/>`
-    : `<path d="${def.d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+    : `<path d="${def.d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"${dash ? ` stroke-dasharray="${width * 2.6} ${width * 2.2}"` : ''}/>`;
   return svgEl(`Garabato ${kind}`, svgDoc(w, h, body, '0 0 100 100', ' preserveAspectRatio="none"'), x, y, w, h, rest);
 }
 
@@ -270,4 +292,52 @@ export function card(x: number, y: number, w: number, h: number, fill: string, o
 
 export function scene(background: string, elements: E[], dark = false): SocialCanvasScene {
   return { version: 1, width: W, height: H, background, elements: [grain(dark), ...elements] };
+}
+
+/* ───────────── Estilo redes (fotos de fondo, stickers recortados, etiquetas) ───────────── */
+
+/** Foto a sangre que cubre toda la lámina, con un velo oscuro opcional para que el texto se lea. */
+export function bleed(path: string, o: { dim?: number; tint?: string; filter?: E['imageFilter']; inks?: [string, string] } = {}): E[] {
+  const { dim = 0, tint = '#000000', filter, inks } = o;
+  const photoEl = img(path, 0, 0, W, H, { role: 'photo', name: 'Foto de fondo', imageFit: 'cover', ...(filter ? { imageFilter: filter } : {}), ...(inks ? { duotoneColors: inks } : {}) });
+  return dim > 0 ? [photoEl, rect(0, 0, W, H, tint, { opacity: dim, name: 'Velo' })] : [photoEl];
+}
+
+/** Recorte con borde blanco grueso, como un sticker de Canva o un recorte con tijera. */
+export function sticker(path: string, x: number, y: number, w: number, h: number, o: Opt & { border?: string; edge?: number } = {}): E {
+  const { border = '#ffffff', edge = 14, ...rest } = o;
+  return img(path, x, y, w, h, {
+    role: 'photo', name: 'Sticker', imageFit: 'contain', shadowPreset: 'studio-cutout',
+    dieCutBorder: { color: border, width: edge }, ...rest,
+  });
+}
+
+/** Etiqueta tipo burbuja de chat: el ancho se ajusta al texto. */
+export function chip(text: string, x: number, y: number, o: { bg?: string; ink?: string; font?: string; size?: number; rot?: number; stroke?: string } = {}): E[] {
+  const { bg = '#ffffff', ink = INK, font = SANS, size = 30, rot = 0, stroke } = o;
+  const w = Math.round(text.length * size * 0.56 + size * 1.4), h = Math.round(size * 1.9);
+  const shape = rect(x, y, w, h, bg, { radius: h / 2, rotation: rot, name: 'Etiqueta', ...(stroke ? { stroke, strokeWidth: 3 } : {}), shadow: { color: 'rgba(0,0,0,0.18)', blur: 14, offsetX: 0, offsetY: 6 } });
+  const p = at(x, y, 0, (h - size * 1.2) / 2, rot);
+  return [shape, txt(text, p.x, p.y, w, { fontFamily: font, fontSize: size, fontWeight: 600, fill: ink, textAlign: 'center', rotation: rot, anchor: shape.id })];
+}
+
+/** Letras de nota de rescate: cada letra en su propio papel, color y fuente. */
+export function ransom(text: string, x: number, y: number, size: number, seed = 3): E[] {
+  const r = rand(seed);
+  const fonts = [POSTER, SERIF, TYPE, BLACK, BODONI, MARKER];
+  const papers = [PAPER, YEL, PINK, SKY, '#111111', RED, MINT, CREAM];
+  const out: E[] = [];
+  let cx = x, cy = y;
+  for (const ch of text) {
+    if (ch === '\n') { cx = x; cy += size * 1.25; continue; }
+    if (ch === ' ') { cx += size * 0.45; continue; }
+    const paper = papers[Math.floor(r() * papers.length)]!;
+    const ink = paper === '#111111' || paper === RED ? CREAM : INK;
+    const w = size * (0.7 + r() * 0.25), h = size * (1.05 + r() * 0.2), rot = (r() - 0.5) * 14;
+    const piece = rect(cx, cy + (r() - 0.5) * size * 0.15, w, h, paper, { rotation: rot, shadow: { color: 'rgba(0,0,0,0.25)', blur: 6, offsetX: 2, offsetY: 3 }, name: `Recorte ${ch}` });
+    const p = at(piece.x, piece.y, 0, h * 0.08, rot);
+    out.push(piece, txt(ch, p.x, p.y, w, { fontFamily: fonts[Math.floor(r() * fonts.length)]!, fontSize: size * 0.82, fontWeight: 700, fill: ink, textAlign: 'center', lineHeight: 1.1, rotation: rot, anchor: piece.id }));
+    cx += w + size * 0.06;
+  }
+  return out;
 }

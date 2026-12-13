@@ -1,6 +1,6 @@
 import type { CollageTemplate } from '../collage-templates';
 import {
-  BLUE, CREAM, GREEN, HAND, INK, KRAFT, LILAC, MINT, MONO, NEWS, NIGHT, ORANGE, PAPER, PINK, POSTER, RED, SANS, SERIF, SKY, TYPE, YEL,
+  BLUE, CREAM, HAND, INK, KRAFT, LILAC, MINT, MONO, NEWS, NIGHT, ORANGE, PAPER, PINK, POSTER, RED, SANS, SERIF, SKY, TYPE, YEL,
   HARD, SOFT, burst, card, cutout, doodle, dot, halftone, mix, photo, pill, polaroid, rect, scene, sticky, svgEl, tape, torn, txt, type E,
 } from '../collage-kit';
 

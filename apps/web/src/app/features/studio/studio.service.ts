@@ -49,6 +49,10 @@ export type StudioStyleId =
   | "anatomy-grid"
   | "clay-editorial";
 export type IdeaRequest = { idea: string; format: IdeaFormat; approach?: IdeaApproach; style?: StudioStyleId; /** Estilo propio sacado de las referencias: sustituye a los estilos predeterminados. */ customStyle?: string; palette?: CarouselPalette; instruction?: string; referenceImageUrl?: string;
+  /** Fotos propias de la persona (retrato, producto…) para las láminas de Arte IA. */
+  photos?: string[];
+  /** Estética de una inspiración Arte IA que se copia tal cual al generar. */
+  styleLock?: { style: string; palette?: string[] };
   /** Guía según el tipo de publicación (marca personal, técnico, producto). */
   guidance?: string;
   /** Logo de la marca en data URL: se coloca como capa en cada lámina. */
@@ -137,7 +141,8 @@ export class StudioService {
   }
 
   private direct(request: IdeaRequest, research: IdeaPlan["research"], signal?: AbortSignal) {
-    const { logo, guidance, customStyle, ...direct } = request;
+    const { logo, guidance, customStyle, photos, styleLock, ...direct } = request;
+    if (photos?.length) Object.assign(direct, { instruction: [direct.instruction, `La persona adjunta ${photos.length === 1 ? "una foto propia" : `${photos.length} fotos propias`} (su retrato, su producto o su trabajo) que deben aparecer en la pieza. En el prompt de cada lámina donde salga, escribe literalmente "the attached photo" y descríbela como sujeto principal; no inventes otro sujeto en su lugar.`].filter(Boolean).join(" ").slice(0, 1200) });
     if (customStyle) Object.assign(direct, { style: `propio: ${customStyle}`.slice(0, 200) });
     const idea = guidance ? `${request.idea}\n\nTIPO DE PUBLICACIÓN: ${guidance}` : request.idea;
     return this.job<DirectedPiece>("direct", { ...direct, idea, brief: research.brief, sources: research.sources }, signal);
@@ -174,6 +179,8 @@ export class StudioService {
         approach: piece.approach ?? request.approach ?? "editorial",
         ...(request.style ? { style: request.style } : {}),
         ...(styleReferenceUrl ? { styleReferenceUrl } : {}),
+        ...(request.photos?.length ? { photos: request.photos } : {}),
+        ...(request.styleLock ? { styleLock: request.styleLock } : {}),
         colors: piece.colors, fonts: piece.fonts, imageStyle: piece.imageStyle, concept: piece.concept,
       },
     };
@@ -225,8 +232,8 @@ export class StudioService {
   }
 
   /** Lienzo vacío con un titular, para diseñar a mano. */
-  async createBlank(brandId: string, title: string, format: CanvasFormat, background = "#f5f2eb"): Promise<EditorialOutput> {
-    const scene = this.scene(format.width, format.height, background, this.headline(title || "Tu titular aquí", format.width, format.height, "#171613"));
+  async createBlank(brandId: string, title: string, format: CanvasFormat, background = "#f5f2eb", empty = false): Promise<EditorialOutput> {
+    const scene = this.scene(format.width, format.height, background, empty ? [] : this.headline(title || "Tu titular aquí", format.width, format.height, "#171613"));
     return this.createOutput(brandId, title || "Lienzo en blanco", scene, "Lienzo en blanco del estudio");
   }
 

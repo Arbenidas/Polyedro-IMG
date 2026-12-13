@@ -51,7 +51,7 @@
             <label class="sr-only" for="idea-text">Tu idea</label>
             <textarea id="idea-text" class="idea" name="idea" rows="2" maxlength="4000" [(ngModel)]="idea" [placeholder]="typeInfo().placeholder"
               (keydown.meta.enter)="generate()" (keydown.control.enter)="generate()"></textarea>
-            @if(!idea.trim()){
+            @if(!idea.trim() && !inspiration()){
               <div class="examples" aria-label="Ideas de ejemplo">
                 @for(example of typeInfo().examples; track example){
                   <button type="button" (click)="idea=example">{{example}}</button>
@@ -60,6 +60,44 @@
             }
           }
 
+          @if(inspiration(); as inspo){
+            <div class="inspo-chosen">
+              <img [src]="inspo.image" alt="">
+              <div>
+                <span class="label">Inspiración elegida</span>
+                <strong>{{inspo.title}}</strong>
+                <small>Copiamos su estética ({{inspo.style}}) con tu texto y tus fotos. No repetimos su contenido.</small>
+                @if(inspo.example && !idea.trim() && type()!=='product'){<button type="button" class="ex-chip" (click)="idea=inspo.example!">Ej.: {{inspo.example}}</button>}
+              </div>
+              <button type="button" class="ref-x" (click)="clearInspiration()" aria-label="Quitar inspiración"><poly-icon name="x" [size]="12" /></button>
+            </div>
+          }
+
+          @if(approach()==='full-ai'){
+            <div class="refs photos-block">
+              <div class="refs-head">
+                <span class="label"><poly-icon name="image" [size]="14" />Tus fotos <em>opcional</em></span>
+              </div>
+              <p class="photos-help">{{inspiration()?.photoHint || 'Tu retrato, tu producto o tu local: la IA los pone en la imagen tal cual, con el estilo elegido.'}}</p>
+              <div class="ref-row">
+                @for(ph of photos(); track ph.id; let i = $index){
+                  <figure class="ref">
+                    <img [src]="ph.url" alt="Tu foto {{i+1}}">
+                    <button type="button" class="ref-x" (click)="removePhoto(ph.id)" aria-label="Quitar foto {{i+1}}"><poly-icon name="x" [size]="12" /></button>
+                  </figure>
+                }
+                @if(photos().length < 3){
+                  <label class="ref-add">
+                    <poly-icon name="upload" [size]="18" />
+                    <span>{{photos().length ? 'Añadir otra' : 'Elegir fotos'}}</span>
+                    <input type="file" accept="image/*" multiple (change)="onPickPhotos($any($event.target))">
+                  </label>
+                }
+              </div>
+            </div>
+          }
+
+          @if(!inspiration()){
           <div class="refs" [class.drag]="dragging()" (dragover)="$event.preventDefault(); dragging.set(true)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
             <div class="refs-head">
               <span class="label"><poly-icon name="image" [size]="14" />Referencias <em>opcional</em></span>
@@ -115,6 +153,7 @@
               }
             }
           </div>
+          }
         </section>
       </div>
 
@@ -136,6 +175,19 @@
             <small>{{refsSummary() ? 'Vemos ' + refsSummary() : 'Copiamos su estética con contenido nuevo'}}</small>
             <em>Desmarca «usar como estilo» para volver a los estilos predeterminados</em>
           </div>
+        } @else if(inspiration(); as inspo){
+          <div class="card-stage">
+            <button type="button" class="card-face zoomable" data-dir="next" (click)="openInspiration(inspo)" aria-label="Ver la inspiración en grande">
+              <span class="badge">Inspiración</span>
+              <img [src]="inspo.image" [alt]="inspo.title" (load)="$any($event.target).classList.add('ready')">
+            </button>
+          </div>
+          <div class="card-meta" data-dir="next">
+            <strong>{{inspo.title}}</strong>
+            <small>{{inspo.style}}</small>
+            <em>{{inspo.detail}}</em>
+          </div>
+          <button type="button" class="link" (click)="clearInspiration()">Volver a los estilos</button>
         } @else if(activeComposition(); as comp){
           <div class="card-face">
             @if(comp.thumbnailDataUrl){<img [src]="comp.thumbnailDataUrl" [alt]="comp.name">}
@@ -201,7 +253,59 @@
     @else if(error()){<p class="error" role="alert">{{error()}}</p>}
   </form>
 
+  <!-- Inspiración Arte IA: láminas reales para copiar su estética con contenido propio -->
+  <section class="inspo" aria-labelledby="inspo-title">
+    <header class="inspo-head">
+      <div>
+        <h2 id="inspo-title" class="poster">Inspiración <em>Arte IA</em></h2>
+        <p>Elige una imagen que te guste y crea la tuya con ese mismo estilo, con tu texto y tus fotos.</p>
+      </div>
+      <div class="inspo-filters" role="tablist" aria-label="Filtrar inspiración">
+        <button type="button" role="tab" [attr.aria-selected]="inspoFilter()==='all'" (click)="inspoFilter.set('all')">Todas</button>
+        <button type="button" role="tab" [attr.aria-selected]="inspoFilter()==='personal'" (click)="inspoFilter.set('personal')">Marca personal</button>
+        <button type="button" role="tab" [attr.aria-selected]="inspoFilter()==='technical'" (click)="inspoFilter.set('technical')">Técnico</button>
+        <button type="button" role="tab" [attr.aria-selected]="inspoFilter()==='product'" (click)="inspoFilter.set('product')">Producto</button>
+        @if(mine().length){<button type="button" role="tab" [attr.aria-selected]="inspoFilter()==='mine'" (click)="inspoFilter.set('mine')">Tuyas <span>{{mine().length}}</span></button>}
+      </div>
+    </header>
+    <ul class="inspo-grid">
+      @for(p of shownInspirations(); track p.id; let i = $index){
+        <li [style.--i]="i % 10">
+          <button type="button" class="inspo-card" [class.on]="inspiration()?.id===p.id" (click)="openInspiration(p)" [attr.aria-label]="'Ver inspiración ' + p.title">
+            <img [src]="p.image" alt="" loading="lazy">
+            @if(p.mine){<span class="inspo-mine">Tuya</span>}
+            <span class="inspo-meta"><strong>{{p.title}}</strong><small>{{p.style}}</small></span>
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+
 </main>
+
+  @if(inspoDetail(); as d){
+    <div class="gallery-backdrop" animate.leave="closing" (click)="inspoDetail.set(null)">
+      <div class="inspo-viewer" role="dialog" aria-modal="true" aria-labelledby="inspo-view-title" (click)="$event.stopPropagation()">
+        <figure class="inspo-big">
+          <img [src]="d.image" [alt]="d.title">
+          <button type="button" class="nav prev" (click)="inspoStep(-1)" aria-label="Anterior"><poly-icon name="arrow-left" [size]="16" /></button>
+          <button type="button" class="nav next" (click)="inspoStep(1)" aria-label="Siguiente"><poly-icon name="arrow-right" [size]="16" /></button>
+        </figure>
+        <div class="inspo-info">
+          <span class="tape-label">{{d.style}}</span>
+          <h2 id="inspo-view-title">{{d.title}}</h2>
+          <p>{{d.detail}}</p>
+          <ol class="inspo-how">
+            <li>Escribe tu propio texto o idea.</li>
+            <li>Opcional: {{d.photoHint || 'sube tus fotos (tu retrato, tu producto o tu local) y saldrán en la imagen.'}}</li>
+            <li>Creamos una imagen nueva con este estilo. No copiamos su texto ni su tema.</li>
+          </ol>
+          <button type="button" class="primary-studio" (click)="useInspiration(d)"><poly-icon name="sparkles" [size]="15" /><span>Usar como inspiración</span></button>
+          <button type="button" class="link" (click)="inspoDetail.set(null)">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  }
 
   <!-- Revisión del contenido antes de generar las imágenes -->
   @if(plan(); as p){

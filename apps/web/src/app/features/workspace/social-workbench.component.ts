@@ -1,9 +1,10 @@
-import { AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, OnDestroy, Output, QueryList, SimpleChanges, ViewChild, ViewChildren, signal, effect, untracked } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, OnDestroy, Output, QueryList, SimpleChanges, ViewChild, ViewChildren, signal, computed, effect, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import type { Dossier, LocalTechnique, LocalVisualPrompt, ResearchSource, SocialArtDirection, SocialBlendMode, SocialCanvasElement, SocialCanvasScene, SocialDesign, SocialImageFilter, SocialSlide } from '@polyedro/contracts';
 import { SocialCanvasComponent } from './social-canvas.component';
-import { isLocked, renderSocialScene, type AssetResolver } from './social-canvas';
+import { FILTER_INKS, isLocked, renderSocialScene, type AssetResolver } from './social-canvas';
+import { LIBRARY, TEXT_COMBOS, type LibraryItem } from './element-library';
 import { CutoutEditorComponent, type CutoutEditorSource, type CutoutSaveEvent } from '../editor/cutout-editor.component';
 import { WorkbenchVisualsService, assetReference } from './workbench-visuals.service';
 import { ART_DIRECTIONS } from './social-layout';
@@ -14,6 +15,7 @@ import { bringLayerToFront, insertLayerBeforeText, moveLayerBefore, recolorScene
 import { auditCarousel, type CarouselIssue } from './carousel-audit';
 import { IconComponent, type IconName } from '../../shared/icon.component';
 import { BLEND_CHOICES, ChoiceMenuComponent, IMAGE_FILTER_CHOICES } from './choice-menu.component';
+import { ensureFonts, sceneFamilies } from '../studio/director-compose';
 import { TemplateThumbCache, searchCollageTemplates, type CollageTemplate, type CollageTemplateCategory } from './collage-templates';
 import { SLIDE_RECIPES, buildRecipeScene, type SlideRecipeCategory, type SlideRecipeId } from './slide-recipes';
 import { PublicAssetsService, type PublicAssetItem, type PublicAssetKind } from '../studio/public-assets.service';
@@ -31,6 +33,16 @@ export const WORKBENCH_FONTS = [
   { id: 'Share Tech Mono', label: 'Share Tech Mono' },
   { id: 'Caveat', label: 'Caveat' },
   { id: 'Special Elite', label: 'Special Elite (máquina)' },
+  { id: 'Fredoka', label: 'Fredoka (redonda)' },
+  { id: 'Great Vibes', label: 'Great Vibes (cursiva)' },
+  { id: 'Playfair Display', label: 'Playfair Display' },
+  { id: 'Bodoni Moda', label: 'Bodoni Moda' },
+  { id: 'Archivo Black', label: 'Archivo Black' },
+  { id: 'Bebas Neue', label: 'Bebas Neue' },
+  { id: 'Permanent Marker', label: 'Permanent Marker (rotulador)' },
+  { id: 'Gochi Hand', label: 'Gochi Hand (a mano)' },
+  { id: 'Unbounded', label: 'Unbounded' },
+  { id: 'Syne', label: 'Syne' },
 ];
 
 export const IMAGE_STYLE_CARDS: Array<{ id: LocalTechnique; label: string; tag: string; swatch: string; icon: IconName; mode: 'object' | 'illustration' }> = [
@@ -165,7 +177,8 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
   readonly collageLimit = signal(8);
   readonly templateCategories: Array<{ id: SlideRecipeCategory | CollageTemplateCategory | 'all'; label: string }> = [
     { id: 'all', label: 'Todas' },
-    { id: 'personal', label: 'Marca personal' }, { id: 'explica', label: 'Explicar' }, { id: 'diagrama', label: 'Diagramas' }, { id: 'producto', label: 'Productos' },
+    { id: 'redes', label: 'Redes' }, { id: 'personal', label: 'Marca personal' }, { id: 'explica', label: 'Explicar' }, { id: 'diagrama', label: 'Diagramas' },
+    { id: 'producto', label: 'Productos' }, { id: 'tecnologia', label: 'Tecnología' }, { id: 'imprenta', label: 'Imprenta' },
     { id: 'portada', label: 'Portada' }, { id: 'contenido', label: 'Contenido' },
     { id: 'datos', label: 'Datos' }, { id: 'visual', label: 'Visual' }, { id: 'cierre', label: 'Cierre' },
   ];
@@ -191,21 +204,26 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
   /** Plantillas por capas (collage): diseños completos con su propia paleta y tipografía. */
   collageEntries(): CollageTemplate[] {
     const cat = this.templateCategory();
-    const collageCats: string[] = ['personal', 'explica', 'diagrama', 'producto'];
+    const collageCats: string[] = ['redes', 'personal', 'explica', 'diagrama', 'producto', 'tecnologia', 'imprenta'];
     if (cat !== 'all' && !collageCats.includes(cat)) return [];
     return searchCollageTemplates(this.templateQuery(), cat as CollageTemplateCategory | 'all');
   }
   shownCollage() { return this.collageEntries().slice(0, this.collageLimit()); }
   moreCollage() { this.collageLimit.update(n => n + 8); this.scheduleTemplateThumbs(); }
   collageThumb(t: CollageTemplate) { return this.showroomThumbs()['collage:' + t.id]; }
-  useCollage(t: CollageTemplate) {
+  private async collageScene(t: CollageTemplate) {
+    const scene = t.build();
+    await ensureFonts(sceneFamilies([scene])).catch(() => undefined);
+    return scene;
+  }
+  async useCollage(t: CollageTemplate) {
     const slide = this.slide() ?? this.slides[0];
     if (!slide) return;
-    this.emit(slide, t.build());
+    this.emit(slide, await this.collageScene(t));
     this.notice.set(`Plantilla «${t.name}» aplicada a esta lámina.`);
   }
-  addCollageSlide(t: CollageTemplate) {
-    this.addSlide.emit(t.build());
+  async addCollageSlide(t: CollageTemplate) {
+    this.addSlide.emit(await this.collageScene(t));
     this.scheduleThumbs();
     this.notice.set(`Nueva lámina con la plantilla «${t.name}».`);
   }
@@ -224,7 +242,7 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
       if (cached) { existing[key] = cached; this.showroomThumbs.set({ ...existing }); continue; }
       if (run !== this.templateRun || this.panel() !== 'templates') return;
       try {
-        const url = URL.createObjectURL(await renderSocialScene(t.build(), this.resolveAsset, 0.34));
+        const url = URL.createObjectURL(await renderSocialScene(await this.collageScene(t), this.resolveAsset, 0.34));
         this.thumbCache.small.set(t.id, url);
         existing[key] = url;
         this.showroomThumbs.set({ ...existing });
@@ -513,6 +531,77 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
     this.patchElement({ imageFilter: filter === 'none' ? undefined : filter });
   }
 
+  /** Filtros que se imprimen con tintas: se pueden cambiar de color. */
+  readonly inkFilters: SocialImageFilter[] = ['duotone', 'risograph', 'lino', 'bitmap', 'halftone-ink', 'posterize'];
+  /** Parejas de tintas de risografía reales (Riso Blue, Fluo Pink, Yellow, Teal, Red…). */
+  readonly inkPresets: Array<{ label: string; inks: [string, string] }> = [
+    { label: 'Azul + rosa fluor', inks: ['#2257D4', '#FF48B0'] },
+    { label: 'Teal + amarillo', inks: ['#00838A', '#FFD400'] },
+    { label: 'Morado + naranja', inks: ['#5B2DBF', '#FF6C2F'] },
+    { label: 'Rojo + azul', inks: ['#E3392A', '#2257D4'] },
+    { label: 'Verde + rosa', inks: ['#00A95C', '#FF48B0'] },
+    { label: 'Negro + amarillo', inks: ['#15130F', '#F6C21C'] },
+    { label: 'Azul sobre papel', inks: ['#1F3FD1', '#F3EEE2'] },
+    { label: 'Rojo sobre papel', inks: ['#E3392A', '#F3EEE2'] },
+  ];
+  hasInks(el: SocialCanvasElement | null | undefined) { return !!el?.imageFilter && this.inkFilters.includes(el.imageFilter); }
+  /** Los filtros de una sola tinta solo usan la primera; la segunda es el papel. */
+  singleInk(el: SocialCanvasElement) { return el.imageFilter === 'lino' || el.imageFilter === 'bitmap' || el.imageFilter === 'halftone-ink'; }
+  filterInks(el: SocialCanvasElement): [string, string] {
+    return el.duotoneColors ?? FILTER_INKS[el.imageFilter ?? 'duotone'] ?? ['#161514', '#E85527'];
+  }
+  setFilterInk(index: 0 | 1, color: string) {
+    const el = this.element();
+    if (!el || el.type !== 'image') return;
+    const inks = [...this.filterInks(el)] as [string, string];
+    inks[index] = color;
+    this.patchElement({ duotoneColors: inks });
+  }
+  setInkPreset(inks: [string, string]) { this.patchElement({ duotoneColors: [...inks] as [string, string] }); }
+  resetInks() { this.patchElement({ duotoneColors: undefined }); }
+
+  readonly library = LIBRARY;
+  readonly textCombos = TEXT_COMBOS;
+  readonly libColors = ['#ffffff', '#15130f', '#ffb3d6', '#ff48b0', '#f6c21c', '#e3392a', '#2257d4', '#c8ff3d'];
+  libGroup = signal(LIBRARY[0].id);
+  libColor = signal('#ffffff');
+  currentLibGroup() { return this.library.find(g => g.id === this.libGroup()) ?? this.library[0]; }
+  /** Vista previa de los garabatos en el color elegido. */
+  readonly tintedPreviews = computed(() => {
+    const color = this.libColor(), out: Record<string, string> = {};
+    for (const g of this.library) if (g.tinted) for (const item of g.items) {
+      const svg = item.build(0, 0, color)[0]?.svg;
+      if (svg) out[item.id] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+    return out;
+  });
+
+  /** Pega piezas de la biblioteca en el centro de la lámina y deja la primera seleccionada. */
+  private pasteCount = 0;
+  private pasteElements(elements: SocialCanvasElement[]) {
+    const slide = this.slide() ?? this.slides[0];
+    if (!slide?.scene || !elements.length) return;
+    // Cada pieza nueva cae un poco desplazada para que no tape a la anterior (como al pegar en Canva).
+    const full = elements.length === 1 && elements[0].width >= slide.scene.width && elements[0].height >= slide.scene.height;
+    const step = full ? 0 : ((this.pasteCount++ % 6) - 2.5) * 44;
+    if (step) elements = elements.map(e => ({ ...e, x: Math.round(e.x + step), y: Math.round(e.y + step) }));
+    this.emit(slide, { ...slide.scene, elements: [...slide.scene.elements, ...elements] });
+    const pick = elements.find(e => e.type !== 'text' && !e.locked) ?? elements[0];
+    setTimeout(() => { this.activeSlide.set(slide.id!); this.canvas()?.select(pick.id); }, 60);
+  }
+  addLibraryItem(item: LibraryItem) {
+    const slide = this.slide() ?? this.slides[0];
+    if (!slide?.scene) return;
+    this.pasteElements(item.build(slide.scene.width / 2, slide.scene.height / 2, this.libColor()));
+  }
+  async addTextCombo(combo: (typeof TEXT_COMBOS)[number]) {
+    const slide = this.slide() ?? this.slides[0];
+    if (!slide?.scene) return;
+    const els = combo.build(slide.scene.width / 2, slide.scene.height / 2);
+    await ensureFonts([...new Set(els.map(e => e.fontFamily).filter((f): f is string => !!f))]).catch(() => undefined);
+    this.pasteElements(els);
+  }
+
   toggleDieCutBorder(layer = this.element()) {
     if (!layer || layer.type !== 'image') return;
     this.patchLayer(layer.id, {
@@ -593,7 +682,10 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
     const current = String(this.value('textAlign', 'left'));
     this.format({ textAlign: current === 'left' ? 'center' : current === 'center' ? 'right' : 'left' });
   }
-  setFont(fontFamily: string) { this.format({ fontFamily }); }
+  async setFont(fontFamily: string) {
+    await ensureFonts([fontFamily]).catch(() => undefined);
+    this.format({ fontFamily });
+  }
 
   addTextPreset(kind: 'title' | 'subtitle' | 'body' | 'kicker') {
     const slide = this.slide() ?? this.slides[0];
@@ -1395,6 +1487,7 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
     const opening = this.panel() !== value;
     this.panel.set(opening ? value : null);
     if (value === 'templates' && opening) this.scheduleTemplateThumbs();
+    if ((value === 'text' || value === 'shapes') && opening) void ensureFonts([...new Set(TEXT_COMBOS.map(c => c.font))]).catch(() => undefined);
     if (value === 'design' && opening) {
       this.directionId = this.currentDirection();
       this.releaseDirectionPreview();

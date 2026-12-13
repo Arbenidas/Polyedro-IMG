@@ -36,7 +36,7 @@ export type DirectedPiece = {
   slides: DirectedSlide[]; sources: Array<{ title: string; url: string }>; model: string;
 };
 /** Estilo común de la pieza, para generar sus imágenes después. */
-export type DirectorDesign = { approach?: "editorial" | "full-ai"; style?: string; styleReferenceUrl?: string; colors: DirectedColors; fonts: DirectedFonts; imageStyle: string; concept: string };
+export type DirectorDesign = { approach?: "editorial" | "full-ai"; style?: string; styleReferenceUrl?: string; /** Fotos propias (data URL) que deben salir en las láminas de Arte IA. */ photos?: string[]; /** Estética fija de una inspiración: manda sobre el estilo que escriba el director. */ styleLock?: { style: string; palette?: string[] }; colors: DirectedColors; fonts: DirectedFonts; imageStyle: string; concept: string };
 
 /** Imagen pendiente: el editor la genera y la pone en el hueco `elementId`. */
 export type PendingArt = { slideId: string; elementId: string; kind: "cutout" | "photo" | "illustration" | "background" | "full-slide"; slideIndex?: number; prompt: string; width: number; height: number; negativeSpace?: string; rotation?: number; failed?: string };
@@ -50,6 +50,7 @@ const GOOGLE: Record<string, number[]> = {
   "Playfair Display": [400, 700, 900], "Bebas Neue": [400], "DM Serif Display": [400], "Syne": [400, 700, 800], "Archivo Black": [400],
   "Fraunces": [400, 700, 900], "Unbounded": [400, 700, 900], "Sora": [400, 600, 800], "Bricolage Grotesque": [400, 600, 800],
   "Space Mono": [400, 700], "Oswald": [400, 600, 700], "Big Shoulders Display": [400, 700, 900], "Manrope": [400, 600, 800], "Libre Caslon Text": [400, 700],
+  "Fredoka": [400, 600, 700], "Great Vibes": [400], "Permanent Marker": [400], "Gochi Hand": [400], "Bodoni Moda": [400, 700, 900],
 };
 const LOCAL: Record<string, number[]> = { "Anton": [400], "Instrument Serif": [400], "Caveat": [400, 700], "Share Tech Mono": [400], "Merriweather": [400, 700] };
 

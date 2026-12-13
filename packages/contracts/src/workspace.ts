@@ -34,7 +34,7 @@ export type SocialTextRun = {start:number;end:number;style:SocialTextStyle};
 /** Shared provenance. Hosted providers do not expose a seed or sampler steps. */
 export type LocalGeneration = {prompt:LocalVisualPrompt;description:string;seed?:number;model:string;provider?:string;mode?:"object"|"illustration";steps?:number;width:number;height:number;createdAt:string;originalAssetId?:string;originalAssetPath?:string;maskAssetId?:string;maskAssetPath?:string;cutoutStyle?:{outlineColor:string;outlineWidth:number;shadowBlur:number};cutoutFailed?:boolean;cutoutError?:string;seconds?:number;peakMlxGb?:number};
 export type SocialBlendMode = "normal" | "multiply" | "screen" | "overlay" | "darken" | "lighten";
-export type SocialImageFilter = "none" | "bw-contrast" | "halftone-bw" | "duotone";
+export type SocialImageFilter = "none" | "bw-contrast" | "halftone-bw" | "duotone" | "risograph" | "lino" | "bitmap" | "halftone-ink" | "photocopy" | "posterize";
 export type SocialShadowPreset = "none" | "soft-card" | "studio-cutout" | "sticky-note" | "hard-offset";
 export type SocialCanvasElementType = "text" | "rect" | "circle" | "ellipse" | "line" | "image" | "svg";
 export type SocialCanvasElement = {

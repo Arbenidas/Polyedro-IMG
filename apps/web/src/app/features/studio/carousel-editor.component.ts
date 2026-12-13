@@ -243,11 +243,15 @@ export class CarouselEditorComponent implements OnInit, OnDestroy {
           const result = await this.openai.generate({
             operation: "full-slide",
             prompt: item.prompt,
-            style: `${design.imageStyle} Concept: ${design.concept}`.slice(0, 2800),
-            palette: [colors.background, colors.surface, colors.accent, colors.accent2, colors.ink],
+            // Con una inspiración, su estética manda: el estilo del director solo aporta el concepto.
+            style: (design.styleLock ? `${design.styleLock.style} Keep this exact look; adapt only the subject and text. Concept: ${design.concept}` : `${design.imageStyle} Concept: ${design.concept}`).slice(0, 2800),
+            palette: design.styleLock?.palette?.length ? design.styleLock.palette : [colors.background, colors.surface, colors.accent, colors.accent2, colors.ink],
             slideIndex: item.slideIndex ?? 0,
             slideCount: content.slides?.length ?? total,
             ...(refImg ? { referenceImage: refImg, referenceKind: useCoverRef ? "cover" : "style" } : {}),
+            // Las fotos propias van en la portada y en las láminas cuyo prompt las pide.
+            ...(design.styleLock ? { styleLocked: true } : {}),
+            ...(design.photos?.length && ((item.slideIndex ?? 0) === 0 || /attached photo|foto propia/i.test(item.prompt)) ? { contentImages: design.photos } : {}),
             quality: "high",
           });
           imageDataUrl = result.image;

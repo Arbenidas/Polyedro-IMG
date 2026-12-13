@@ -7,6 +7,14 @@ import { HeadlineDirective, MagnetDirective } from "../../shared/motion";
 import { COLLAGE_CATEGORIES, COLLAGE_TEMPLATES, TemplateThumbCache, searchCollageTemplates, type CollageTemplate, type CollageTemplateCategory } from "../workspace/collage-templates";
 import { renderSocialScene } from "../workspace/social-canvas";
 import { StudioService } from "./studio.service";
+import { ensureFonts, sceneFamilies } from "./director-compose";
+
+/** Escena de la plantilla con sus fuentes ya cargadas (algunas vienen de Google Fonts). */
+async function readyScene(t: CollageTemplate) {
+  const scene = t.build();
+  await ensureFonts(sceneFamilies([scene])).catch(() => undefined);
+  return scene;
+}
 
 const noAsset = async (path: string) => path;
 
@@ -61,7 +69,7 @@ export class TemplatesShowroomComponent implements OnInit, OnDestroy {
         if (run !== this.run || this.destroyed) return;
         const t = queue.shift()!;
         try {
-          const blob = await renderSocialScene(t.build(), noAsset, 0.34);
+          const blob = await renderSocialScene(await readyScene(t), noAsset, 0.34);
           const url = URL.createObjectURL(blob);
           this.cache.small.set(t.id, url);
           this.thumbs.update(m => ({ ...m, [t.id]: url }));
@@ -78,7 +86,7 @@ export class TemplatesShowroomComponent implements OnInit, OnDestroy {
     if (!this.viewer?.nativeElement.open) this.viewer?.nativeElement.showModal();
     if (!this.cache.large.has(t.id)) {
       try {
-        const url = URL.createObjectURL(await renderSocialScene(t.build(), noAsset, 0.75));
+        const url = URL.createObjectURL(await renderSocialScene(await readyScene(t), noAsset, 0.75));
         this.cache.large.set(t.id, url);
         if (this.open()?.id === t.id) this.openImage.set(url);
       } catch { /* se queda la miniatura */ }

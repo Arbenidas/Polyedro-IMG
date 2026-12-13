@@ -201,7 +201,9 @@ async function fullSlideGenerate(body: Record<string, unknown>, q: Quality): Pro
   const prompt = text(body.prompt, "prompt", 3200);
   const styleBible = text(body.style, "style", 3000, false);
   const paletteList = colors(body.palette);
-  const typographyGuard = ` CRITICAL CRAFT & SAFE-ZONE RULES: Design must look genuinely human-crafted by a top editorial/Swiss print studio (tactile paper/clean matte surfaces, strict 8pt grid alignment, 60-30-10 color balance, crisp high-contrast value separation). NEVER use generic dark-neon AI clichés, glowing cyan/purple glassmorphism, futuristic robots, or glowing brains. ${portraitOk ? "SAFE ZONE: the canvas is exactly 4:5 (the final post) — keep ALL text, cards, icons and buttons inside the middle 86% of the height and 88% of the width, with calm background in the outer margins; nothing touches the edges. " : "SAFE ZONE: Generated at 2:3 (1024x1536) and cropped to 4:5 (1080x1350) — keep ALL text, headlines, cards, icons, and CTA buttons strictly inside the vertical middle 72% (14% clean background margin top & bottom) and inside the horizontal middle 84%. TRIM: the top 9% and bottom 9% bands are cut away, so they hold ONLY background texture. "}LIGHTING: the page background is evenly lit and the same tone edge to edge — no dark corners, vignette, smoke, fog or burnt edges; any photographic mood applies only to the photographed object. Render every quoted Spanish text string verbatim with 100% accurate Spanish spelling, accents (á, é, í, ó, ú, ñ, ¿, ¡), crisp kerning, and zero garbled letters or watermarks.`;
+  // Con una inspiración elegida, su fondo y su técnica mandan (p. ej. foto oscura a sangre): no se fuerza el papel claro.
+  const locked = body.styleLocked === true;
+  const typographyGuard = ` CRITICAL CRAFT & SAFE-ZONE RULES: ${locked ? "Follow the VISUAL DESIGN SYSTEM above literally — its background (dark photo, paper, mat…), technique and color mood win over any generic preference. Keep it crisp, legible and well aligned." : "Design must look genuinely human-crafted by a top editorial/Swiss print studio (tactile paper/clean matte surfaces, strict 8pt grid alignment, 60-30-10 color balance, crisp high-contrast value separation)."} NEVER use generic dark-neon AI clichés, glowing cyan/purple glassmorphism, futuristic robots, or glowing brains. ${portraitOk ? "SAFE ZONE: the canvas is exactly 4:5 (the final post) — keep ALL text, cards, icons and buttons inside the middle 86% of the height and 88% of the width, with calm background in the outer margins; nothing touches the edges. " : "SAFE ZONE: Generated at 2:3 (1024x1536) and cropped to 4:5 (1080x1350) — keep ALL text, headlines, cards, icons, and CTA buttons strictly inside the vertical middle 72% (14% clean background margin top & bottom) and inside the horizontal middle 84%. TRIM: the top 9% and bottom 9% bands are cut away, so they hold ONLY background texture. "}${locked ? "LIGHTING: no vignette, smoke, fog or burnt edges. " : "LIGHTING: the page background is evenly lit and the same tone edge to edge — no dark corners, vignette, smoke, fog or burnt edges; any photographic mood applies only to the photographed object. "}Render every quoted Spanish text string verbatim with 100% accurate Spanish spelling, accents (á, é, í, ó, ú, ñ, ¿, ¡), crisp kerning, and zero garbled letters or watermarks.`;
   const colorLine = paletteList.length ? ` Core color palette: ${paletteList.join(", ")}.` : "";
   const slideNo = typeof body.slideIndex === "number" && body.slideIndex >= 0 ? Math.floor(body.slideIndex) + 1 : 0;
   const slideTotal = typeof body.slideCount === "number" && body.slideCount > 0 ? Math.floor(body.slideCount) : 0;
@@ -211,20 +213,31 @@ async function fullSlideGenerate(body: Record<string, unknown>, q: Quality): Pro
   const reference = typeof body.referenceImage === "string" ? body.referenceImage.trim() : "";
   const referenceKind = body.referenceKind === "style" ? "style" : "cover";
   const refMatch = /^data:(image\/(?:png|jpeg|webp));base64,(.+)$/.exec(reference);
-  if (refMatch) {
+  // Fotos propias de la persona (su retrato, su producto…): deben aparecer tal cual en la lámina.
+  const photos = (Array.isArray(body.contentImages) ? body.contentImages : [])
+    .filter((x): x is string => typeof x === "string" && x.length < 6_000_000)
+    .map(x => /^data:(image\/(?:png|jpeg|webp));base64,(.+)$/.exec(x.trim()))
+    .filter((m): m is RegExpExecArray => !!m)
+    .slice(0, 3);
+  if (refMatch || photos.length) {
     try {
       await ensureBestModel();
       if (imageModel !== "dall-e-3") {
-        const bytes = Uint8Array.from(atob(refMatch[2]!), c => c.charCodeAt(0));
+        const blob = (m: RegExpExecArray) => new Blob([Uint8Array.from(atob(m[2]!), c => c.charCodeAt(0))], { type: m[1] });
         const form = new FormData();
         form.append("model", imageModel);
         form.append("size", SLIDE_SIZE());
         form.append("quality", q);
-        form.append("image", new Blob([bytes], { type: refMatch[1] }), referenceKind === "style" ? "style-reference.jpg" : "reference-cover.png");
-        const lead = referenceKind === "style"
-          ? "Use the attached poster image strictly as a VISUAL ART-DIRECTION REFERENCE. Inherit its exact graphic design style, surface material/texture, lighting, shadow realism, typography treatment (such as paper strips, die-cut outlines, sticky notes, hand-drawn doodles, halftone cutouts, Swiss grid lines, or fluid masks), and print grain finish. Do NOT copy any text, words, or specific subject from the reference. Create a completely original publication slide with the new Spanish content and visuals below:"
-          : "Create the NEXT slide in the exact same editorial Instagram/LinkedIn carousel series as the attached cover slide. Match the EXACT same background surface texture, lighting, color palette, typography hierarchy, graphic accents, shadow treatment, and print finish — do NOT copy the previous slide's text or topic. Replace ALL text and visuals with this new slide:";
-        form.append("prompt", `${lead}\n\n${fullInstruction}`);
+        const field = (refMatch ? 1 : 0) + photos.length > 1 ? "image[]" : "image";
+        if (refMatch) form.append(field, blob(refMatch), referenceKind === "style" ? "style-reference.jpg" : "reference-cover.png");
+        photos.forEach((m, i) => form.append(field, blob(m), `photo-${i + 1}.jpg`));
+        const refLead = !refMatch ? ""
+          : referenceKind === "style"
+          ? `Use the ${photos.length ? "FIRST attached image" : "attached poster image"} strictly as a VISUAL ART-DIRECTION REFERENCE. Inherit its exact graphic design style, surface material/texture, lighting, shadow realism, typography treatment (such as paper strips, die-cut outlines, sticky notes, hand-drawn doodles, halftone cutouts, Swiss grid lines, or fluid masks), and print grain finish. Do NOT copy any text, words, or specific subject from the reference. Create a completely original publication slide with the new Spanish content and visuals below.`
+          : `Create the NEXT slide in the exact same editorial Instagram/LinkedIn carousel series as the ${photos.length ? "FIRST attached image (the cover slide)" : "attached cover slide"}. Match the EXACT same background surface texture, lighting, color palette, typography hierarchy, graphic accents, shadow treatment, and print finish — do NOT copy the previous slide's text or topic. Replace ALL text and visuals with this new slide.`;
+        const photoLead = !photos.length ? ""
+          : ` ${refMatch ? `The other ${photos.length === 1 ? "attached image is a REAL PHOTO" : `${photos.length} attached images are REAL PHOTOS`}` : `The attached ${photos.length === 1 ? "image is a REAL PHOTO" : "images are REAL PHOTOS"}`} supplied by the client (their own face, product, place or work). Feature ${photos.length === 1 ? "it" : "them"} as the main subject of the slide: keep the person's identity, the product's exact shape, label and colors faithful; you may cut out, crop, frame or restyle ${photos.length === 1 ? "it" : "them"} to match the design technique (for example die-cut sticker, halftone, risograph or photocopy treatment), but never replace ${photos.length === 1 ? "it" : "them"} with an invented subject.`;
+        form.append("prompt", `${refLead}${photoLead}\n\n${fullInstruction}`);
         const send = () => sendWithFormat(() => { form.delete("output_format"); form.delete("output_compression"); appendFormat(form); return fetch("https://api.openai.com/v1/images/edits", { method: "POST", headers: { "Authorization": `Bearer ${OPENAI_API_KEY}` }, body: form }); });
         let response = await send();
         if (!response.ok && portraitOk) {

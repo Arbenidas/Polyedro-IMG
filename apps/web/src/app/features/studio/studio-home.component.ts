@@ -8,6 +8,8 @@ import { CollageBackdropComponent } from "../../shared/collage-backdrop.componen
 import { FloatDirective, HeadlineDirective, MagnetDirective, PasteDirective } from "../../shared/motion";
 import { OpenAiImagesService } from "./openai-images.service";
 import { SavedCompositionsService, type SavedComposition } from "./saved-compositions.service";
+import { INSPIRATIONS, pickFromSample, type InspirationPick } from "./inspiration";
+import { InspirationService } from "./inspiration.service";
 import { CAROUSEL_STYLES, StudioService, type IdeaFormat, type IdeaPlan, type StudioStyleId } from "./studio.service";
 import type { DirectedPiece, DirectedSlide } from "./director-compose";
 import { SPOT_LABEL, spotsFor, spotText, STYLE_TRAITS, type Spot, type SpotKind } from "./style-details";
@@ -24,6 +26,7 @@ const STAGES = {
   compose: ["Armando las capas…"],
 };
 const MAX_REFS = 3;
+const MAX_PHOTOS = 3;
 /** Textos citados en un prompt de Arte IA: "…", “…” o «…». */
 const QUOTED = /"([^"\n]{2,200})"|“([^”\n]{2,200})”|«([^»\n]{2,200})»/g;
 
@@ -48,6 +51,21 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
   readonly types = CONTENT_TYPES;
   readonly compositions = signal<SavedComposition[]>([]);
   readonly activeComposition = signal<SavedComposition | null>(null);
+
+  /* Inspiración Arte IA: muestras de la casa y las piezas Arte IA propias. */
+  readonly samples = INSPIRATIONS.map(pickFromSample);
+  readonly mine = signal<InspirationPick[]>([]);
+  readonly inspiration = signal<InspirationPick | null>(null);
+  readonly inspoDetail = signal<InspirationPick | null>(null);
+  readonly inspoFilter = signal<"all" | ContentType | "mine">("all");
+  readonly shownInspirations = computed(() => {
+    const f = this.inspoFilter();
+    if (f === "mine") return this.mine();
+    const list = f === "all" ? this.samples : this.samples.filter(s => INSPIRATIONS.find(i => i.id === s.id)?.type === f);
+    return f === "all" ? [...this.mine(), ...list] : list;
+  });
+  /** Fotos propias que la IA debe poner en la lámina (retrato, producto…). */
+  readonly photos = signal<{ id: string; url: string }[]>([]);
 
   /* Marca: se define en «Mi marca»; aquí solo se usa. */
   readonly kit = signal<BrandKit>(loadKit(this.brandId));
@@ -123,6 +141,7 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
     private readonly studio: StudioService,
     private readonly openai: OpenAiImagesService,
     private readonly savedCompositions: SavedCompositionsService,
+    private readonly inspirations: InspirationService,
   ) {
     effect(() => { const type = this.type(), traits = this.refsTraits(); void this.recommend(type, traits); });
     const brandRefs = this.kit().refs ?? [];
@@ -132,6 +151,7 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
   ngOnInit() {
     void this.openai.invoke<Usage>({ operation: "usage" }).then(usage => this.usage.set(usage)).catch(() => undefined);
     void this.savedCompositions.list(this.brandId).then(list => this.compositions.set(list)).catch(() => undefined);
+    void this.inspirations.mine(this.brandId).then(list => this.mine.set(list)).catch(() => undefined);
   }
 
   ngOnDestroy() {
@@ -201,6 +221,47 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
     this.chosenStyle.set(null);
   }
 
+  /* ── Inspiración ── */
+  openInspiration(pick: InspirationPick) { this.inspoDetail.set(pick); }
+  inspoStep(delta: number) {
+    const list = this.shownInspirations(), cur = this.inspoDetail(); if (!list.length || !cur) return;
+    const i = list.findIndex(p => p.id === cur.id);
+    this.inspoDetail.set(list[(i + delta + list.length) % list.length]!);
+  }
+  /** Usa la inspiración: Arte IA, una imagen, y la persona escribe su propio texto. */
+  useInspiration(pick: InspirationPick) {
+    this.inspiration.set(pick);
+    this.inspoDetail.set(null);
+    this.activeComposition.set(null);
+    this.refsAsStyle.set(false);
+    this.approach.set("full-ai");
+    this.format.set("single");
+    this.error.set("");
+    document.getElementById("idea")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setTimeout(() => (document.getElementById("idea-text") as HTMLTextAreaElement | null)?.focus({ preventScroll: true }), 450);
+  }
+  clearInspiration() { this.inspiration.set(null); }
+
+  onPickPhotos(input: HTMLInputElement) {
+    void this.addPhotos(Array.from(input.files ?? []));
+    input.value = "";
+  }
+  async addPhotos(files: File[]) {
+    const room = MAX_PHOTOS - this.photos().length;
+    const images = files.filter(f => f.type.startsWith("image/")).slice(0, Math.max(0, room));
+    if (!images.length) {
+      if (files.length && room <= 0) this.error.set(`Máximo ${MAX_PHOTOS} fotos: quita una para añadir otra.`);
+      return;
+    }
+    this.error.set("");
+    for (const file of images) {
+      // Reducida a ≤1024 px: suficiente para la IA y no pesa en la pieza guardada.
+      try { const url = await shrink(file, 1024, "image/jpeg"); this.photos.update(list => [...list, { id: crypto.randomUUID(), url }]); }
+      catch { this.error.set("No se pudo leer una de las fotos. Prueba con JPG o PNG."); }
+    }
+  }
+  removePhoto(id: string) { this.photos.update(list => list.filter(p => p.id !== id)); }
+
   /* ── Paso 3 ── */
   private async recommend(type: ContentType, traits: VisualTraits | null) {
     const run = ++this.recommendRun;
@@ -211,6 +272,7 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
   chooseStyle(id: StudioStyleId) {
     this.chosenStyle.set(id);
     this.activeComposition.set(null);
+    this.inspiration.set(null);
   }
 
   /** Pasa a la carta anterior o siguiente (da la vuelta al llegar al final). */
@@ -242,10 +304,11 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
     this.detailId.set(null);
     this.galleryOpen.set(false);
   }
-  onEscape() { if (this.detailId()) this.closeDetail(); else this.galleryOpen.set(false); }
-  onArrow(delta: number) { if (this.detailId()) this.detailStep(delta); }
+  onEscape() { if (this.inspoDetail()) this.inspoDetail.set(null); else if (this.detailId()) this.closeDetail(); else this.galleryOpen.set(false); }
+  onArrow(delta: number) { if (this.inspoDetail()) this.inspoStep(delta); else if (this.detailId()) this.detailStep(delta); }
 
   applyComposition(comp: SavedComposition) {
+    this.inspiration.set(null);
     this.activeComposition.set(comp);
     this.format.set(comp.format);
     this.approach.set(comp.approach);
@@ -267,6 +330,8 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
 
   styleLabel(): string {
     if (this.customStyleOn()) return "Tu estilo propio";
+    const inspo = this.inspiration();
+    if (inspo) return `Inspiración · ${inspo.title}`;
     const comp = this.activeComposition();
     if (comp) return comp.name;
     const id = this.style();
@@ -289,9 +354,10 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
     this.ticker = setInterval(() => { const list = STAGES[phase]; this.stage.set(list[Math.min(++step, list.length - 1)]!); }, 9_000);
     this.controller = new AbortController();
     try {
-      const custom = this.customStyleOn(), comp = custom ? null : this.activeComposition(), kit = this.kit(), style = custom ? null : this.style();
-      // Con «usar como estilo» la imagen de referencia es la de la persona; si no, la del estilo o la composición elegidos.
-      const reference = custom ? this.styleRefImage() : comp?.thumbnailDataUrl;
+      const custom = this.customStyleOn(), inspo = custom ? null : this.inspiration(), comp = custom || inspo ? null : this.activeComposition(), kit = this.kit(), style = custom || inspo ? null : this.style();
+      // Con «usar como estilo» la imagen de referencia es la de la persona; si no, la de la inspiración, el estilo o la composición elegidos.
+      const reference = custom ? this.styleRefImage() : inspo ? await this.inspirations.fullImage(inspo) : comp?.thumbnailDataUrl;
+      const photos = this.approach() === "full-ai" ? this.photos().map(p => p.url) : [];
       const plan = await this.studio.planFromIdea({
         idea,
         format: this.format(),
@@ -304,6 +370,9 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
         ...(reference ? { referenceImageUrl: reference } : {}),
         ...(custom && this.refsSummary() ? { instruction: `Estilo propio de la persona (de sus referencias): ${this.refsSummary()}. Cópialo con contenido nuevo y mantén las reglas de calidad.` } : {}),
         ...(comp?.imageStyle ? { instruction: `Mantén fielmente la composición visual, ritmo y estética de la pieza guardada «${comp.name}»: ${comp.imageStyle}` } : {}),
+        ...(inspo ? { instruction: `Usa como inspiración la lámina «${inspo.title}» (${inspo.style}): copia su técnica, color, tipografía y composición con el contenido nuevo de la persona, sin repetir su texto ni su tema. Estética: ${inspo.imageStyle}`.slice(0, 900) } : {}),
+        ...(photos.length ? { photos } : {}),
+        ...(inspo ? { styleLock: { style: inspo.imageStyle, ...(inspo.palette ? { palette: inspo.palette } : {}) } } : {}),
       }, this.controller.signal, next => { phase = next; step = 0; this.stage.set(STAGES[next][0]!); });
       // Antes de gastar en imágenes, la persona revisa el contenido y el ángulo.
       this.change.set("");
