@@ -21,6 +21,7 @@ export const APP_ROUTES: Routes = [
   ...HOME_ROUTE,
   { path: "brands/:brandId", redirectTo: "brands/:brandId/estudio", pathMatch: "full" },
   { path: "brands/:brandId/estudio", loadComponent: () => import("./features/studio/studio-home.component").then(m => m.StudioHomeComponent), canActivate: guards },
+  { path: "brands/:brandId/inspiracion", loadComponent: () => import("./features/studio/inspiration-page.component").then(m => m.InspirationPageComponent), canActivate: guards },
   { path: "brands/:brandId/galeria", loadComponent: () => import("./features/studio/gallery.component").then(m => m.GalleryComponent), canActivate: guards },
   { path: "brands/:brandId/lienzo", loadComponent: () => import("./features/studio/blank-design.component").then(m => m.BlankDesignComponent), canActivate: guards },
   { path: "brands/:brandId/plantillas", loadComponent: () => import("./features/studio/templates-showroom.component").then(m => m.TemplatesShowroomComponent), canActivate: guards },

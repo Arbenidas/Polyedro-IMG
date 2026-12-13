@@ -8,7 +8,7 @@ import { CollageBackdropComponent } from "../../shared/collage-backdrop.componen
 import { FloatDirective, HeadlineDirective, MagnetDirective, PasteDirective } from "../../shared/motion";
 import { OpenAiImagesService } from "./openai-images.service";
 import { SavedCompositionsService, type SavedComposition } from "./saved-compositions.service";
-import { INSPIRATIONS, pickFromSample, type InspirationPick } from "./inspiration";
+import type { InspirationPick } from "./inspiration";
 import { InspirationService } from "./inspiration.service";
 import { CAROUSEL_STYLES, StudioService, type IdeaFormat, type IdeaPlan, type StudioStyleId } from "./studio.service";
 import type { DirectedPiece, DirectedSlide } from "./director-compose";
@@ -53,17 +53,7 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
   readonly activeComposition = signal<SavedComposition | null>(null);
 
   /* Inspiración Arte IA: muestras de la casa y las piezas Arte IA propias. */
-  readonly samples = INSPIRATIONS.map(pickFromSample);
-  readonly mine = signal<InspirationPick[]>([]);
   readonly inspiration = signal<InspirationPick | null>(null);
-  readonly inspoDetail = signal<InspirationPick | null>(null);
-  readonly inspoFilter = signal<"all" | ContentType | "mine">("all");
-  readonly shownInspirations = computed(() => {
-    const f = this.inspoFilter();
-    if (f === "mine") return this.mine();
-    const list = f === "all" ? this.samples : this.samples.filter(s => INSPIRATIONS.find(i => i.id === s.id)?.type === f);
-    return f === "all" ? [...this.mine(), ...list] : list;
-  });
   /** Fotos propias que la IA debe poner en la lámina (retrato, producto…). */
   readonly photos = signal<{ id: string; url: string }[]>([]);
 
@@ -151,7 +141,12 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
   ngOnInit() {
     void this.openai.invoke<Usage>({ operation: "usage" }).then(usage => this.usage.set(usage)).catch(() => undefined);
     void this.savedCompositions.list(this.brandId).then(list => this.compositions.set(list)).catch(() => undefined);
-    void this.inspirations.mine(this.brandId).then(list => this.mine.set(list)).catch(() => undefined);
+    // Llega desde la página Inspiración con ?inspiracion=<id>.
+    const inspoId = this.route.snapshot.queryParamMap.get("inspiracion");
+    if (inspoId) void this.inspirations.find(this.brandId, inspoId).then(pick => {
+      if (pick) this.useInspiration(pick);
+      void this.router.navigate([], { relativeTo: this.route, queryParams: { inspiracion: null }, queryParamsHandling: "merge", replaceUrl: true });
+    }).catch(() => undefined);
   }
 
   ngOnDestroy() {
@@ -222,20 +217,17 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
   }
 
   /* ── Inspiración ── */
-  openInspiration(pick: InspirationPick) { this.inspoDetail.set(pick); }
-  inspoStep(delta: number) {
-    const list = this.shownInspirations(), cur = this.inspoDetail(); if (!list.length || !cur) return;
-    const i = list.findIndex(p => p.id === cur.id);
-    this.inspoDetail.set(list[(i + delta + list.length) % list.length]!);
+  /** Abre la página Inspiración (con esa lámina en grande si se pasa una). */
+  openInspiration(pick?: InspirationPick) {
+    void this.router.navigate(["/brands", this.brandId, "inspiracion"], pick ? { queryParams: { ver: pick.id } } : {});
   }
   /** Usa la inspiración: Arte IA, una imagen, y la persona escribe su propio texto. */
   useInspiration(pick: InspirationPick) {
     this.inspiration.set(pick);
-    this.inspoDetail.set(null);
     this.activeComposition.set(null);
     this.refsAsStyle.set(false);
     this.approach.set("full-ai");
-    this.format.set("single");
+    this.format.set((pick.slides?.length ?? 1) > 1 ? "carousel" : "single");
     this.error.set("");
     document.getElementById("idea")?.scrollIntoView({ behavior: "smooth", block: "start" });
     setTimeout(() => (document.getElementById("idea-text") as HTMLTextAreaElement | null)?.focus({ preventScroll: true }), 450);
@@ -304,8 +296,8 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
     this.detailId.set(null);
     this.galleryOpen.set(false);
   }
-  onEscape() { if (this.inspoDetail()) this.inspoDetail.set(null); else if (this.detailId()) this.closeDetail(); else this.galleryOpen.set(false); }
-  onArrow(delta: number) { if (this.inspoDetail()) this.inspoStep(delta); else if (this.detailId()) this.detailStep(delta); }
+  onEscape() { if (this.detailId()) this.closeDetail(); else this.galleryOpen.set(false); }
+  onArrow(delta: number) { if (this.detailId()) this.detailStep(delta); }
 
   applyComposition(comp: SavedComposition) {
     this.inspiration.set(null);

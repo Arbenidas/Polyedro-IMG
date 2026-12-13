@@ -3,7 +3,7 @@ import type { EditorialOutput } from "@polyedro/contracts";
 import { RemoteAssetService } from "../editor/remote-asset.service";
 import { LocalVisualsService } from "../workspace/local-visuals.service";
 import { WorkspaceService } from "../workspace/workspace.service";
-import type { InspirationPick } from "./inspiration";
+import { ALL_INSPIRATIONS, type InspirationPick } from "./inspiration";
 import type { DirectedContent } from "./studio.service";
 
 /** Las piezas de «Arte IA completo» de la persona, para usarlas como inspiración en Crear. */
@@ -35,15 +35,20 @@ export class InspirationService {
       const image = thumbs[path];
       if (!image) return [];
       const design = (piece.content as DirectedContent).directorDesign!;
-      return [{ id: piece.id, title: piece.title || "Pieza sin título", style: "Tu pieza Arte IA", detail: design.concept?.slice(0, 160) || "Una de tus láminas creadas con Arte IA.", image, imageStyle: design.imageStyle, mine: true, assetPath: path }];
+      return [{ id: piece.id, title: piece.title || "Pieza sin título", style: "Tu pieza Arte IA", detail: design.concept?.slice(0, 160) || "Una de tus láminas creadas con Arte IA.", image, imageStyle: design.imageStyle, mine: true, assetPath: path, source: "Tuyas" }];
     });
     this.cache.set(brandId, out);
     return out;
   }
 
   /** La lámina completa en data URL, para mandarla como referencia de estilo (los enlaces firmados caducan). */
+  /** Busca una inspiración por id: primero en las muestras y showrooms, luego en las piezas propias. */
+  async find(brandId: string, id: string): Promise<InspirationPick | null> {
+    return ALL_INSPIRATIONS.find(p => p.id === id) ?? (await this.mine(brandId).catch(() => [])).find(p => p.id === id) ?? null;
+  }
+
   async fullImage(pick: InspirationPick): Promise<string> {
-    if (!pick.mine || !pick.assetPath) return pick.image;
+    if (!pick.mine || !pick.assetPath) return pick.slides?.[0] ?? pick.image;
     const url = pick.assetPath.startsWith("local:")
       ? await this.localVisuals.resolve(pick.assetPath.slice(6))
       : (await this.assets.signedUrl(pick.assetPath)).data?.signedUrl;

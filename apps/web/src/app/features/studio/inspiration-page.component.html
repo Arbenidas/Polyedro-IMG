@@ -1,0 +1,76 @@
+<poly-app-header />
+<poly-collage-backdrop variant="gallery" />
+<main id="main-content" tabindex="-1" class="workspace-shell showroom-shell inspo-shell">
+  <header class="sr-head">
+    <div class="sr-title">
+      <h1 class="poster doodled" polyHeadline>Inspiración <em>Arte IA</em></h1>
+      <p class="sr-sub">Todo lo que hemos creado con IA. Elige una imagen que te guste y crea la tuya con ese mismo estilo, con tu texto y tus fotos.</p>
+    </div>
+    <div class="inspo-filters" role="tablist" aria-label="Filtrar inspiración">
+      @for(f of filters; track f.id){
+        <button type="button" role="tab" [attr.aria-selected]="filter()===f.id" (click)="setFilter(f.id)">{{f.label}} <span>{{count(f.id)}}</span></button>
+      }
+      @if(mine().length){<button type="button" role="tab" [attr.aria-selected]="filter()==='mine'" (click)="setFilter('mine')">Tuyas <span>{{mine().length}}</span></button>}
+    </div>
+  </header>
+
+  @if(filter() !== 'mine'){
+    <div class="inspo-sources" role="group" aria-label="Origen">
+      <button type="button" [class.on]="!source()" (click)="source.set('')">Todo</button>
+      @for(s of sources; track s){
+        <button type="button" [class.on]="source()===s" (click)="source.set(source()===s ? '' : s)">{{s}}</button>
+      }
+    </div>
+  }
+
+  <ul class="inspo-grid">
+    @for(p of shown(); track p.id; let i = $index){
+      <li [style.--i]="i % 12">
+        <button type="button" class="inspo-card" (click)="open(p)" [attr.aria-label]="'Ver inspiración ' + p.title">
+          <img [src]="p.image" alt="" loading="lazy">
+          @if(p.mine){<span class="inspo-tag is-mine">Tuya</span>}
+          @else if((p.slides?.length ?? 1) > 1){<span class="inspo-tag"><poly-icon name="layers" [size]="11" />{{p.slides!.length}}</span>}
+          <span class="inspo-meta"><strong>{{p.title}}</strong><small>{{p.style}}</small></span>
+        </button>
+      </li>
+    } @empty {
+      <li class="inspo-empty">No hay nada con ese filtro todavía.</li>
+    }
+  </ul>
+</main>
+
+@if(detail(); as d){
+  <div class="inspo-backdrop" (click)="close()">
+    <div class="inspo-viewer" role="dialog" aria-modal="true" aria-labelledby="inspo-view-title" (click)="$event.stopPropagation()">
+      <figure class="inspo-big">
+        <img [src]="slides(d)[slide()]" [alt]="d.title + ', lámina ' + (slide() + 1)">
+        @if(slides(d).length > 1){
+          <button type="button" class="nav prev" (click)="slideStep(-1)" aria-label="Lámina anterior"><poly-icon name="arrow-left" [size]="16" /></button>
+          <button type="button" class="nav next" (click)="slideStep(1)" aria-label="Lámina siguiente"><poly-icon name="arrow-right" [size]="16" /></button>
+          <ol class="inspo-strip" aria-label="Láminas del carrusel">
+            @for(s of slides(d); track s; let i = $index){
+              <li><button type="button" [class.on]="slide()===i" (click)="slide.set(i)" [attr.aria-label]="'Lámina ' + (i + 1)"><img [src]="s" alt="" loading="lazy"></button></li>
+            }
+          </ol>
+        }
+      </figure>
+      <div class="inspo-info">
+        <span class="tape-label">{{d.style}}</span>
+        <h2 id="inspo-view-title">{{d.title}}</h2>
+        @if(d.source){<small class="inspo-source">{{d.source}}{{(d.slides?.length ?? 1) > 1 ? ' · carrusel de ' + d.slides!.length + ' láminas' : ''}}</small>}
+        <p>{{d.detail}}</p>
+        <ol class="inspo-how">
+          <li>Escribe tu propio texto o idea.</li>
+          <li>Opcional: {{d.photoHint || 'sube tus fotos (tu retrato, tu producto o tu local) y saldrán en la imagen.'}}</li>
+          <li>Creamos una imagen nueva con este estilo. No copiamos su texto ni su tema.</li>
+        </ol>
+        <button type="button" class="inspo-use" (click)="use(d)"><poly-icon name="sparkles" [size]="15" /><span>Usar como inspiración</span></button>
+        <div class="inspo-viewer-nav">
+          <button type="button" class="link" (click)="step(-1)"><poly-icon name="arrow-left" [size]="13" />Anterior</button>
+          <button type="button" class="link" (click)="close()">Cerrar</button>
+          <button type="button" class="link" (click)="step(1)">Siguiente<poly-icon name="arrow-right" [size]="13" /></button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

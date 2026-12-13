@@ -1,4 +1,7 @@
 import type { ContentType } from "./studio-profile";
+import { SHOWROOM_INSPIRATIONS, type ShowroomInspiration } from "./inspiration-showrooms";
+import { STYLE_TRAITS } from "./style-details";
+import type { StudioStyleId } from "./studio.service";
 
 /**
  * Láminas de «Arte IA completo» que sirven de inspiración: se copia su estética
@@ -97,7 +100,30 @@ export const INSPIRATIONS: Inspiration[] = [
   },
 ];
 
-/** Inspiración elegida: una de las muestras o una pieza Arte IA propia. */
-export type InspirationPick = { id: string; title: string; style: string; detail: string; image: string; imageStyle: string; palette?: string[]; photoHint?: string; example?: string; mine?: boolean; assetPath?: string };
+/** Inspiración elegida: una de las muestras, un carrusel de los showrooms o una pieza Arte IA propia. */
+export type InspirationPick = {
+  id: string; title: string; style: string; detail: string; image: string; imageStyle: string;
+  palette?: string[]; photoHint?: string; example?: string; mine?: boolean; assetPath?: string;
+  type?: ContentType;
+  /** Láminas completas del carrusel (la primera es la portada que sirve de referencia). */
+  slides?: string[];
+  /** De dónde sale: «Láminas Arte IA», el nombre del showroom o «Tuyas». */
+  source?: string;
+};
 
-export const pickFromSample = (s: Inspiration): InspirationPick => ({ id: s.id, title: s.title, style: s.style, detail: s.detail, image: s.image, imageStyle: s.imageStyle, palette: s.palette, photoHint: s.photoHint, example: s.example });
+export const pickFromSample = (s: Inspiration): InspirationPick => ({ id: s.id, title: s.title, style: s.style, detail: s.detail, image: s.image, imageStyle: s.imageStyle, palette: s.palette, photoHint: s.photoHint, example: s.example, type: s.type, source: "Láminas Arte IA" });
+
+/** Biblia de un estilo del Studio a partir de sus rasgos, para los carruseles del showroom de estilos. */
+const traitsBible = (styleId: string, label: string) => {
+  const t = STYLE_TRAITS[styleId as StudioStyleId];
+  return t ? `Studio style «${label}». Typography: ${t.type} Imagery: ${t.visual} Signature details: ${t.accent} Color: ${t.color} Layout: ${t.layout} Copy the look of the attached reference exactly.`
+    : `Copy the exact look of the attached reference image («${label}»).`;
+};
+
+const pickFromShowroom = (s: ShowroomInspiration): InspirationPick => ({
+  id: s.id, title: s.title, style: s.style, detail: s.detail, image: s.image, slides: s.slides, type: s.type, source: s.source,
+  imageStyle: s.imageStyle ?? traitsBible(s.styleId ?? "", s.style), palette: s.palette?.length ? s.palette : undefined, photoHint: s.photoHint,
+});
+
+/** Todo lo que se puede usar como inspiración (sin las piezas propias, que se cargan aparte). */
+export const ALL_INSPIRATIONS: InspirationPick[] = [...INSPIRATIONS.map(pickFromSample), ...SHOWROOM_INSPIRATIONS.map(pickFromShowroom)];
