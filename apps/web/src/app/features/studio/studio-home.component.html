@@ -1,8 +1,12 @@
 <poly-app-header section="Estudio" [brandId]="brandId" />
+<poly-collage-backdrop variant="studio" />
 <main id="main-content" tabindex="-1" class="workspace-shell studio-shell">
   <form id="idea" class="create" [class.is-busy]="busy()" (ngSubmit)="generate()" aria-labelledby="idea-title">
     <header class="create-head">
-      <h1 id="idea-title">Crea tu próxima publicación</h1>
+      <div class="head-title">
+        <h1 id="idea-title" class="poster doodled" polyHeadline>Crea tu próxima <em>publicación</em></h1>
+        <span class="tape-label head-tag" aria-hidden="true" polyPaste="self" [pasteDelay]="0.9">De la idea al post</span>
+      </div>
       <div class="head-right">
         <a class="brand-chip" [routerLink]="['/brands', brandId, 'marca']" [title]="kitEmpty() ? 'Define tu marca' : 'Editar mi marca'">
           @if(kit().logo; as logo){<img [src]="logo" alt="">}
@@ -23,11 +27,11 @@
       <div class="steps">
         <!-- 1 · Qué publicas -->
         <section class="step" aria-labelledby="s1">
-          <h2 id="s1"><span class="num">1</span>¿Qué vas a publicar?</h2>
-          <div class="types" role="radiogroup" aria-labelledby="s1">
+          <h2 id="s1"><span class="sticker-num">1</span>¿Qué vas a publicar?</h2>
+          <div class="types" role="radiogroup" aria-labelledby="s1" polyPaste [pasteDelay]="0.1">
             @for(t of types; track t.id){
               <button type="button" class="type" role="radio" [attr.aria-checked]="type()===t.id" [class.on]="type()===t.id" (click)="chooseType(t.id)">
-                <poly-icon [name]="t.icon" [size]="16" />
+                <img class="type-art" [src]="'/ui/collage/type-' + t.id + '.webp'" alt="" aria-hidden="true" width="120" height="120">
                 <span><strong>{{t.label}}</strong><small>{{t.detail}}</small></span>
               </button>
             }
@@ -36,7 +40,7 @@
 
         <!-- 2 · Idea y referencias -->
         <section class="step" aria-labelledby="s2">
-          <h2 id="s2"><span class="num">2</span>{{type()==='product' ? 'Tu producto' : 'Tu idea'}}</h2>
+          <h2 id="s2"><span class="sticker-num is-pink">2</span>{{type()==='product' ? 'Tu producto' : 'Tu idea'}}<img class="cutout step-bulb" src="/ui/collage/bulb.webp" polyFloat="6" [floatRotate]="10" [floatDelay]="0.5"></h2>
           @if(type()==='product'){
             <div class="product-fields">
               <label class="pfield grow"><span>Nombre</span><input name="pname" [(ngModel)]="product.name" maxlength="80" placeholder="Taza Mar de gres"></label>
@@ -84,6 +88,7 @@
               }
               @if(refs().length < 3){
                 <label class="ref-add">
+                  @if(!refs().length){<img class="ref-camera" src="/ui/collage/camera.webp" alt="" aria-hidden="true">}
                   <poly-icon name="upload" [size]="18" />
                   <span>{{refs().length ? 'Añadir' : 'Arrastra o elige imágenes'}}</span>
                   <input type="file" accept="image/*" multiple (change)="onPickRefs($any($event.target))">
@@ -116,7 +121,7 @@
       <!-- 3 · Estilo: una carta a la vez -->
       <aside class="deck" aria-labelledby="s3">
         <div class="deck-head">
-          <h2 id="s3"><span class="num">3</span>Estilo</h2>
+          <h2 id="s3"><span class="sticker-num is-blue">3</span>Estilo<img class="cutout step-palette" src="/ui/collage/palette.webp" polyFloat="6" [floatRotate]="-8" [floatDelay]="0.6"></h2>
           @if(!customStyleOn()){<button type="button" class="link" (click)="galleryOpen.set(true)"><poly-icon name="layout" [size]="13" />Ver todos</button>}
         </div>
         @if(customStyleOn()){
@@ -140,6 +145,8 @@
         } @else if(current(); as sug){
           @if(styleById.get(sug.id); as st){
             <div class="card-stage">
+              <img class="cutout deck-statue hide-sm" src="/ui/collage/statue.webp" polyFloat="10" [floatRotate]="-6" [floatDelay]="0.4">
+              <img class="cutout deck-spring hide-sm" src="/ui/collage/spring.webp" polyFloat="16" [floatRotate]="14" [floatDelay]="0.7">
               <button type="button" class="nav prev" (click)="step(-1)" aria-label="Estilo anterior"><poly-icon name="arrow-left" [size]="16" /></button>
               @for(k of [sug.id]; track k){
                 <button type="button" class="card-face zoomable" [attr.data-dir]="dir()" (click)="openDetail(sug.id)" [attr.aria-label]="'Ver en detalle el estilo ' + st.label">
@@ -179,10 +186,10 @@
         @if(styleLabel()){<span class="go-style">Estilo: <b>{{styleLabel()}}</b></span>}
       </div>
       @if(busy()){
-        <p role="status" class="creating"><span class="spinner" aria-hidden="true"></span>@for(t of [stage()]; track t){<span class="stage-text">{{t}}</span>}</p>
+        <p role="status" class="creating"><img class="snip" src="/ui/collage/scissors.webp" alt="" aria-hidden="true">@for(t of [stage()]; track t){<span class="stage-text">{{t}}</span>}</p>
         <button type="button" class="ghost-cancel" (click)="cancel()">Cancelar</button>
       } @else {
-        <button class="primary-studio generate" type="submit" [disabled]="!canGenerate() || maintenance()" [title]="maintenance() ? 'Servicio en mantenimiento' : ''">
+        <button class="primary-studio generate" polyMagnet type="submit" [disabled]="!canGenerate() || maintenance()" [title]="maintenance() ? 'Servicio en mantenimiento' : ''">
           <poly-icon name="sparkles" [size]="15" />
           <span>Crear {{format()==='carousel' ? 'carrusel' : 'imagen'}}</span>
         </button>
@@ -237,7 +244,7 @@
 
         <footer class="plan-foot">
           @if(planBusy()){
-            <p role="status" class="creating"><span class="spinner" aria-hidden="true"></span>{{planBusy()}}</p>
+            <p role="status" class="creating"><img class="snip" src="/ui/collage/scissors.webp" alt="" aria-hidden="true">{{planBusy()}}</p>
           } @else if(changeOpen()){
             <div class="plan-change">
               <input type="text" [value]="change()" (input)="change.set($any($event.target).value)" (keydown.enter)="askChange()" (keydown.escape)="changeOpen.set(false)" placeholder="Ej.: más corto, más sencillo, otro tono…" aria-label="¿Qué quieres cambiar?" autofocus />

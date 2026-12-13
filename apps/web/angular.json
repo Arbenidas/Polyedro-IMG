@@ -64,6 +64,16 @@
                 "glob": "caveat-latin-wght-normal.woff2",
                 "input": "node_modules/@fontsource-variable/caveat/files",
                 "output": "fonts"
+              },
+              {
+                "glob": "dm-serif-display-latin-400-*.woff2",
+                "input": "node_modules/@fontsource/dm-serif-display/files",
+                "output": "fonts"
+              },
+              {
+                "glob": "special-elite-latin-400-normal.woff2",
+                "input": "node_modules/@fontsource/special-elite/files",
+                "output": "fonts"
               }
             ],
             "allowedCommonJsDependencies": [

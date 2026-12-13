@@ -4,6 +4,8 @@ import { ActivatedRoute, RouterLink } from "@angular/router";
 import type { EditorialOutput } from "@polyedro/contracts";
 import { AppHeaderComponent } from "../../shared/app-header.component";
 import { IconComponent } from "../../shared/icon.component";
+import { CollageBackdropComponent } from "../../shared/collage-backdrop.component";
+import { FloatDirective, HeadlineDirective, MagnetDirective, PasteDirective } from "../../shared/motion";
 import { RemoteAssetService } from "../editor/remote-asset.service";
 import { LocalVisualsService } from "../workspace/local-visuals.service";
 import { renderSocialScene } from "../workspace/social-canvas";
@@ -28,7 +30,7 @@ export class GalleryCache {
 @Component({
   selector: "poly-gallery",
   standalone: true,
-  imports: [RouterLink, DatePipe, AppHeaderComponent, IconComponent],
+  imports: [RouterLink, DatePipe, AppHeaderComponent, IconComponent, PasteDirective, FloatDirective, MagnetDirective, CollageBackdropComponent, HeadlineDirective],
   templateUrl: "./gallery.component.html",
   styleUrls: ["../workspace/workspace.css", "./gallery.component.css"],
 })

@@ -4,6 +4,8 @@ import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { AppHeaderComponent } from "../../shared/app-header.component";
 import { IconComponent } from "../../shared/icon.component";
+import { CollageBackdropComponent } from "../../shared/collage-backdrop.component";
+import { FloatDirective, HeadlineDirective, MagnetDirective, PasteDirective } from "../../shared/motion";
 import { OpenAiImagesService } from "./openai-images.service";
 import { SavedCompositionsService, type SavedComposition } from "./saved-compositions.service";
 import { CAROUSEL_STYLES, StudioService, type IdeaFormat, type IdeaPlan, type StudioStyleId } from "./studio.service";
@@ -28,7 +30,7 @@ const QUOTED = /"([^"\n]{2,200})"|“([^”\n]{2,200})”|«([^»\n]{2,200})»/g
 @Component({
   selector: "poly-studio-home",
   standalone: true,
-  imports: [FormsModule, RouterLink, AppHeaderComponent, IconComponent],
+  imports: [FormsModule, RouterLink, AppHeaderComponent, IconComponent, PasteDirective, FloatDirective, MagnetDirective, CollageBackdropComponent, HeadlineDirective],
   templateUrl: "./studio-home.component.html",
   styleUrls: ["../workspace/workspace.css", "./studio-home.component.css"],
   host: { "(document:keydown.escape)": "onEscape()", "(document:keydown.arrowleft)": "onArrow(-1)", "(document:keydown.arrowright)": "onArrow(1)" },

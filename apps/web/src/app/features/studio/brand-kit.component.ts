@@ -3,6 +3,8 @@ import { ActivatedRoute, RouterLink } from "@angular/router";
 import type { CarouselPalette } from "@polyedro/contracts";
 import { AppHeaderComponent } from "../../shared/app-header.component";
 import { IconComponent } from "../../shared/icon.component";
+import { CollageBackdropComponent } from "../../shared/collage-backdrop.component";
+import { FloatDirective, HeadlineDirective, PasteDirective } from "../../shared/motion";
 import { ThemeService } from "../../core/theme.service";
 import { applyBrandAccent, setLiveKit, BRIEF_FIELDS, briefProgress, CONTENT_TYPES, extractPalette, loadKit, saveKit, shrink, type BrandBrief, type BrandKit, type ContentType, type StoreInfo } from "./studio-profile";
 
@@ -15,7 +17,7 @@ const MAX_REFS = 9;
 @Component({
   selector: "poly-brand-kit",
   standalone: true,
-  imports: [RouterLink, AppHeaderComponent, IconComponent],
+  imports: [RouterLink, AppHeaderComponent, IconComponent, PasteDirective, FloatDirective, CollageBackdropComponent, HeadlineDirective],
   templateUrl: "./brand-kit.component.html",
   styleUrls: ["../workspace/workspace.css", "./brand-kit.component.css"],
 })

@@ -1,0 +1,67 @@
+<poly-app-header />
+<poly-collage-backdrop variant="gallery" />
+<main id="main-content" tabindex="-1" class="workspace-shell showroom-shell">
+  <header class="sr-head">
+    <div class="sr-title">
+      <h1 class="poster doodled" polyHeadline>Plantillas <em>por capas</em></h1>
+      <p class="sr-sub">{{total}} diseños hechos a mano con papel, cinta, fotos y garabatos. Cada pieza es una capa que puedes mover, cambiar o borrar.</p>
+    </div>
+    <label class="sr-search">
+      <poly-icon name="search" [size]="16" />
+      <span class="sr-only">Buscar plantillas</span>
+      <input type="search" placeholder="Buscar: producto, cita, flujo…" [value]="query()" (input)="setQuery($any($event.target).value)">
+    </label>
+  </header>
+
+  <nav class="sr-cats" role="tablist" aria-label="Tipo de plantilla">
+    <button type="button" role="tab" [attr.aria-selected]="category()==='all'" [class.on]="category()==='all'" (click)="setCategory('all')">Todas <span>{{total}}</span></button>
+    @for(c of categories; track c.id){
+      <button type="button" role="tab" [attr.aria-selected]="category()===c.id" [class.on]="category()===c.id" (click)="setCategory(c.id)" [title]="c.hint">{{c.label}} <span>{{count(c.id)}}</span></button>
+    }
+  </nav>
+
+  @if(shown().length){
+    <ul class="sr-grid">
+      @for(t of shown(); track t.id; let i = $index){
+        <li [style.--i]="i % 12">
+          <button type="button" class="sr-card" (click)="show(t)" [attr.aria-label]="'Ver plantilla ' + t.name">
+            <span class="sr-thumb">
+              @if(thumbs()[t.id]){<img [src]="thumbs()[t.id]" alt="" loading="lazy">}
+              @else{<span class="sr-wait" aria-hidden="true"></span>}
+              <span class="sr-cat">{{categoryLabel(t.category)}}</span>
+            </span>
+            <strong>{{t.name}}</strong>
+            <small>{{t.detail}}</small>
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="sr-empty">No hay plantillas con «{{query()}}». Prueba con otra palabra.</p>
+  }
+</main>
+
+<dialog #viewer class="sr-viewer" aria-labelledby="sr-viewer-title" (cancel)="close()" (click)="$event.target === viewer ? close() : null">
+  @if(open(); as t){
+    <div class="sr-view">
+      <figure class="sr-big">
+        @if(openImage()){<img [src]="openImage()" [alt]="'Vista grande de la plantilla ' + t.name">}
+        <button type="button" class="sr-nav prev" (click)="step(-1)" aria-label="Plantilla anterior"><poly-icon name="arrow-left" [size]="18" /></button>
+        <button type="button" class="sr-nav next" (click)="step(1)" aria-label="Plantilla siguiente"><poly-icon name="arrow-right" [size]="18" /></button>
+      </figure>
+      <div class="sr-info">
+        <span class="tape-label">{{categoryLabel(t.category)}}</span>
+        <h2 id="sr-viewer-title">{{t.name}}</h2>
+        <p>{{t.detail}}</p>
+        <ul class="sr-tags">@for(tag of t.tags; track tag){<li>#{{tag}}</li>}</ul>
+        <p class="sr-layers"><b>{{layerCount(t)}} capas</b> editables · 1080 × 1350 px</p>
+        @if(error()){<p class="sr-error" role="alert">{{error()}}</p>}
+        <button type="button" class="btn btn-primary sr-use" polyMagnet (click)="use(t)" [disabled]="creating()">
+          {{creating() ? 'Creando…' : 'Usar esta plantilla'}}
+        </button>
+        <button type="button" class="btn sr-close" (click)="close()">Cerrar</button>
+        <p class="sr-keys">← → para ver otras</p>
+      </div>
+    </div>
+  }
+</dialog>

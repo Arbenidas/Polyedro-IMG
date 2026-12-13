@@ -13,6 +13,8 @@ import { socialPalette } from './output-export';
 import { bringLayerToFront, insertLayerBeforeText, moveLayerBefore, recolorScene, remapSceneFonts, reorderLayer, sendLayerBehindText } from './social-scene.mutations';
 import { auditCarousel, type CarouselIssue } from './carousel-audit';
 import { IconComponent, type IconName } from '../../shared/icon.component';
+import { BLEND_CHOICES, ChoiceMenuComponent, IMAGE_FILTER_CHOICES } from './choice-menu.component';
+import { TemplateThumbCache, searchCollageTemplates, type CollageTemplate, type CollageTemplateCategory } from './collage-templates';
 import { SLIDE_RECIPES, buildRecipeScene, type SlideRecipeCategory, type SlideRecipeId } from './slide-recipes';
 import { PublicAssetsService, type PublicAssetItem, type PublicAssetKind } from '../studio/public-assets.service';
 
@@ -22,11 +24,13 @@ export const WORKBENCH_FONTS = [
   { id: 'Inter', label: 'Inter' },
   { id: 'Inter Tight', label: 'Inter Tight' },
   { id: 'Instrument Serif', label: 'Instrument Serif' },
+  { id: 'DM Serif Display', label: 'DM Serif Display' },
   { id: 'Space Grotesk Variable', label: 'Space Grotesk' },
   { id: 'Anton', label: 'Anton' },
   { id: 'Merriweather', label: 'Merriweather' },
   { id: 'Share Tech Mono', label: 'Share Tech Mono' },
   { id: 'Caveat', label: 'Caveat' },
+  { id: 'Special Elite', label: 'Special Elite (máquina)' },
 ];
 
 export const IMAGE_STYLE_CARDS: Array<{ id: LocalTechnique; label: string; tag: string; swatch: string; icon: IconName; mode: 'object' | 'illustration' }> = [
@@ -74,7 +78,7 @@ type FinishKind = 'none' | 'film-grain' | 'folded-poster';
   selector: 'poly-social-workbench',
   standalone: true,
   providers: [WorkbenchVisualsService],
-  imports: [FormsModule, RouterLink, SocialCanvasComponent, CutoutEditorComponent, IconComponent],
+  imports: [FormsModule, RouterLink, SocialCanvasComponent, CutoutEditorComponent, IconComponent, ChoiceMenuComponent],
   templateUrl: './social-workbench.component.html',
   styleUrl: './social-workbench.component.css',
 })
@@ -123,6 +127,8 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
   readonly checking = signal(false);
   readonly availability = signal<{ ready: boolean; busy: boolean; runtime?: boolean; qwen?: boolean; weights?: boolean; metal?: boolean; reason?: string } | null>(null);
   readonly zoom = signal(0.45);
+  readonly filterChoices = IMAGE_FILTER_CHOICES;
+  readonly blendChoices = BLEND_CHOICES;
   readonly activeSlide = signal('');
   readonly viewAll = signal(false);
   readonly elementId = signal<string | null>(null);
@@ -154,10 +160,13 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
 
   /* ---------- Plantillas: todas las composiciones × ambientes, con buscador y vista previa real ---------- */
   readonly templateQuery = signal('');
-  readonly templateCategory = signal<SlideRecipeCategory | 'all'>('all');
+  readonly templateCategory = signal<SlideRecipeCategory | CollageTemplateCategory | 'all'>('all');
   readonly templateLimit = signal(16);
-  readonly templateCategories: Array<{ id: SlideRecipeCategory | 'all'; label: string }> = [
-    { id: 'all', label: 'Todas' }, { id: 'portada', label: 'Portada' }, { id: 'contenido', label: 'Contenido' },
+  readonly collageLimit = signal(8);
+  readonly templateCategories: Array<{ id: SlideRecipeCategory | CollageTemplateCategory | 'all'; label: string }> = [
+    { id: 'all', label: 'Todas' },
+    { id: 'personal', label: 'Marca personal' }, { id: 'explica', label: 'Explicar' }, { id: 'diagrama', label: 'Diagramas' }, { id: 'producto', label: 'Productos' },
+    { id: 'portada', label: 'Portada' }, { id: 'contenido', label: 'Contenido' },
     { id: 'datos', label: 'Datos' }, { id: 'visual', label: 'Visual' }, { id: 'cierre', label: 'Cierre' },
   ];
   private templateRun = 0;
@@ -168,7 +177,7 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
     const R = this.recipes.length, A = this.ambientPresets.length;
     const list: Array<{ key: string; recipe: (typeof SLIDE_RECIPES)[number]; ambient: AmbientPreset; order: number }> = [];
     this.recipes.forEach((recipe, r) => {
-      if (cat !== 'all' && recipe.category !== cat) return;
+      if (cat !== 'all' && recipe.category !== cat as string) return;
       this.ambientPresets.forEach((ambient, a) => {
         const hay = norm([recipe.label, recipe.detail, recipe.tag, recipe.category, ambient.label, ambient.detail].join(' '));
         if (words.some(w => !hay.includes(w))) return;
@@ -179,14 +188,48 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
     return list.sort((x, y) => x.order - y.order);
   }
   shownTemplates() { return this.templateEntries().slice(0, this.templateLimit()); }
-  setTemplateQuery(value: string) { this.templateQuery.set(value); this.templateLimit.set(16); this.scheduleTemplateThumbs(); }
-  setTemplateCategory(value: SlideRecipeCategory | 'all') { this.templateCategory.set(value); this.templateLimit.set(16); this.scheduleTemplateThumbs(); }
+  /** Plantillas por capas (collage): diseños completos con su propia paleta y tipografía. */
+  collageEntries(): CollageTemplate[] {
+    const cat = this.templateCategory();
+    const collageCats: string[] = ['personal', 'explica', 'diagrama', 'producto'];
+    if (cat !== 'all' && !collageCats.includes(cat)) return [];
+    return searchCollageTemplates(this.templateQuery(), cat as CollageTemplateCategory | 'all');
+  }
+  shownCollage() { return this.collageEntries().slice(0, this.collageLimit()); }
+  moreCollage() { this.collageLimit.update(n => n + 8); this.scheduleTemplateThumbs(); }
+  collageThumb(t: CollageTemplate) { return this.showroomThumbs()['collage:' + t.id]; }
+  useCollage(t: CollageTemplate) {
+    const slide = this.slide() ?? this.slides[0];
+    if (!slide) return;
+    this.emit(slide, t.build());
+    this.notice.set(`Plantilla «${t.name}» aplicada a esta lámina.`);
+  }
+  addCollageSlide(t: CollageTemplate) {
+    this.addSlide.emit(t.build());
+    this.scheduleThumbs();
+    this.notice.set(`Nueva lámina con la plantilla «${t.name}».`);
+  }
+  setTemplateQuery(value: string) { this.templateQuery.set(value); this.templateLimit.set(16); this.collageLimit.set(8); this.scheduleTemplateThumbs(); }
+  setTemplateCategory(value: SlideRecipeCategory | CollageTemplateCategory | 'all') { this.templateCategory.set(value); this.templateLimit.set(16); this.collageLimit.set(value === 'all' ? 8 : 24); this.scheduleTemplateThumbs(); }
   moreTemplates() { this.templateLimit.update(n => n + 16); this.scheduleTemplateThumbs(); }
   private templateTimer?: ReturnType<typeof setTimeout>;
   scheduleTemplateThumbs() { clearTimeout(this.templateTimer); this.templateTimer = setTimeout(() => void this.renderTemplateThumbs(), 120); }
   private async renderTemplateThumbs() {
     const run = ++this.templateRun;
     const existing = { ...this.showroomThumbs() };
+    for (const t of this.shownCollage()) {
+      const key = 'collage:' + t.id;
+      if (existing[key]) continue;
+      const cached = this.thumbCache.small.get(t.id);
+      if (cached) { existing[key] = cached; this.showroomThumbs.set({ ...existing }); continue; }
+      if (run !== this.templateRun || this.panel() !== 'templates') return;
+      try {
+        const url = URL.createObjectURL(await renderSocialScene(t.build(), this.resolveAsset, 0.34));
+        this.thumbCache.small.set(t.id, url);
+        existing[key] = url;
+        this.showroomThumbs.set({ ...existing });
+      } catch { /* queda el nombre */ }
+    }
     for (const entry of this.shownTemplates()) {
       if (existing[entry.key]) continue;
       if (run !== this.templateRun || this.panel() !== 'templates') return;
@@ -247,7 +290,7 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
   private directionThumbsTimer?: ReturnType<typeof setTimeout>;
   private directionThumbsRun = 0;
 
-  constructor(readonly visuals: WorkbenchVisualsService, readonly publicAssets: PublicAssetsService) {
+  constructor(readonly visuals: WorkbenchVisualsService, readonly publicAssets: PublicAssetsService, private readonly thumbCache: TemplateThumbCache) {
     // Al abrir «Estilo» o cambiar de lámina, las vistas previas se rehacen con la lámina que se ve.
     effect(() => { this.activeSlide(); if (this.panel() === 'design') untracked(() => this.scheduleStylePreviews()); });
   }
@@ -764,6 +807,7 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
     this.recipePickerOpen.set(false);
     this.showroomOpen.set(false);
     this.addSlide.emit(scene);
+    this.scheduleThumbs();
     const label = this.recipes.find(r => r.id === recipeId)?.label ?? 'Receta';
     this.notice.set(`Nueva lámina creada con «${label}».`);
   }
@@ -784,6 +828,7 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
   addBlankSlide() {
     this.recipePickerOpen.set(false);
     this.addSlide.emit(undefined);
+    this.scheduleThumbs();
   }
 
   openShowroom(initialStyleId?: string) {
@@ -1191,7 +1236,12 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
       if (this.panel() === 'element' && selected?.type !== 'image') this.panel.set('layers');
     } else if (this.activeSlide() === slideId) {
       this.elementId.set(null);
-      if (this.panel() === 'element') this.panel.set('image');
+      // Al redibujar una capa editada, el lienzo suelta y vuelve a elegir la
+      // misma capa en el mismo instante. Solo se cambia de panel si de verdad
+      // quedó sin selección; si no, el panel de la capa saltaba a «Imágenes».
+      if (this.panel() === 'element') {
+        requestAnimationFrame(() => { if (!this.elementId() && this.panel() === 'element') this.panel.set('image'); });
+      }
     }
     requestAnimationFrame(() => this.placeToolbar());
   }
@@ -1259,7 +1309,9 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
     const target = event.target as HTMLElement;
     if (!target.closest('.topbar-menu-wrap,.audit-pill')) this.closeMenu();
     if (!target.closest('.film-add-wrap')) this.recipePickerOpen.set(false);
-    if (this.elementId() && !target.closest('.flyout,.float-bar,.tool-rail,.upper-canvas,.cutout-shell')) {
+    // El panel lateral y los menús de la barra trabajan sobre la capa elegida:
+    // pulsar en ellos no debe soltarla (antes el panel saltaba a «Imágenes»).
+    if (this.elementId() && !target.closest('.flyout,.float-bar,.tool-rail,.upper-canvas,.cutout-shell,.drawer,.cm-pop')) {
       this.closeSelection();
     }
   }
@@ -1284,10 +1336,22 @@ export class SocialWorkbenchComponent implements AfterViewInit, OnChanges, OnDes
       const height = (desk.clientHeight - 136) / maxHeight;
       this.zoom.set(Math.max(0.12, Math.min(0.88, width, height)));
       // Ajuste fino: si aún sobra alto (marcos, cabecera, avisos), se baja el zoom lo justo para que no haya scroll.
-      requestAnimationFrame(() => requestAnimationFrame(() => {
+      // Se mide solo cuando la lámina ya se dibujó con el zoom nuevo: si se mide
+      // antes, aún tiene el tamaño anterior, parece que sobra muchísimo y el zoom
+      // caía hasta el mínimo (12 %).
+      const target = this.zoom();
+      const tune = (tries: number) => {
+        if (this.zoom() !== target) return;
+        const board = desk.querySelector<HTMLElement>('.artboard poly-social-canvas');
+        const drawn = board?.getBoundingClientRect().height ?? 0;
+        if (Math.abs(drawn - target * maxHeight) > 2) {
+          if (tries < 20) requestAnimationFrame(() => tune(tries + 1));
+          return;
+        }
         const over = desk.scrollHeight - desk.clientHeight;
-        if (over > 0) this.zoom.set(Math.max(0.12, this.zoom() - (over + 4) / maxHeight));
-      }));
+        if (over > 0) this.zoom.set(Math.max(0.12, target - (over + 4) / maxHeight));
+      };
+      requestAnimationFrame(() => tune(0));
     }
     requestAnimationFrame(() => desk.scrollTo({ left: 0, top: 0 }));
   }

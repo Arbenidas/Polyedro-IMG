@@ -7,25 +7,28 @@
 }
 
 .canvas-studio {
-  color-scheme: dark;
-  --studio-bg: #131211;
-  --studio-panel: #1a1917;
-  --studio-surface: #22211e;
-  --studio-muted-bg: #2b2926;
-  --studio-border: #2c2a26;
-  --studio-border-strong: #3e3b36;
-  --scrollbar-thumb: #4a4741;
+  /* Papel y tinta, igual que el resto de la app. En modo oscuro vuelve el
+     estudio oscuro (ver :host-context más abajo). */
+  color-scheme: light;
+  --studio-bg: #e6d8bb;
+  --studio-panel: #fbf7ee;
+  --studio-surface: #fffdf7;
+  --studio-muted-bg: #efe6d3;
+  --studio-border: #d6c9ae;
+  --studio-border-strong: #15130f;
+  --scrollbar-thumb: #b9a986;
   --scrollbar-track: transparent;
-  --ink: #f3f1ec;
-  --ink-soft: #d2cec6;
-  --muted: #8f8a80;
-  --accent-warm: #e85527;
+  --ink: #15130f;
+  --ink-soft: #3b362d;
+  --muted: #6f6656;
+  --accent-warm: #e3392a;
   --accent-warm-ink: #ffffff;
-  --accent-warm-soft: rgba(232, 85, 39, 0.16);
-  --success: #9bd67b;
-  --danger: #f06558;
-  --accent-cool: #68c5db;
-  --shadow-hard: 0 14px 36px -8px rgba(0, 0, 0, 0.65);
+  --accent-warm-soft: rgba(227, 57, 42, 0.14);
+  --success: #1d7a48;
+  --danger: #c8281b;
+  --accent-cool: #2257d4;
+  --shadow-hard: 3px 3px 0 #15130f;
+  --hover-wash: rgb(21 19 15 / 7%);
 
   position: relative;
   flex: 1;
@@ -3007,4 +3010,164 @@ button.save-pill.dirty {
   .tpl-use:hover { transform: translateY(-3px); border-color: var(--studio-border-strong); box-shadow: 0 14px 28px -14px rgb(0 0 0 / 70%); }
   .tpl-add:hover:not(:disabled) { border-color: var(--accent-warm); color: var(--accent-warm); }
 }
+.tpl-group { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 6px 0 -2px; }
+.tpl-group span { font-family: var(--font-poster, 'Anton'); font-size: 18px; font-weight: 400; letter-spacing: .03em; text-transform: uppercase; }
+.tpl-group small { font-size: 11px; color: var(--studio-muted, var(--muted)); }
 .tpl-empty { margin: 8px 0; font-size: 13px; line-height: 1.5; color: var(--studio-muted, var(--muted)); }
+
+
+/* ═════════════ Collage de imprenta ═════════════ */
+:host-context([data-theme="dark"]) .canvas-studio {
+  color-scheme: dark;
+  --studio-bg: #131211;
+  --studio-panel: #1a1917;
+  --studio-surface: #22211e;
+  --studio-muted-bg: #2b2926;
+  --studio-border: #2c2a26;
+  --studio-border-strong: #4a463f;
+  --scrollbar-thumb: #4a4741;
+  --ink: #f3f1ec;
+  --ink-soft: #d2cec6;
+  --muted: #8f8a80;
+  --accent-warm: #e85527;
+  --accent-warm-soft: rgba(232, 85, 39, 0.16);
+  --success: #9bd67b;
+  --danger: #f06558;
+  --accent-cool: #68c5db;
+  --shadow-hard: 3px 3px 0 #000;
+  --hover-wash: rgb(255 255 255 / 8%);
+}
+
+.canvas-studio { font-family: var(--font-body, 'Space Grotesk Variable', system-ui, sans-serif); }
+
+/* Superficies que asumían fondo oscuro. */
+.canvas-studio .topbar-modes button.active,
+.canvas-studio .mode-mini-toggle button[aria-pressed="true"] { background: var(--ink); color: var(--studio-panel); border-color: var(--ink); }
+.canvas-studio .prompt-field { background: var(--studio-surface); }
+.canvas-studio .gallery-thumb { background: repeating-conic-gradient(var(--studio-muted-bg) 0% 25%, var(--studio-surface) 0% 50%) 50% / 14px 14px; }
+.canvas-studio .gen-stage { background: linear-gradient(110deg, transparent 30%, color-mix(in srgb, var(--accent-warm) 14%, transparent) 50%, transparent 70%) 0 0 / 250% 100%, color-mix(in srgb, var(--studio-panel) 86%, transparent); }
+.canvas-studio .object-pill, .canvas-studio .pill-menu { background: var(--studio-panel); border: 1.5px solid var(--ink); box-shadow: var(--shadow-hard); }
+@media (hover: hover) {
+  .canvas-studio .object-pill > button:hover,
+  .canvas-studio .pill-menu button:hover { background: var(--hover-wash); }
+}
+.canvas-studio .object-pill > button.danger { color: var(--danger); }
+.canvas-studio .tpl-search button { background: var(--hover-wash); }
+
+/* Barra superior: hoja con borde de tinta. */
+.canvas-studio .topbar { border-bottom: 1.5px solid var(--ink); }
+.canvas-studio .brand-mark span,
+.canvas-studio .brand-mark strong { font-family: var(--font-poster, Anton, sans-serif); text-transform: uppercase; letter-spacing: .02em; font-weight: 400; font-size: 1.05rem; }
+.canvas-studio .poly-hex { color: #fff; background: var(--c-red, #e3392a); border: 1.5px solid var(--ink); border-radius: 3px; padding: 3px; box-sizing: content-box; rotate: -6deg; box-shadow: 2px 2px 0 var(--ink); transition: rotate .3s cubic-bezier(.34,1.56,.64,1); }
+.canvas-studio .brand-mark:hover .poly-hex { rotate: 8deg; }
+.canvas-studio .title-input { font-family: var(--font-serif, 'DM Serif Display', serif); font-size: 1.12rem; }
+.canvas-studio .save-pill { font-family: var(--font-type, 'Special Elite', monospace); border: 1px dashed var(--ink-soft); background: transparent; }
+.canvas-studio .topbar-modes { border: 1.5px solid var(--ink); border-radius: 4px; background: var(--studio-surface); }
+.canvas-studio .topbar-modes button { border-radius: 2px; }
+.canvas-studio .ghost-btn.menu-trigger { border: 1.5px solid var(--ink); border-radius: 4px; background: var(--studio-surface); box-shadow: 2px 2px 0 var(--ink); }
+.canvas-studio .primary-cta {
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  background: var(--c-red, #e3392a);
+  color: #fff;
+  font-family: var(--font-poster, Anton, sans-serif);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  box-shadow: 3px 3px 0 var(--ink);
+  rotate: -1.5deg;
+  transition: transform .15s ease, box-shadow .15s ease, rotate .2s ease;
+}
+.canvas-studio .primary-cta:hover { transform: translate(-1px, -2px); box-shadow: 4px 5px 0 var(--ink); rotate: 0deg; }
+.canvas-studio .primary-cta:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
+
+/* Riel de herramientas: el activo es un papel amarillo rasgado. */
+.canvas-studio .tool-rail { border-right: 1.5px solid var(--ink); }
+.canvas-studio .rail-tool { font-family: var(--font-poster, Anton, sans-serif); text-transform: uppercase; letter-spacing: .03em; font-weight: 400; transition: rotate .2s ease, transform .2s ease; }
+.canvas-studio .rail-tool:hover { transform: translateY(-1px); rotate: -2deg; }
+.canvas-studio .rail-tool[aria-pressed="true"] {
+  background: var(--c-yellow, #f6c21c);
+  color: #15130f;
+  clip-path: var(--torn);
+  rotate: -2deg;
+}
+.canvas-studio .rail-tool[aria-pressed="true"] .rail-icon { color: #15130f; }
+
+/* Panel lateral. */
+.canvas-studio .drawer { border-right: 1.5px solid var(--ink); }
+.canvas-studio .drawer-head h2 { font-family: var(--font-poster, Anton, sans-serif); text-transform: uppercase; font-weight: 400; letter-spacing: .02em; font-size: 1.3rem; }
+.canvas-studio .eyebrow {
+  display: block;
+  width: fit-content;
+  padding: 2px 8px;
+  background: var(--c-blue, #2257d4);
+  color: #fff;
+  font-family: var(--font-type, 'Special Elite', monospace);
+  letter-spacing: .06em;
+  clip-path: var(--torn-ends);
+  rotate: -1.5deg;
+}
+.canvas-studio .upload-inline { border: 1.5px dashed var(--ink); background: var(--studio-surface); }
+.canvas-studio .segmented-bar { border: 1.5px solid var(--ink); border-radius: 4px; }
+.canvas-studio .generate-layer-btn { border: 1.5px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); }
+
+/* Mesa: cartón kraft con trama, recortes en las esquinas y una cuadrícula
+   de corte. El fondo no se desplaza con el lienzo, así que los recortes
+   siempre quedan en los bordes y nunca encima de la lámina. */
+.canvas-studio .desk {
+  background-color: var(--studio-bg);
+  background-image:
+    url("/ui/collage/torn-yellow.webp"),
+    url("/ui/collage/torn-blue.webp"),
+    url("/ui/collage/opart.webp"),
+    url("/ui/collage/torn-pink.webp"),
+    url("/ui/collage/sketch.webp"),
+    radial-gradient(rgb(21 19 15 / 16%) 1.1px, transparent 1.3px);
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+  background-size: 260px auto, 300px auto, 150px auto, 210px auto, 180px auto, 18px 18px;
+  background-position: -70px -40px, right -60px bottom -30px, left -30px bottom -20px, right -80px top 30px, right 24px bottom 110px, 0 0;
+}
+:host-context([data-theme="dark"]) .canvas-studio .desk {
+  background-image:
+    url("/ui/collage/torn-yellow.webp"),
+    url("/ui/collage/torn-blue.webp"),
+    url("/ui/collage/opart.webp"),
+    url("/ui/collage/torn-pink.webp"),
+    url("/ui/collage/sketch.webp"),
+    radial-gradient(rgba(255, 255, 255, 0.085) 1px, transparent 1px);
+  background-blend-mode: luminosity, luminosity, normal, luminosity, normal, normal;
+}
+@media (max-width: 900px) {
+  .canvas-studio .desk { background-image: radial-gradient(rgb(21 19 15 / 16%) 1.1px, transparent 1.3px); background-size: 18px 18px; background-repeat: repeat; }
+}
+
+/* La lámina es una foto pegada con cinta. */
+.canvas-studio .artboard poly-social-canvas { border-radius: 0; box-shadow: 0 0 0 1.5px var(--ink), 6px 6px 0 rgb(21 19 15 / 85%); }
+.canvas-studio .artboard.active poly-social-canvas { box-shadow: 0 0 0 1.5px var(--ink), 0 0 0 4px var(--accent-warm), 7px 7px 0 rgb(21 19 15 / 85%); }
+.canvas-studio .artboard { position: relative; }
+.canvas-studio .artboard.active::before {
+  position: absolute;
+  z-index: 5;
+  top: 14px;
+  left: 50%;
+  width: 92px;
+  height: 22px;
+  translate: -50% 0;
+  rotate: -3deg;
+  background: var(--tape, rgb(246 236 200 / 72%));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 15%);
+  clip-path: var(--torn-ends);
+  content: "";
+  pointer-events: none;
+}
+.canvas-studio .artboard-meta { font-family: var(--font-type, 'Special Elite', monospace); background: var(--studio-surface); border: 1px solid var(--ink); }
+
+/* Tira de láminas: polaroids con cinta. */
+.canvas-studio .filmstrip { border-top: 1.5px solid var(--ink); }
+.canvas-studio .film-thumb { border: 1.5px solid var(--ink); border-radius: 2px; box-shadow: 2px 2px 0 var(--ink); transition: transform .2s cubic-bezier(.34,1.56,.64,1), rotate .2s ease; }
+.canvas-studio .film-card:nth-child(odd) .film-thumb { rotate: -1.5deg; }
+.canvas-studio .film-card:nth-child(even) .film-thumb { rotate: 1.2deg; }
+.canvas-studio .film-card:hover .film-thumb { transform: translateY(-4px); rotate: 0deg; }
+.canvas-studio .film-card.current .film-thumb { outline: 3px solid var(--c-yellow, #f6c21c); outline-offset: 1px; rotate: 0deg; }
+.canvas-studio .film-caption { font-family: var(--font-type, 'Special Elite', monospace); }
+.canvas-studio .zoom-pill { border: 1.5px solid var(--ink); border-radius: 4px; background: var(--studio-surface); }

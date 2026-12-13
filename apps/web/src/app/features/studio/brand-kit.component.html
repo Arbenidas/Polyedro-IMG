@@ -1,10 +1,13 @@
 <poly-app-header section="Mi marca" [brandId]="brandId" />
+<poly-collage-backdrop variant="brand" />
 <main id="main-content" tabindex="-1" class="workspace-shell brand-shell">
   <header class="page-head">
-    <div>
-      <h1>Mi marca</h1>
+    <div class="head-copy">
+      <h1 class="poster doodled" polyHeadline>Mi <em>marca</em></h1>
       <p>Defínela una vez y el estudio la usa en cada publicación. Con lo básico ya funciona; cuanto más completes, más tuyas se sienten.</p>
     </div>
+    <img class="cutout head-eye hide-sm" src="/ui/collage/eye.webp" polyFloat="10" [floatRotate]="-5" [floatDelay]="0.3">
+    <img class="cutout head-pencil hide-sm" src="/ui/collage/pencil.webp" polyFloat="14" [floatRotate]="8" [floatDelay]="0.5">
     <span class="save-state" [class.warn]="full()" role="status">
       @if(full()){Sin espacio: quita alguna referencia} @else if(saved()){<poly-icon name="check" [size]="13" />Guardado} @else {Guardando…}
     </span>
@@ -24,7 +27,7 @@
     </ol>
   </section>
 
-  <div class="cards">
+  <div class="cards" polyPaste [pasteDelay]="0.1">
     <!-- Identidad -->
     <section class="card" aria-labelledby="b-id">
       <h2 id="b-id"><poly-icon name="megaphone" [size]="15" />Lo básico <em class="must">Imprescindible</em></h2>

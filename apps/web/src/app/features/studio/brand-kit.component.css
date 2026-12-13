@@ -142,3 +142,91 @@ label { margin: 0; }
 .wz-a { color: var(--ink-soft); }
 .wz-list li.empty .wz-a { color: var(--muted); font-style: italic; }
 @media (max-width: 760px) { .wz-name { display: none; } .wz-list li { grid-template-columns: minmax(0, 1fr) auto; } .wz-q { grid-column: 1 / -1; } }
+
+/* ══ Collage ════════════════════════════════════════════════════════════
+   Fichas de papel con filo de tinta, títulos de cartel y lo elegido en
+   amarillo. Va al final para pisar las reglas de arriba sin reescribirlas. */
+.page-head { position: relative; padding-bottom: 1.1rem; border-bottom: 1.5px solid var(--ink); margin-bottom: 1.4rem; }
+.page-head h1.poster { font-size: clamp(2.2rem, 4.6vw, 3.6rem); margin-bottom: .45rem; }
+.page-head p { max-width: 56ch; font: 400 .84rem/1.45 var(--font-type); color: var(--ink-soft); }
+.head-eye { right: 190px; top: -6px; width: clamp(110px, 12vw, 150px); }
+.head-pencil { right: 120px; bottom: -20px; width: clamp(60px, 6vw, 84px); }
+.save-state { position: relative; z-index: 3; padding: 5px 10px; border: 1.5px dashed var(--ink); border-radius: 2px; font: 400 .76rem/1 var(--font-type); color: var(--ink-soft); rotate: 2deg; }
+
+.progress-card, .card { border: 1.5px solid var(--ink); border-radius: 3px; background: var(--paper-raised); box-shadow: 4px 4px 0 var(--ink); }
+.cards { gap: 1.3rem; }
+.card h2 { font: 400 1.3rem/1 var(--font-poster); letter-spacing: .02em; text-transform: uppercase; }
+.card h2 poly-icon { color: var(--c-red); }
+.must { padding: 3px 8px 4px; border-radius: 0; background: var(--c-red); color: #fff !important; font: 400 .74rem/1 var(--font-poster) !important; letter-spacing: .04em; clip-path: var(--torn-ends); rotate: -2deg; }
+.hint, .help, .wz-help { font-family: var(--font-type); }
+.f { font: 400 .78rem/1.2 var(--font-type); color: var(--ink-soft); }
+.f input, .f textarea, .wz-input { border: 1.5px solid var(--ink); border-radius: 3px; background: var(--surface); }
+.f input:focus, .f textarea:focus, .wz-input:focus { border-color: var(--ink); box-shadow: 4px 4px 0 var(--c-blue); }
+
+.seg3 button, .tabs button { border: 1.5px solid var(--ink); border-radius: 3px; background: var(--surface); color: var(--ink); }
+.seg3 button:hover:not(.on), .tabs button:hover:not(.on) { background: var(--surface-muted); }
+.seg3 button.on, .tabs button.on { background: var(--c-yellow); color: #15130f; box-shadow: 3px 3px 0 var(--ink); rotate: -.8deg; }
+.tabs button.on strong, .tabs button.on small { color: #15130f; }
+.tabs button strong { font: 400 1rem/1.05 var(--font-poster); letter-spacing: .02em; text-transform: uppercase; }
+
+.switch { border: 1.5px solid var(--ink); border-radius: 3px; background: var(--surface); }
+.switch button { border-radius: 2px; color: var(--ink-soft); }
+.switch button.on { background: var(--ink); color: var(--paper); box-shadow: none; }
+.swatches label { border: 1.5px solid var(--ink); border-radius: 3px; background: var(--surface); }
+.swatches small { font-family: var(--font-type); }
+.dot { border-radius: 50%; border: 1.5px solid var(--ink); }
+.logo-box { border: 1.5px dashed var(--ink); border-radius: 3px; }
+
+.ref { padding: 5px; box-sizing: border-box; border-radius: 2px; background: #fff; box-shadow: var(--shadow-hard); rotate: -1.5deg; overflow: visible; }
+.ref:nth-child(even) { rotate: 1.5deg; }
+.ref-add { border: 1.5px dashed var(--ink); border-radius: 2px; background: var(--paper); font-family: var(--font-type); }
+.ref-add:hover { border-style: solid; color: var(--ink); background: var(--c-pink); }
+.link { font-family: var(--font-type); font-weight: 400; text-decoration: underline; text-underline-offset: 3px; }
+
+.chips button { border: 1px dashed var(--ink); border-radius: 2px; font-family: var(--font-type); }
+.chips button:hover { border-style: solid; }
+.chips button.on { border-style: solid; background: var(--c-pink); color: #15130f; }
+.chips.big button.on poly-icon { color: #15130f; }
+
+.primary-studio, .wz-next { border: 1.5px solid var(--ink); border-radius: 3px; background: var(--c-red); color: #fff; font: 400 1.05rem/1 var(--font-poster); letter-spacing: .03em; text-transform: uppercase; box-shadow: 4px 4px 0 var(--ink); }
+.primary-studio:hover, .wz-next:hover { filter: none; background: color-mix(in srgb, var(--c-red) 90%, black); box-shadow: 6px 6px 0 var(--ink); }
+.wz-back, .wz-skip { border: 1.5px solid var(--ink); border-radius: 3px; }
+
+/* Progreso: aro de colores y pasos como pegatinas. */
+.ring { background: conic-gradient(var(--c-red) calc(var(--p) * 1%), var(--surface-muted) 0); border: 1.5px solid var(--ink); }
+.ring::before { border: 1.5px solid var(--ink); }
+.ring span { font: 400 1rem/1 var(--font-poster); }
+.progress-copy strong { font: 400 1.5rem/1.05 var(--font-serif); }
+.progress-copy p { font-family: var(--font-type); }
+.steps-mini li { border: 1.5px solid var(--ink); border-radius: 2px; font: 400 .74rem/1 var(--font-type); }
+.steps-mini li.done { background: var(--c-green); color: #fff; }
+.steps-mini li.done poly-icon { color: #fff; }
+
+.wz-dot { border: 1.5px solid var(--ink); font: 400 .9rem/1 var(--font-poster); }
+.wz-steps button.done .wz-dot { background: var(--c-green); color: #fff; border-color: var(--ink); }
+.wz-steps button.on .wz-dot { background: var(--c-yellow); color: #15130f; border-color: var(--ink); box-shadow: 2px 2px 0 var(--ink); }
+.wz-name { font-family: var(--font-type); font-weight: 400; }
+.wz-bar { height: 6px; border-radius: 0; border: 1px solid var(--ink); background: var(--surface); }
+.wz-bar i { border-radius: 0; background: repeating-linear-gradient(-45deg, var(--c-red) 0 8px, var(--c-yellow) 8px 16px); }
+.wz-card { border: 1.5px solid var(--ink); border-radius: 3px; background: var(--surface); box-shadow: 4px 4px 0 var(--ink); }
+.wz-count { font-family: var(--font-type); color: var(--c-red); }
+.wz-card h3 { font: 400 1.7rem/1.1 var(--font-serif); letter-spacing: -.01em; }
+.wz-list li { border-bottom: 1px dashed var(--line); }
+.app-colors .tick { border: 1.5px solid var(--ink); border-radius: 2px; }
+.app-colors input:checked + .tick { background: var(--c-red); border-color: var(--ink); color: #fff; }
+/* Lo que escribe la persona va en letra de lectura; la máquina es solo para etiquetas. */
+.f input, .f textarea, .wz-input { font-family: var(--font-body); font-size: .94rem; }
+
+/* La marca es una hoja sobre la mesa de collage. */
+.brand-shell {
+  --sheet-gap: clamp(14px, 3.6vw, 58px);
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  margin: calc(var(--sheet-gap) * .8) auto;
+  width: calc(100% - var(--sheet-gap) * 2);
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  background: var(--paper-raised);
+  box-shadow: var(--shadow-print-lg), var(--shadow-hard);
+}

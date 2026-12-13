@@ -1,13 +1,16 @@
 <poly-app-header section="Galería" [brandId]="brandId" />
+<poly-collage-backdrop variant="gallery" />
 <main id="main-content" tabindex="-1" class="workspace-shell gallery-shell">
     @if(error()){<p class="error" role="alert">{{error()}}</p>}
   <section class="studio-pieces" aria-labelledby="pieces-title">
     <header class="gallery-head">
-      <div>
-        <h1 id="pieces-title">Galería</h1>
+      <div class="head-copy">
+        <h1 id="pieces-title" class="poster doodled" polyHeadline>Tu <em>galería</em></h1>
         <p class="muted">Abre cualquier pieza en el editor para retocar capas, generar arte IA o exportar en 2×.</p>
       </div>
-      <a class="new-btn" [routerLink]="['/brands', brandId, 'estudio']"><poly-icon name="plus" [size]="15" />Nueva publicación</a>
+      <img class="cutout head-hand hide-sm" src="/ui/collage/hand.webp" polyFloat="12" [floatRotate]="-8" [floatDelay]="0.3">
+      <img class="cutout head-clouds hide-sm" src="/ui/collage/clouds.webp" polyFloat="8" [floatRotate]="5" [floatDelay]="0.45">
+      <a class="new-btn" polyMagnet [routerLink]="['/brands', brandId, 'estudio']"><poly-icon name="plus" [size]="16" />Nueva publicación</a>
     </header>
     @if(pieces().length){
       <div class="filters" role="radiogroup" aria-label="Filtrar por formato">
@@ -28,12 +31,14 @@
         }
       </div>
     } @else if(!pieces().length){
-      <div class="empty-gallery">
-        <poly-icon name="layout" [size]="24" />
-        <p>Todavía no hay piezas. Crea tu primera publicación en el estudio.</p>
+      <div class="empty-gallery" polyPaste>
+        <img class="empty-statue" src="/ui/collage/statue.webp" alt="" aria-hidden="true">
+        <p class="poster">Aquí no hay <em>nada</em> todavía</p>
+        <p>Crea tu primera publicación en el estudio y aparecerá aquí.</p>
+        <a class="new-btn" [routerLink]="['/brands', brandId, 'estudio']"><poly-icon name="plus" [size]="16" />Crear la primera</a>
       </div>
     } @else {
-      <ul class="piece-grid">
+      <ul class="piece-grid" polyPaste [pasteStagger]="0.035">
         @for(piece of shown();track piece.id; let i = $index){
           <li [style.--i]="i">
             <a class="piece-card" [routerLink]="['/brands',brandId,'outputs',piece.id]">

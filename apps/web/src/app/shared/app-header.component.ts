@@ -30,6 +30,7 @@ import { DraftProgressComponent } from "./draft-progress.component";
         <p class="nav-label"><span>Publicar</span></p>
         <a [routerLink]="['/brands',currentBrandId,'estudio']" routerLinkActive="active" ariaCurrentWhenActive="page" data-tip="Crear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 1.9 1.9.8-1.9.8L19 20.5l-.8-1.9-1.9-.8 1.9-.8z"/></svg><span class="nav-text"><b>Crear</b><small>Nueva publicación</small></span></a>
         <a [routerLink]="['/brands',currentBrandId,'galeria']" routerLinkActive="active" ariaCurrentWhenActive="page" data-tip="Galería"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="8" height="10" rx="1.5"/><rect x="13" y="3" width="8" height="6" rx="1.5"/><rect x="13" y="11" width="8" height="10" rx="1.5"/><rect x="3" y="15" width="8" height="6" rx="1.5"/></svg><span class="nav-text"><b>Galería</b><small>Todo lo que has creado</small></span></a>
+        <a [routerLink]="['/brands',currentBrandId,'plantillas']" routerLinkActive="active" ariaCurrentWhenActive="page" data-tip="Plantillas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="4" y="3" width="13" height="16" rx="1.5" transform="rotate(-6 10 11)"/><rect x="8" y="5" width="12" height="16" rx="1.5"/><path d="M11 10h6M11 13h6M11 16h3"/></svg><span class="nav-text"><b>Plantillas</b><small>Diseños listos por capas</small></span></a>
         <p class="nav-label"><span>Tu marca</span></p>
         <a [routerLink]="['/brands',currentBrandId,'marca']" routerLinkActive="active" ariaCurrentWhenActive="page" data-tip="Mi marca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8"/><path d="M10 20v-5h4v5"/></svg><span class="nav-text"><b>Mi marca</b><small>Identidad, brief y estilo</small></span></a>
       </nav>
@@ -43,35 +44,35 @@ import { DraftProgressComponent } from "./draft-progress.component";
   `,
   styles: [`
     :host{display:block}
-    .workspace-header{--rail-pad:14px;box-sizing:border-box;background:var(--paper-raised);color:var(--ink);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:22px;padding:18px var(--rail-pad) 14px;z-index:40;transition:width var(--dur-slow) var(--ease-out),padding var(--dur-slow) var(--ease-out)}
+    .workspace-header{--rail-pad:14px;box-sizing:border-box;background:var(--paper-raised);color:var(--ink);border-right:1.5px solid var(--ink);box-shadow:4px 0 18px -14px rgba(60,40,10,.5);display:flex;flex-direction:column;gap:22px;padding:18px var(--rail-pad) 14px;z-index:40;transition:width var(--dur-slow) var(--ease-out),padding var(--dur-slow) var(--ease-out)}
     /* Todo cuelga de la misma columna de 44 px: logo, iconos y botones quedan alineados en ambos estados. */
     .rail-top{display:flex;align-items:center;min-height:44px}
     .wordmark{display:flex;align-items:center;gap:11px;min-width:0;color:var(--ink);text-decoration:none}
-    .logo-tile{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:12px;background:var(--ink);color:var(--paper-raised)}
+    .logo-tile{display:grid;place-items:center;width:44px;height:44px;flex:none;border:1.5px solid var(--ink);border-radius:3px;background:var(--c-red);color:#fff;rotate:-5deg;box-shadow:3px 3px 0 var(--ink);transition:rotate var(--dur-slow) var(--ease-out)}.wordmark:hover .logo-tile{rotate:4deg}
     .poly-hex{width:22px;height:22px}
     .wordmark-text{display:grid;gap:3px;min-width:0;white-space:nowrap;overflow:hidden}
-    .wordmark-text strong{font:700 1.02rem/1 var(--font-display,Arial);letter-spacing:-.03em}
-    .wordmark-text small{font-size:.7rem;color:var(--muted)}
-    .brand-picker{display:grid;gap:.35rem;color:var(--muted);font:500 .65rem var(--font-mono,monospace);letter-spacing:.1em}.brand-picker select{width:100%;min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--paper-raised);color:var(--ink);padding:.4rem .55rem;font:500 .78rem var(--font-body,Arial);letter-spacing:normal}
+    .wordmark-text strong{font:400 1.45rem/.95 var(--font-poster);letter-spacing:.01em;text-transform:uppercase}
+    .wordmark-text small{font:400 .68rem/1 var(--font-type);color:var(--muted)}
+    .brand-picker{display:grid;gap:.35rem;color:var(--muted);font:400 .7rem var(--font-type);letter-spacing:.02em}.brand-picker select{width:100%;min-height:38px;border:1.5px solid var(--ink);border-radius:3px;background:var(--paper-raised);color:var(--ink);padding:.4rem .55rem;font:500 .78rem var(--font-body,Arial);letter-spacing:normal}
     .rail-nav{display:flex;flex-direction:column;gap:4px}
-    .nav-label{position:relative;height:18px;margin:14px 0 4px;padding-left:8px;font:600 .64rem/18px var(--font-mono,monospace);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+    .nav-label{position:relative;height:18px;margin:14px 0 4px;padding-left:8px;font:400 .7rem/18px var(--font-type);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
     .nav-label:first-child{margin-top:0}
     .nav-label::before{content:"";position:absolute;left:8px;right:8px;top:50%;height:1px;background:var(--line);opacity:0;transition:opacity var(--dur) var(--ease-out)}
     .nav-label span{transition:opacity var(--dur) var(--ease-out)}
-    .rail-nav a,.rail-btn{position:relative;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:0 0 0 12px;border:0;border-radius:12px;background:transparent;color:var(--muted);text-decoration:none;font:inherit;text-align:left;cursor:pointer;transition:background-color var(--dur) var(--ease-out),color var(--dur) var(--ease-out)}
+    .rail-nav a,.rail-btn{position:relative;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:0 0 0 12px;border:0;border-radius:3px;background:transparent;color:var(--muted);text-decoration:none;font:inherit;text-align:left;cursor:pointer;transition:background-color var(--dur) var(--ease-out),color var(--dur) var(--ease-out)}
     .rail-nav a svg{width:20px;height:20px;flex:none}
     .rail-btn poly-icon{flex:none}
     .nav-text{display:grid;gap:2px;min-width:0;white-space:nowrap;overflow:hidden;transition:opacity var(--dur) var(--ease-out)}
-    .nav-text b{font-size:.9rem;font-weight:600;color:inherit}
+    .nav-text b{font:400 1.05rem/1 var(--font-poster);letter-spacing:.02em;text-transform:uppercase;color:inherit}
     .nav-text small{font-size:.72rem;color:var(--muted);font-weight:400}
-    .rail-nav a:hover,.rail-btn:hover{background:var(--surface-muted);color:var(--ink)}
-    .rail-nav a.active{background:var(--accent-warm-soft);color:var(--ink)}
-    .rail-nav a.active svg{color:var(--accent-warm)}
-    .rail-nav a.active::before{content:"";position:absolute;left:-14px;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--accent-warm)}
-    .rail-footer{margin-top:auto;display:flex;flex-direction:column;gap:2px;padding-top:10px;border-top:1px solid var(--line)}
+    .rail-nav a:hover,.rail-btn:hover{background:var(--surface-muted);color:var(--ink)}.rail-nav a:hover svg{rotate:-8deg;scale:1.1}.rail-nav a svg{transition:rotate var(--dur-slow) var(--ease-out),scale var(--dur-slow) var(--ease-out)}
+    .rail-nav a.active{background:var(--c-yellow);color:#15130f;clip-path:var(--torn);rotate:-1deg}.rail-nav a.active small{color:#15130f;opacity:.75}
+    .rail-nav a.active svg{color:#15130f}
+    
+    .rail-footer{margin-top:auto;display:flex;flex-direction:column;gap:2px;padding-top:10px;border-top:1.5px dashed var(--line)}
     .rail-btn{min-height:44px}
-    .rail-btn .nav-text b{font-size:.82rem;font-weight:500}
-    .local-notice{margin:0 0 6px;text-align:center;font:500 .64rem/1.3 var(--font-mono,monospace);letter-spacing:.06em;padding:.35rem .6rem;border-radius:8px;border:1px solid var(--line);background:var(--surface-muted);color:var(--muted);white-space:nowrap;overflow:hidden}
+    .rail-btn .nav-text b{font:500 .82rem/1 var(--font-body);text-transform:none;letter-spacing:0}
+    .local-notice{margin:0 0 6px;text-align:center;font:400 .66rem/1.3 var(--font-type);letter-spacing:.02em;padding:.35rem .6rem;border-radius:2px;border:1px dashed var(--ink);background:var(--surface-muted);color:var(--muted);white-space:nowrap;overflow:hidden}
     a:focus-visible,button:focus-visible{outline:2px solid var(--accent-warm);outline-offset:2px}
     @media(min-width:901px){
       .workspace-header{position:fixed;left:0;top:0;bottom:0;width:236px;overflow-x:hidden;overflow-y:auto}
@@ -80,11 +81,11 @@ import { DraftProgressComponent } from "./draft-progress.component";
       .collapsed .wordmark-text,.collapsed .nav-text,.collapsed .nav-label span,.collapsed .local-notice span{opacity:0;pointer-events:none}
       .collapsed .nav-label::before{opacity:1}
       .collapsed .rail-nav a,.collapsed .rail-btn{width:44px;padding:0;justify-content:center;gap:0}
-      .collapsed .rail-nav a{min-height:44px}
+      .collapsed .rail-nav a{min-height:44px}.collapsed .rail-nav a.active{clip-path:none;box-shadow:2px 2px 0 var(--ink);border:1.5px solid var(--ink)}
       .collapsed .local-notice{display:none}
       .collapsed .nav-text{position:absolute;width:0}
       /* Etiqueta flotante al pasar por un icono con la barra minimizada. */
-      .collapsed [data-tip]:not([data-tip=""]):hover::after{content:attr(data-tip);position:fixed;left:80px;margin-top:0;padding:6px 10px;border-radius:8px;background:var(--ink);color:var(--paper-raised);font-size:.76rem;font-weight:600;white-space:nowrap;pointer-events:none;box-shadow:var(--shadow-hard-sm);animation:poly-slide-right var(--dur) var(--ease-out) both}
+      .collapsed [data-tip]:not([data-tip=""]):hover::after{content:attr(data-tip);position:fixed;left:80px;margin-top:0;padding:6px 12px;border-radius:0;clip-path:var(--torn-ends);background:var(--ink);color:var(--paper-raised);font:400 .9rem/1 var(--font-poster);text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;pointer-events:none;box-shadow:var(--shadow-hard-sm);animation:poly-slide-right var(--dur) var(--ease-out) both}
     }
     @media(max-width:900px){.workspace-header{flex-direction:row;align-items:center;gap:.6rem;padding:.6rem 1rem;position:relative;border-right:0;border-bottom:1px solid var(--line)}.wordmark-text small,.nav-label,.nav-text small,.local-notice{display:none}.logo-tile{width:36px;height:36px}.rail-nav{flex-direction:row;overflow-x:auto}.rail-nav a{width:auto;min-height:40px;padding:0 .7rem}.rail-nav a.active::before{display:none}.rail-footer{flex-direction:row;margin:0 0 0 auto;padding:0;border:0}.rail-btn{width:40px;padding:0;justify-content:center}.rail-btn .nav-text{display:none}.rail-btn:last-child{display:none}}
   `],

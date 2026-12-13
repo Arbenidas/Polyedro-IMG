@@ -7,12 +7,12 @@ const STORAGE_KEY = "polyedro-theme";
 
 @Injectable({ providedIn: "root" })
 export class ThemeService {
-  readonly theme = signal<AppTheme>("dark");
+  readonly theme = signal<AppTheme>("light");
 
   constructor(@Inject(DOCUMENT) private readonly document: Document) {
     const bootTheme = this.document.documentElement.dataset["theme"];
     const stored = localStorage.getItem(STORAGE_KEY);
-    this.apply(stored === "light" || stored === "dark" ? stored : bootTheme === "light" ? "light" : "dark", false);
+    this.apply(stored === "light" || stored === "dark" ? stored : bootTheme === "dark" ? "dark" : "light", false);
   }
 
   toggle() {

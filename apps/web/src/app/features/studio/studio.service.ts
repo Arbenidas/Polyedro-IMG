@@ -230,6 +230,11 @@ export class StudioService {
     return this.createOutput(brandId, title || "Lienzo en blanco", scene, "Lienzo en blanco del estudio");
   }
 
+  /** Pieza nueva a partir de una plantilla ya armada (showroom de plantillas). */
+  async createFromScene(brandId: string, title: string, scene: SocialCanvasScene): Promise<EditorialOutput> {
+    return this.createOutput(brandId, title, scene, "Creada desde una plantilla del showroom");
+  }
+
   private scene(width: number, height: number, background: string, elements: SocialCanvasElement[]): SocialCanvasScene {
     return { version: 1, width, height, background, elements };
   }

@@ -346,7 +346,25 @@
                 <button type="button" [attr.aria-pressed]="templateCategory() === cat.id" (click)="setTemplateCategory(cat.id)">{{cat.label}}</button>
               }
             </div>
+            @if(collageEntries().length){
+              <h3 class="tpl-group"><span>Por capas</span><small>{{collageEntries().length}} diseños con papel, cinta y fotos</small></h3>
+              <div class="tpl-grid">
+                @for(t of shownCollage(); track t.id){
+                  <div class="tpl-card">
+                    <button type="button" class="tpl-use" (click)="useCollage(t)" [attr.aria-label]="'Usar la plantilla ' + t.name + ' en esta lámina'" [title]="t.detail">
+                      @if(collageThumb(t); as url){<img [src]="url" alt="" draggable="false">}@else{<i class="style-wait"></i>}
+                    </button>
+                    <span class="tpl-meta"><strong>{{t.name}}</strong><small>{{t.tags[0]}}</small></span>
+                    <button type="button" class="tpl-add" (click)="addCollageSlide(t)" [disabled]="slides.length >= 8" aria-label="Añadir como lámina nueva" data-tip="Lámina nueva"><poly-icon name="plus" [size]="14" /></button>
+                  </div>
+                }
+              </div>
+              @if(collageEntries().length > collageLimit()){
+                <button type="button" class="secondary-btn wide-btn" (click)="moreCollage()">Ver más por capas ({{collageEntries().length - collageLimit()}})</button>
+              }
+            }
             @if(templateEntries().length){
+              @if(collageEntries().length){<h3 class="tpl-group"><span>Básicas</span><small>composiciones con tus colores</small></h3>}
               <div class="tpl-grid">
                 @for(tpl of shownTemplates(); track tpl.key){
                   <div class="tpl-card">
@@ -361,7 +379,7 @@
               @if(templateEntries().length > templateLimit()){
                 <button type="button" class="secondary-btn wide-btn" (click)="moreTemplates()">Ver más ({{templateEntries().length - templateLimit()}})</button>
               }
-            }@else{
+            }@else if(!collageEntries().length){
               <p class="tpl-empty">No hay plantillas para «{{templateQuery()}}». Prueba con «portada», «lista» o «datos».</p>
             }
           </section>
@@ -1003,18 +1021,8 @@
                   title="Borde blanco estilo sticker recortado">
                   <span>Sticker</span>
                 </button>
-                <select class="font-select" aria-label="Filtro de imagen" title="Filtro fotográfico" [ngModel]="el.imageFilter ?? 'none'" (ngModelChange)="setImageFilter($event)">
-                  <option value="none">Color</option>
-                  <option value="bw-contrast">B&amp;N</option>
-                  <option value="halftone-bw">Halftone</option>
-                  <option value="duotone">Duotono</option>
-                </select>
-                <select class="font-select" aria-label="Modo de fusión" title="Modo de fusión (Photoshop)" [ngModel]="el.blendMode ?? 'normal'" (ngModelChange)="setBlendMode($event)">
-                  <option value="normal">Normal</option>
-                  <option value="multiply">Multiply</option>
-                  <option value="overlay">Overlay</option>
-                  <option value="screen">Screen</option>
-                </select>
+                <poly-choice-menu label="Filtro de la foto" [options]="filterChoices" [value]="el.imageFilter ?? 'none'" (valueChange)="setImageFilter($any($event))" />
+                <poly-choice-menu label="Mezcla con el fondo" [options]="blendChoices" [value]="el.blendMode ?? 'normal'" (valueChange)="setBlendMode($any($event))" />
                 <label class="bar-opacity" title="Opacidad de la imagen">
                   <span>{{opacityPercent(el)}}%</span>
                   <input type="range" min="20" max="100" step="5" aria-label="Opacidad" [ngModel]="opacityPercent(el)" (ngModelChange)="setLayerOpacity($event)">
@@ -1028,12 +1036,7 @@
                     <input type="color" aria-label="Color de la forma" [ngModel]="fillValue()" (ngModelChange)="setFill($event)">
                   </label>
                 }
-                <select class="font-select" aria-label="Modo de fusión" title="Modo de fusión" [ngModel]="el.blendMode ?? 'normal'" (ngModelChange)="setBlendMode($event)">
-                  <option value="normal">Normal</option>
-                  <option value="multiply">Multiply</option>
-                  <option value="overlay">Overlay</option>
-                  <option value="screen">Screen</option>
-                </select>
+                <poly-choice-menu label="Mezcla con el fondo" [options]="blendChoices" [value]="el.blendMode ?? 'normal'" (valueChange)="setBlendMode($any($event))" />
                 <label class="bar-opacity" title="Opacidad">
                   <span>{{opacityPercent(el)}}%</span>
                   <input type="range" min="15" max="100" step="5" aria-label="Opacidad" [ngModel]="opacityPercent(el)" (ngModelChange)="setLayerOpacity($event)">
