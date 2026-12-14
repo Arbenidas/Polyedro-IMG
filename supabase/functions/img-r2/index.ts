@@ -70,6 +70,69 @@ async function libraryOwners(): Promise<string[]> {
   return libraryCache.ids;
 }
 
+function serviceClient() {
+  const url = Deno.env.get("SUPABASE_URL"), service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !service) throw new HttpError(503, "not_configured", "Falta la clave de servicio.");
+  return createClient(url, service, { auth: { persistSession: false } });
+}
+
+const PATH = /^(r2:)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/([A-Za-z0-9._\-\/]{1,250})$/;
+
+/**
+ * Modo admin: publica una pieza propia en la biblioteca pública. Se copia la pieza y
+ * cada imagen suya a la cuenta de biblioteca, así cualquiera puede verla y «Usarla»
+ * sin abrir las rutas privadas del admin. La original no se toca.
+ */
+async function publishToLibrary(user: string, outputId: unknown) {
+  const admin = serviceClient();
+  const { data: me } = await admin.from("img_profiles").select("role, blocked").eq("user_id", user).maybeSingle();
+  if (me?.role !== "admin" || me.blocked) throw new HttpError(403, "forbidden", "Solo para administradores.");
+  if (typeof outputId !== "string" || !/^[0-9a-f-]{36}$/.test(outputId)) throw new HttpError(400, "invalid_request", "Falta la pieza.");
+
+  const { data: piece } = await admin.from("editorial_outputs").select("*").eq("id", outputId).maybeSingle();
+  if (!piece) throw new HttpError(404, "not_found", "No existe esa pieza.");
+  if (piece.owner_id !== user) throw new HttpError(403, "forbidden", "Solo puedes publicar piezas tuyas.");
+  const [library] = await libraryOwners();
+  if (!library) throw new HttpError(503, "not_configured", "No hay cuenta de biblioteca.");
+  const { data: home } = await admin.from("editorial_outputs").select("brand_id, topic_id")
+    .eq("owner_id", library).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (!home) throw new HttpError(503, "not_configured", "La cuenta de biblioteca no tiene marca.");
+
+  // Rutas de imágenes de la pieza que son del admin → copia en la carpeta de la biblioteca.
+  const paths = new Set<string>();
+  const walk = (value: unknown) => {
+    if (typeof value === "string") { const m = PATH.exec(value); if (m && m[2] === user) paths.add(value); }
+    else if (Array.isArray(value)) value.forEach(walk);
+    else if (value && typeof value === "object") Object.values(value).forEach(walk);
+  };
+  walk(piece.content);
+  const moved: Record<string, string> = {};
+  for (const path of paths) {
+    const [, r2Prefix, , rest] = PATH.exec(path)!;
+    const target = `${library}/${rest}`;
+    if (r2Prefix) {
+      if (!r2) throw new HttpError(503, "not_configured", "R2 no está configurado.");
+      const source = await fetch(await presign("GET", path.slice(3), 300));
+      if (!source.ok) throw new HttpError(502, "r2_error", `No se pudo leer una imagen (${source.status}).`);
+      const put = await fetch(await presign("PUT", target, 300), { method: "PUT", body: await source.arrayBuffer(), headers: { "Content-Type": source.headers.get("Content-Type") ?? "image/webp" } });
+      if (!put.ok) throw new HttpError(502, "r2_error", `No se pudo copiar una imagen (${put.status}).`);
+      moved[path] = `r2:${target}`;
+    } else {
+      const { error } = await admin.storage.from("editorial-assets").copy(path, target);
+      if (error && !/exists/i.test(error.message)) throw new HttpError(502, "storage_error", "No se pudo copiar una imagen.");
+      moved[path] = target;
+    }
+  }
+  const content = JSON.parse(JSON.stringify(piece.content, (_k, v) => typeof v === "string" && moved[v] ? moved[v] : v));
+  const { data: copy, error } = await admin.from("editorial_outputs").insert({
+    owner_id: library, brand_id: home.brand_id, topic_id: home.topic_id, kind: "social",
+    title: piece.title, instruction: "Polyedro IMG · biblioteca", content,
+  }).select("id").single();
+  if (error || !copy) throw new HttpError(500, "insert_failed", "No se pudo publicar la pieza.");
+  console.log(JSON.stringify({ event: "img_library_publish", user, from: outputId, to: copy.id, images: paths.size }));
+  return { id: copy.id, images: paths.size };
+}
+
 function objectUrl(key: string) {
   return `https://${ACCOUNT_ID}.r2.cloudflarestorage.com/${BUCKET}/${key.split("/").map(encodeURIComponent).join("/")}`;
 }
@@ -90,6 +153,7 @@ Deno.serve(async request => {
     const body = await request.json().catch(() => { throw new HttpError(400, "invalid_request", "El cuerpo no es JSON."); }) as Record<string, unknown>;
     const user = await requireUser(request);
     if (body.action === "status") return reply({ enabled: ENABLED, publicReads: ENABLED && Boolean(PUBLIC_URL) });
+    if (body.action === "publish") return reply(await publishToLibrary(user, body.outputId));
     if (!ENABLED || !r2) throw new HttpError(503, "not_configured", "R2 no está configurado (faltan secretos R2_*).");
 
     switch (body.action) {

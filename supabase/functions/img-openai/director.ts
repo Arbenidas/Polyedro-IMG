@@ -3,6 +3,8 @@
 // lámina, capa por capa). No hay recetas: la web solo traduce las capas a
 // píxeles, mide el texto y protege el contraste.
 
+import { p, publishedCustomStyle, type PromptDef, type PromptOverrides } from "./prompts.ts";
+
 /** Fuentes que la web sabe cargar (locales o de Google Fonts). */
 export const FONTS = [
   "Inter Tight", "Inter", "Space Grotesk Variable", "Anton", "Instrument Serif", "Merriweather", "Caveat", "Share Tech Mono",
@@ -13,7 +15,7 @@ export const ICONS = ["phone", "laptop", "browser", "server", "database", "cloud
 const MAX_IMAGES = { carousel: 10, single: 3 };
 
 /** Direcciones de referencia: se sortean dos por pieza para empujar a la IA a no repetirse. */
-const INSPIRATION = [
+export const INSPIRATION = [
   "portada de revista editorial con fotografía protagonista y tipografía serif enorme",
   "estilo suizo: retícula estricta, sans grotesca, mucho espacio en blanco y un solo color de acento",
   "zine brutalista: bloques de color planos, tipografía condensada gigante, etiquetas tipo cinta",
@@ -33,7 +35,7 @@ const INSPIRATION = [
 export type Palette = { primary: string; secondary: string; tertiary: string; background?: string };
 export type Approach = "editorial" | "full-ai";
 
-const VISUAL_ARCHETYPES: Record<string, string> = {
+export const VISUAL_ARCHETYPES: Record<string, string> = {
   "desk-collage": "Desk Collage (Tapete de Corte + Recortes Cenitales): fondo textura real `cutting-mat-green` (tapete verde bosque #3F6A3C con cuadrícula blanca), 2–4 recortes fotográficos cenitales (`cutout` con sombra de estudio) colocados en los bordes (objetos físicos del tema: teclado, auriculares, cámara, herramientas), titulares divididos en tiras de papel recortadas y rotadas (`paper-strip` en marrón #6B442A, amarillo #F2DF3A y blanco #FFFFFF con tipografía grotesca bold apretada), detalles SVG de marcos de selección punteados, estrellitas de papel y pequeños badges UI retro. Acabado `film-grain`.",
   "zine-process": "Zine & Process (Foto Editorial Cálida + Doodles + Serif Gigante): fondo fotográfico real cálido/documental (`background.type = 'image'`), titular superior e inferior en serif editorial monumental con contorno grueso tipo sticker (`sticker-text` en crema #F5F0E4 con contorno azul cobalto #1D4ED8 o viceversa), 1–2 notas adhesivas amarillas con cinta (`sticky-note` con `tape: true`), doodles SVG dibujados a mano (estrellas, flechas curvas, subrayados de marcador amarillo/blanco) y acabado `film-grain` sobre toda la lámina.",
   "retro-postit": "Retro & Post-its (Objeto Protagonista + Notas Manuscritas): fondo fotográfico o escena limpia con un objeto retro/físico central protagonista (monitor CRT, libreta, equipo analógico), titular limpio y directo en el centro rodeado por un óvalo dibujado a mano en SVG naranja/amarillo, y 3–4 notas adhesivas (`sticky-note` en verde menta, azul cielo, rosa coral con letra manuscrita Caveat y sombras de contacto realistas) pegadas alrededor con datos clave.",
@@ -55,7 +57,7 @@ const VISUAL_ARCHETYPES: Record<string, string> = {
   "clay-editorial": "3D Clay Cálido: fondo crema mate cálido (#FAF4EA), ilustración protagonista en escultura 3D arcilla mate (táctil, redondeada, luz suave de estudio, sin brillo plástico ni neón), tipografía oscura cálida (#231B15) con acento terracota (#E05A2B).",
 };
 
-const DESIGN_HARMONY_RULES = `PRINCIPIOS DE ARMONÍA Y DISEÑO PROFESIONAL (OBLIGATORIOS):
+export const DESIGN_HARMONY_RULES = `PRINCIPIOS DE ARMONÍA Y DISEÑO PROFESIONAL (OBLIGATORIOS):
 - CERO ESTÉTICA "IA GENÉRICA": PROHIBIDO usar fondos oscuros con neón cian/morado, glassmorphism brillante, robotitos de IA, cerebros luminosos, hologramas o destellos futuristas cliché. El diseño debe parecer hecho a mano por un estudio de diseño gráfico humano (táctil, editorial, impreso, limpio, con carácter).
 - REGLA 60-30-10 Y CONTRASTE WCAG: 60% fondo neutro respirable (papel crema #F5F2EB, hueso #F7F5F0 o blanco #FFFFFF), 30% tinta/estructura (#161514 y tarjetas blancas con borde sutil), 10% un único color acento (#E85527 o #FF4F00) + opcional sticker amarillo (#F7DF64) para el dato clave o CTA. Contraste ≥ 4.5:1 incluso en escala de grises.
 - UNA SOLA IDEA POR LÁMINA (Ley de Miller): máximo 3–4 bloques o viñetas por lámina (4–8 palabras cada una). Si necesitas "y" para explicar la lámina, simplifica. Cero muros de texto.
@@ -65,29 +67,51 @@ const DESIGN_HARMONY_RULES = `PRINCIPIOS DE ARMONÍA Y DISEÑO PROFESIONAL (OBLI
 - LUZ DE PÁGINA UNIFORME: el fondo de la lámina va igual de iluminado de borde a borde (sin viñetas, humo, esquinas oscuras ni bordes quemados); el «mood» fotográfico (sombras, luz lateral) se aplica solo al objeto fotografiado.
 - RETÍCULA 8PT Y ZONAS SEGURAS 2026: margen lateral generoso (≥ 72 px / 7% a cada lado) para sobrevivir al recorte 3:4 del perfil de Instagram sin cortar texto.`;
 
-export function fullAiDirectorPrompt(format: "carousel" | "single", palette?: Palette, style?: string): string {
+export const FULL_AI_RULES_ORIGINAL = `REGLAS PARA CADA "prompt" DE LÁMINA (EN INGLÉS, citando el texto visible en ESPAÑOL exacto entre comillas):
+1. ZONAS SEGURAS (OBLIGATORIO): La imagen se genera en 2:3 pero se recorta al centro a 4:5 (1080×1350) y en el perfil de Instagram se recorta 33.75 px por lado (3:4). Mantén TODO el texto, titulares, tarjetas, etiquetas y CTA estrictamente dentro del 72% vertical central (14% de fondo limpio arriba y 14% abajo sin texto ni botones) y con al menos 8% de margen libre a izquierda y derecha.
+2. COHESIÓN TOTAL EN LA "styleBible": Define en inglés el material exacto del fondo (p. ej. warm off-white textured paper #F5F2EB with subtle print grain o crisp bone-white #F7F5F0), la familia tipográfica (bold condensed grotesque charcoal #161514 + editorial orange #E85527 / #FF4F00), una barra superior sutil de progreso que avanza de la lámina 1 a la 5 + etiqueta «01 / TEMA» izquierda y, a la derecha, el nombre real de la marca si la idea lo da (si no, nada), tarjetas blancas con borde fino, stickers amarillos rotados -3° y UN SOLO objeto físico real fotográfico (p. ej. enchufe industrial naranja, reloj de arena, regla metálica, globo terráqueo) que evolucione a lo largo de las láminas (portada → detalle/comparativa) con luz natural y sombra suave.
+3. Describe de arriba a abajo la composición exacta citando entre comillas cada texto en español (ortografía, tildes y signos ¿ ¡ exactos). Máximo 25–30 palabras visibles por lámina para legibilidad móvil al 33%.
+4. Nunca menciones la investigación ni incluyas URLs en la lámina. Usa solo datos del brief.`;
+
+export const RESEARCH_PROMPT_ORIGINAL = `Eres investigadora para Polyedro IMG. Investiga en la web la idea que te dan (fuentes fiables y actuales) y escribe un BRIEF en español para un equipo de diseño que hará un carrusel de redes sociales.
+Incluye, en este orden y sin relleno:
+1. Ángulo: qué historia contar y por qué le importa a alguien que empieza.
+2. Hechos clave: 6–12 datos concretos y verificables (cifras, fechas, especificaciones, pasos, diferencias), cada uno con su fuente entre paréntesis.
+3. Si es una comparación: tabla mental de diferencias reales (precio, specs, para quién conviene cada opción).
+4. Si es "cómo funciona": el mecanismo explicado en pasos o piezas que se puedan dibujar como diagrama.
+5. Referencias visuales: objetos, lugares, texturas, colores y estéticas que la gente asocia a este tema (y por qué), para que el diseño hable el mismo idioma que el tema.
+6. Errores o mitos frecuentes, si aplica.`;
+
+export const EDITORIAL_QUALITY_RULES_ORIGINAL = `REGLAS DE CALIDAD (ESTILO REVISTA EDITORIAL — CRÍTICO):
+- Nada de diagramas genéricos de PowerPoint (cajitas grises, íconos de línea sueltos). Si el tema es técnico, el protagonista es reconocible del tema (navegador, terminal, servidor, código, dispositivo, interfaz) tratado con calidad editorial: recorte fotográfico nítido con sombra, pantalla real o un esquema diseñado en el estilo con pocas piezas rotuladas con palabras del texto. Tipografía display enorme.
+- Estética de revista moderna (referencia: papel crema cálido #F5F2EB con tinta #161514 y acento naranja #E85527, o grafito oscuro #161514 con blanco cálido #F5F2EB): mucho aire, retícula limpia, un solo protagonista visual grande (min. 45% del ancho del lienzo).
+- Portada: etiqueta superior pequeña («01 / CATEGORÍA»), pill de marca en esquina superior derecha, titular DISPLAY enorme (110–155 px, 2–5 palabras, 1 palabra destacada con highlightColor), opcional 1 pill rotado -3° tipo «(en 60 segundos)», subtítulo breve y un recorte fotográfico protagonista grande abajo.
+- Texto corto y potente: máx. 25 palabras por lámina (salvo la última). Nada de párrafos. Nunca hables de la investigación ni de fuentes en las láminas.
+- El texto vive en el espacio negativo del fondo o sobre un panel; nunca sobre la zona cargada de una foto.
+- Las imágenes cutout se ven completas: dales caja generosa (w: 48–76, h: 32–46) y no las encierres dentro de círculos ni cajas pequeñas.
+- Cada lámina tiene al menos una imagen protagonista (cutout grande o fondo fotográfico) o tipografía monumental con tarjetas limpias («card»).
+- Datos solo si están en el brief.`;
+
+export function fullAiDirectorPrompt(format: "carousel" | "single", palette?: Palette, style?: string, draft?: PromptOverrides): string {
   const count = format === "single"
     ? "UNA sola lámina de alto impacto que funcione sola (gancho de 5–8 palabras, un ancla visual dominante, conclusión accionable y pie discreto)."
     : "Exactamente 5 láminas (arco narrativo óptimo): Lámina 1 = Portada gancho (promesa concreta de 5–8 palabras, etiqueta superior tipo «01 / TEMA» + el nombre de la marca SOLO si la idea lo da (nunca inventes uno ni escribas «Polyedro»), sticker opcional rotado -3° y objeto físico/foto protagonista con aire). Láminas 2–4 = 1 sola idea por lámina alternando ritmo visual (ej. comparación 2 tarjetas lado a lado, pasos numerados 01/02/03, o cifra monumental). Lámina 5 = Síntesis / Checklist de 3 puntos + 1 único CTA en sticker o botón con la misma estética que la portada (Ley de Hick).";
-  const chosenStyle = style && VISUAL_ARCHETYPES[style]
-    ? `\nESTILO VISUAL OBLIGATORIO: ${VISUAL_ARCHETYPES[style]}`
+  const resolvedStyle = style ? archetype(style, draft) : "";
+  const chosenStyle = resolvedStyle
+    ? `\nESTILO VISUAL OBLIGATORIO: ${resolvedStyle}`
     : style?.startsWith("propio:")
     ? `\nESTILO VISUAL OBLIGATORIO: el estilo propio de la persona, sacado de sus imágenes de referencia (${style.slice(7).trim()}). Reprodúcelo (fondo, tipografía, tratamiento de imagen, acentos y composición) con contenido nuevo; no uses ningún arquetipo predefinido. Las reglas de legibilidad, retícula y zonas seguras de arriba se mantienen.`
-    : `\nESTILO VISUAL POR DEFECTO: Elige el arquetipo que mejor encaje con el tema entre estos ${Object.keys(VISUAL_ARCHETYPES).length} (prioriza Desk Collage, Swiss Grid, Mixed Media o Zine & Process según el tono):\n${Object.values(VISUAL_ARCHETYPES).map((v, i) => `${i + 1}. ${v}`).join("\n")}`;
+    : `\nESTILO VISUAL POR DEFECTO: Elige el arquetipo que mejor encaje con el tema entre estos ${Object.keys(VISUAL_ARCHETYPES).length} (prioriza Desk Collage, Swiss Grid, Mixed Media o Zine & Process según el tono):\n${Object.keys(VISUAL_ARCHETYPES).map((k, i) => `${i + 1}. ${archetype(k, draft)}`).join("\n")}`;
   const paletteHint = palette
     ? `\nPALETA OBLIGATORIA de la persona: principal ${palette.primary}, acento ${palette.secondary}, detalles ${palette.tertiary}${palette.background ? `, fondo ${palette.background}` : ""}. Aplícala bajo la regla 60-30-10.`
     : "";
   return `Eres directora de arte senior de un estudio editorial contemporáneo (Polyedro IMG). Con el BRIEF de investigación, diseñarás una publicación para Instagram y LinkedIn (4:5 vertical, 1080×1350) donde cada lámina será renderizada con estética de diseño gráfico humano de revista/estudio impreso — limpia, táctil, legible al 33% en pantalla móvil y con tipografía en español impecable.
 
-${DESIGN_HARMONY_RULES}${chosenStyle}${paletteHint}
+${harmony(draft)}${chosenStyle}${paletteHint}
 
 ${count}
 
-REGLAS PARA CADA "prompt" DE LÁMINA (EN INGLÉS, citando el texto visible en ESPAÑOL exacto entre comillas):
-1. ZONAS SEGURAS (OBLIGATORIO): La imagen se genera en 2:3 pero se recorta al centro a 4:5 (1080×1350) y en el perfil de Instagram se recorta 33.75 px por lado (3:4). Mantén TODO el texto, titulares, tarjetas, etiquetas y CTA estrictamente dentro del 72% vertical central (14% de fondo limpio arriba y 14% abajo sin texto ni botones) y con al menos 8% de margen libre a izquierda y derecha.
-2. COHESIÓN TOTAL EN LA "styleBible": Define en inglés el material exacto del fondo (p. ej. warm off-white textured paper #F5F2EB with subtle print grain o crisp bone-white #F7F5F0), la familia tipográfica (bold condensed grotesque charcoal #161514 + editorial orange #E85527 / #FF4F00), una barra superior sutil de progreso que avanza de la lámina 1 a la 5 + etiqueta «01 / TEMA» izquierda y, a la derecha, el nombre real de la marca si la idea lo da (si no, nada), tarjetas blancas con borde fino, stickers amarillos rotados -3° y UN SOLO objeto físico real fotográfico (p. ej. enchufe industrial naranja, reloj de arena, regla metálica, globo terráqueo) que evolucione a lo largo de las láminas (portada → detalle/comparativa) con luz natural y sombra suave.
-3. Describe de arriba a abajo la composición exacta citando entre comillas cada texto en español (ortografía, tildes y signos ¿ ¡ exactos). Máximo 25–30 palabras visibles por lámina para legibilidad móvil al 33%.
-4. Nunca menciones la investigación ni incluyas URLs en la lámina. Usa solo datos del brief.
+${p("director.full-ai-rules", FULL_AI_RULES_ORIGINAL, draft)}
 
 Devuelve SOLO este objeto json:
 {
@@ -145,20 +169,14 @@ export function fullAiDirection(raw: unknown, format: "carousel" | "single", sou
   };
 }
 
-export function researchPrompt(instruction?: string): string {
-  return `Eres investigadora para Polyedro IMG. Investiga en la web la idea que te dan (fuentes fiables y actuales) y escribe un BRIEF en español para un equipo de diseño que hará un carrusel de redes sociales.
-Incluye, en este orden y sin relleno:
-1. Ángulo: qué historia contar y por qué le importa a alguien que empieza.
-2. Hechos clave: 6–12 datos concretos y verificables (cifras, fechas, especificaciones, pasos, diferencias), cada uno con su fuente entre paréntesis.
-3. Si es una comparación: tabla mental de diferencias reales (precio, specs, para quién conviene cada opción).
-4. Si es "cómo funciona": el mecanismo explicado en pasos o piezas que se puedan dibujar como diagrama.
-5. Referencias visuales: objetos, lugares, texturas, colores y estéticas que la gente asocia a este tema (y por qué), para que el diseño hable el mismo idioma que el tema.
-6. Errores o mitos frecuentes, si aplica.
+export function researchPrompt(instruction?: string, draft?: PromptOverrides): string {
+  return `${p("research.prompt", RESEARCH_PROMPT_ORIGINAL, draft)}
 ${instruction ? `Enfoque pedido por la persona: ${instruction}\n` : ""}Escribe texto plano, sin JSON.`;
 }
 
-export function directorPrompt(format: "carousel" | "single", palette?: Palette, style?: string): string {
-  const picks = [...INSPIRATION].sort(() => Math.random() - 0.5).slice(0, 2);
+export function directorPrompt(format: "carousel" | "single", palette?: Palette, style?: string, draft?: PromptOverrides): string {
+  const picks = [...inspirations(draft)].sort(() => Math.random() - 0.5).slice(0, 2);
+  const resolvedStyle = style ? archetype(style, draft) : "";
   const count = format === "single"
     ? "UNA sola lámina que funcione sola: impacto inmediato, el mensaje completo y una imagen que atrape."
     : "5–8 láminas. La 1 es el gancho (detiene el scroll). Las del medio entregan una idea cada una y mantienen la curiosidad. La última cierra con el resumen y una invitación a guardar o compartir.";
@@ -170,9 +188,9 @@ PROCESO (piénsalo antes de escribir):
 3. Pareja tipográfica con carácter: display para titulares, text para lectura, accent opcional para detalles. Fuentes disponibles: ${FONTS.join(", ")}.
 4. Estilo de imagen único (en inglés) para que todas las imágenes parezcan de la misma sesión: técnica, lente/luz, textura, gradación de color con la paleta.
 5. Composición de cada lámina: jerarquía clara (un protagonista), dirección de lectura, aire, ritmo entre láminas (varía escalas, encuadres y la posición del texto; no repitas la misma composición dos veces seguidas).
-Inspiración sorteada para esta pieza (tómala solo si encaja con el tema; si no, propone otra): ${picks.join(" · ")}.${style ? `\nESTILO PEDIDO: ${VISUAL_ARCHETYPES[style] ?? style}.` : ""}${palette ? `\nPALETA OBLIGATORIA de la persona: ${palette.primary}, ${palette.secondary}, ${palette.tertiary}${palette.background ? `, fondo ${palette.background}` : ""}; complétala con neutros bajo la regla 60-30-10.` : ""}
+Inspiración sorteada para esta pieza (tómala solo si encaja con el tema; si no, propone otra): ${picks.join(" · ")}.${style ? `\nESTILO PEDIDO: ${resolvedStyle || style}.` : ""}${palette ? `\nPALETA OBLIGATORIA de la persona: ${palette.primary}, ${palette.secondary}, ${palette.tertiary}${palette.background ? `, fondo ${palette.background}` : ""}; complétala con neutros bajo la regla 60-30-10.` : ""}
 
-${DESIGN_HARMONY_RULES}
+${harmony(draft)}
 
 LIENZO: 1080×1350 px (4:5). Coordenadas de cada capa en PORCENTAJE del lienzo (x,y,w,h de 0 a 100; x,y = esquina superior izquierda). Margen seguro: textos entre x 7–93 e y 6–94. El folio y la marca los pone el sistema; no los dibujes.
 
@@ -206,15 +224,8 @@ FONDO de cada lámina:
 ACABADO GLOBAL de cada lámina ("finish"):
 - "film-grain" | "folded-poster" | "none" — capa final bloqueada en modo multiply/overlay que unifica fotos, texto y SVGs como en Photoshop (úsala en casi todas las láminas salvo minimalismo puro).
 
-REGLAS DE CALIDAD (ESTILO REVISTA EDITORIAL — CRÍTICO):
-- Nada de diagramas genéricos de PowerPoint (cajitas grises, íconos de línea sueltos). Si el tema es técnico, el protagonista es reconocible del tema (navegador, terminal, servidor, código, dispositivo, interfaz) tratado con calidad editorial: recorte fotográfico nítido con sombra, pantalla real o un esquema diseñado en el estilo con pocas piezas rotuladas con palabras del texto. Tipografía display enorme.
-- Estética de revista moderna (referencia: papel crema cálido #F5F2EB con tinta #161514 y acento naranja #E85527, o grafito oscuro #161514 con blanco cálido #F5F2EB): mucho aire, retícula limpia, un solo protagonista visual grande (min. 45% del ancho del lienzo).
-- Portada: etiqueta superior pequeña («01 / CATEGORÍA»), pill de marca en esquina superior derecha, titular DISPLAY enorme (110–155 px, 2–5 palabras, 1 palabra destacada con highlightColor), opcional 1 pill rotado -3° tipo «(en 60 segundos)», subtítulo breve y un recorte fotográfico protagonista grande abajo.
-- Texto corto y potente: máx. 25 palabras por lámina (salvo la última). Nada de párrafos. Nunca hables de la investigación ni de fuentes en las láminas.
-- El texto vive en el espacio negativo del fondo o sobre un panel; nunca sobre la zona cargada de una foto.
-- Las imágenes cutout se ven completas: dales caja generosa (w: 48–76, h: 32–46) y no las encierres dentro de círculos ni cajas pequeñas.
-- Cada lámina tiene al menos una imagen protagonista (cutout grande o fondo fotográfico) o tipografía monumental con tarjetas limpias («card»). Máximo ${MAX_IMAGES[format]} imágenes generadas en toda la pieza.
-- Datos solo si están en el brief.
+${p("director.editorial-rules", EDITORIAL_QUALITY_RULES_ORIGINAL, draft)}
+- Máximo ${MAX_IMAGES[format]} imágenes generadas en toda la pieza.
 
 ${count}
 
@@ -418,3 +429,31 @@ export function direction(raw: unknown, format: "carousel" | "single", sources: 
     slides, sources,
   };
 }
+
+/** Textos vigentes (borrador de prueba > cambio del admin > estilo propio publicado > original). */
+export const archetype = (style: string, draft?: PromptOverrides): string => {
+  const key = `style.${style}`;
+  if (draft?.[key]?.trim()) return draft[key]!;
+  if (VISUAL_ARCHETYPES[style]) return p(key, VISUAL_ARCHETYPES[style]!, draft);
+  return publishedCustomStyle(style) ?? "";
+};
+const harmony = (draft?: PromptOverrides) => p("rules.harmony", DESIGN_HARMONY_RULES, draft);
+const inspirations = (draft?: PromptOverrides) => p("inspiration.list", INSPIRATION.join("\n"), draft).split("\n").map(line => line.trim()).filter(Boolean);
+
+/** Catálogo del taller: los prompts de dirección de arte que un admin puede ajustar. */
+export const DIRECTOR_PROMPTS: PromptDef[] = [
+  { key: "rules.harmony", group: "Reglas de diseño", label: "Armonía y diseño profesional", detail: "Reglas obligatorias (60-30-10, contraste WCAG, relevancia visual, cero clichés IA) que recibe la directora de arte en cada pieza.", original: DESIGN_HARMONY_RULES, testMode: "plan" },
+  { key: "director.full-ai-rules", group: "Reglas de diseño", label: "Directora Arte IA (estructura y zonas)", detail: "Cómo la directora escribe el prompt de cada lámina Arte IA, la styleBible y las zonas seguras.", original: FULL_AI_RULES_ORIGINAL, testMode: "plan" },
+  { key: "director.editorial-rules", group: "Reglas de diseño", label: "Directora por capas (calidad revista)", detail: "Reglas de composición, tamaños de recortes, portadas y densidad de texto para piezas por capas.", original: EDITORIAL_QUALITY_RULES_ORIGINAL, testMode: "plan" },
+  { key: "research.prompt", group: "Reglas de diseño", label: "Investigadora web (brief)", detail: "Instrucciones con las que la IA investiga una idea antes de diseñarla.", original: RESEARCH_PROMPT_ORIGINAL, testMode: "plan" },
+  { key: "inspiration.list", group: "Reglas de diseño", label: "Inspiraciones sorteadas", detail: "Una por línea. Se sortean dos por pieza por capas para variar la dirección de arte.", original: INSPIRATION.join("\n"), testMode: "plan" },
+  ...Object.entries(VISUAL_ARCHETYPES).map(([id, original]) => ({
+    key: `style.${id}`,
+    group: "Estilos de Crear",
+    label: original.split(":")[0]!.split("(")[0]!.trim(),
+    detail: `Estilo «${id}» de Crear: lo que la IA entiende por este estilo (fondo, tipografía, recortes, acabado).`,
+    original,
+    testMode: "slide" as const,
+    previewImage: `/styles/ref-${id}.jpg`,
+  })),
+];

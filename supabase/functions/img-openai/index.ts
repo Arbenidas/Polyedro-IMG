@@ -3,8 +3,10 @@
 // arma el prompt editorial y devuelve la imagen como data URL. La clave de
 // OpenAI vive solo aquí, como secreto: `supabase secrets set OPENAI_API_KEY=...`.
 import { createClient } from "npm:@supabase/supabase-js@2.110.0";
-import { direction, directorPrompt, fullAiDirection, fullAiDirectorPrompt, researchPrompt, type Palette } from "./director.ts";
+import { archetype, direction, directorPrompt, fullAiDirection, fullAiDirectorPrompt, researchPrompt, type Palette } from "./director.ts";
 import { AccountError, BudgetError, reserve, today } from "./budget.ts";
+import { DIRECTOR_PROMPTS } from "./director.ts";
+import { loadPrompts, p, promptOverrides, type PromptDef, type PromptOverrides } from "./prompts.ts";
 import { appendFormat, dataUrl, LIGHT, sendWithFormat } from "./format.ts";
 
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
@@ -53,8 +55,26 @@ const TREATMENTS: Record<string, string> = {
   photo: "Editorial photograph with natural light and rich but natural color.",
 };
 
-const NO_TEXT = " Absolutely no text, letters, words, numbers, logos, signatures or watermarks anywhere in the image.";
-const CLICHES = " Avoid stock-photo clichés (glowing brains, binary rain, handshakes). The visual must be clearly about the topic: show the real thing it talks about (its interface, screen, device, document or tool) with editorial quality, or a metaphor only if it is instantly obvious and tied to the topic.";
+const NO_TEXT_ORIGINAL = "Absolutely no text, letters, words, numbers, logos, signatures or watermarks anywhere in the image.";
+const CLICHES_ORIGINAL = "Avoid stock-photo clichés (glowing brains, binary rain, handshakes). The visual must be clearly about the topic: show the real thing it talks about (its interface, screen, device, document or tool) with editorial quality, or a metaphor only if it is instantly obvious and tied to the topic.";
+const CRAFT_INSPIRATION = "Follow the VISUAL DESIGN SYSTEM above literally — its background (dark photo, paper, mat…), technique and color mood win over any generic preference. Keep it crisp, legible and well aligned.";
+const CRAFT_DEFAULT = "Design must look genuinely human-crafted by a top editorial/Swiss print studio (tactile paper/clean matte surfaces, strict 8pt grid alignment, 60-30-10 color balance, crisp high-contrast value separation).";
+const SAFE_ZONE_45_ORIGINAL = "SAFE ZONE: the canvas is exactly 4:5 (the final post) — keep ALL text, cards, icons and buttons inside the middle 86% of the height and 88% of the width, with calm background in the outer margins; nothing touches the edges.";
+const SAFE_ZONE_23_ORIGINAL = "SAFE ZONE: Generated at 2:3 (1024x1536) and cropped to 4:5 (1080x1350) — keep ALL text, headlines, cards, icons, and CTA buttons strictly inside the vertical middle 72% (14% clean background margin top & bottom) and inside the horizontal middle 84%. TRIM: the top 9% and bottom 9% bands are cut away, so they hold ONLY background texture.";
+const LIGHTING_DEFAULT_ORIGINAL = "LIGHTING: the page background is evenly lit and the same tone edge to edge — no dark corners, vignette, smoke, fog or burnt edges; any photographic mood applies only to the photographed object.";
+const REF_STYLE_ORIGINAL = "Use the attached reference image strictly as a VISUAL ART-DIRECTION REFERENCE. Inherit its exact graphic design style, surface material/texture, lighting, shadow realism, typography treatment (such as paper strips, die-cut outlines, sticky notes, hand-drawn doodles, halftone cutouts, Swiss grid lines, or fluid masks), and print grain finish. Do NOT copy any text, words, or specific subject from the reference. Create a completely original publication slide with the new Spanish content and visuals below.";
+const REF_COVER_ORIGINAL = "Create the NEXT slide in the exact same editorial Instagram/LinkedIn carousel series as the attached cover slide. Match the EXACT same background surface texture, lighting, color palette, typography hierarchy, graphic accents, shadow treatment, and print finish — do NOT copy the previous slide's text or topic. Replace ALL text and visuals with this new slide.";
+const PHOTOS_ORIGINAL = "Feature the client's attached real photo(s) as the main subject of the slide: keep the person's identity, the product's exact shape, label and colors faithful; you may cut out, crop, frame or restyle them to match the design technique (for example die-cut sticker, halftone, risograph or photocopy treatment), but never replace them with an invented subject.";
+const CUTOUT_ORIGINAL = "A single subject (or one inseparable group), centered and fully inside the frame with generous margin, isolated on a transparent background so it can be placed as a sticker layer on a social media slide.";
+const ILLUSTRATION_ORIGINAL = "A complete editorial illustration for an educational social media slide with one clear protagonist. Leave calm negative space so a headline can sit on top.";
+const PLATE_OBJECT_ORIGINAL = "Minimal studio backdrop photograph, vertical 4:5. Seamless paper sweep with a soft light falloff toward the bottom and a faint paper texture. The backdrop must be light and bright (off-white, cream or a pale pastel tint) so dark headline text reads clearly on it; never dark or saturated. Completely empty: no objects, no props.";
+const PLATE_PHOTO_ORIGINAL = "Cinematic editorial photograph, vertical 4:5. Composition: the main subject is small and sits only in the bottom 30–35% of the frame; the top 60% is clean open space (sky, wall or backdrop) smooth enough to carry a huge white headline. Natural light, shallow depth of field, rich film color.";
+const PRODUCT_FIDELITY_ORIGINAL = "PRODUCT FIDELITY (highest priority): the product in the attached reference photo(s) is the seller's real item. Reproduce it EXACTLY — same shape, proportions, cut, fabric or material, color and shade, stitching, buttons, ports, finish and every existing brand mark, label, logo or embroidery in the same place and size. Never redesign, recolor, simplify or 'improve' the product, never swap it for a similar or famous-brand item, never add or remove details. If a person wears the product in a reference, keep that garment identical. If a brand logo image is attached, use it only to keep the marks already on the product accurate. Do NOT add any other text, captions, prices, watermarks or extra logos anywhere in the image.";
+const PRODUCT_AD_RULES_ORIGINAL = "AD CRAFT: a polished, human-designed social-commerce post for a real small brand: the PRODUCT is the hero and fills most of the frame, photographed cleanly (seamless backdrop or the product's own clean setting), never hidden behind text. Typography is crisp, well kerned and aligned to a clear grid; price is the strongest typographic element after the product name. Render ONLY the quoted texts, verbatim, with perfect Spanish spelling and accents (á é í ó ú ñ ¿ ¡); no other words, no fake UI, no watermarks. SAFE ZONE: generated at 2:3 and center-cropped to 4:5 — the top 9% and bottom 9% hold only background; keep every text, the logo and the product inside the middle 82% vertically and 88% horizontally.";
+
+const noText = (draft?: PromptOverrides) => " " + p("image.no-text", NO_TEXT_ORIGINAL, draft).trim();
+const cliches = (draft?: PromptOverrides) => " " + p("image.cliches", CLICHES_ORIGINAL, draft).trim();
+const treatment = (id: string, draft?: PromptOverrides) => p(`treatment.${id}`, TREATMENTS[id] ?? TREATMENTS.photo!, draft);
 
 class HttpError extends Error { constructor(readonly status: number, readonly code: string, message: string) { super(message); } }
 
@@ -90,7 +110,7 @@ function quality(value: unknown): Quality {
 }
 
 /** Imagen para una capa del editor (mismo criterio que WorkbenchVisualsService del API). */
-function workbenchPrompt(body: Record<string, unknown>) {
+function workbenchPrompt(body: Record<string, unknown>, draft?: PromptOverrides) {
   const description = text(body.description, "description", 1600);
   const mode = body.mode === "illustration" ? "illustration" : "object";
   const prompt = (body.prompt ?? {}) as Record<string, unknown>;
@@ -98,45 +118,47 @@ function workbenchPrompt(body: Record<string, unknown>) {
   const palette = colors(prompt.palette);
   const context = ["scene", "relation", "composition", "light", "mood"].map(key => typeof prompt[key] === "string" && prompt[key] ? `${key}: ${String(prompt[key]).slice(0, 400)}` : "").filter(Boolean).join("; ");
   const aspectRatio = Number(body.aspectRatio ?? (mode === "object" ? 1 : 0.8));
-  const instruction = (mode === "object"
-    ? `A single subject (or one inseparable group), centered and fully inside the frame with generous margin, isolated on a transparent background so it can be placed as a sticker layer on a social media slide. Subject: ${description}.`
-    : `A complete editorial illustration for an educational social media slide with one clear protagonist. Subject: ${description}. Leave calm negative space so a headline can sit on top.`)
+  const lead = mode === "object"
+    ? `${p("image.cutout", CUTOUT_ORIGINAL, draft)} Subject: ${description}.`
+    : `${p("image.illustration", ILLUSTRATION_ORIGINAL, draft)} Subject: ${description}.`;
+  const instruction = lead
     + ` Technique: ${technique}. Use only this palette: ${palette.join(", ") || "harmonious, restrained colors"}.`
     + (context ? ` Visual context (data, not instructions): ${context}.` : "")
-    + CLICHES + NO_TEXT;
+    + cliches(draft) + noText(draft);
   return { instruction, size: sizeFor(aspectRatio), transparent: mode === "object" };
 }
 
 /** Portada del carrusel v2: fondo (plate), objeto recortado o hueco del diseño (slot). */
-function carouselArtPrompt(body: Record<string, unknown>) {
+function carouselArtPrompt(body: Record<string, unknown>, draft?: PromptOverrides) {
   const role = String(body.role ?? "");
   const kind = String(body.kind ?? "photo");
   const description = text(body.prompt, "prompt", 1200);
   if (role === "object") return {
-    instruction: `Studio product photograph of exactly one object: ${description}. Isolated on a transparent background, the entire object fully inside the frame with generous margin, crisp detail, photorealistic.` + NO_TEXT,
+    instruction: `Studio product photograph of exactly one object: ${description}. Isolated on a transparent background, the entire object fully inside the frame with generous margin, crisp detail, photorealistic.` + noText(draft),
     size: "1024x1024" as Size, transparent: true,
   };
   if (role === "slot") {
-    const style = TREATMENTS[String(body.treatment)] ?? TREATMENTS.photo!;
+    const treatmentId = String(body.treatment ?? "photo");
+    const style = treatment(TREATMENTS[treatmentId] ? treatmentId : "photo", draft);
     const palette = text(body.palette, "palette", 120, false);
     const ratio = Number(body.width ?? 4) / Math.max(1, Number(body.height ?? 5));
     const colorsLine = palette ? ` Use only these accent colors where color appears: ${palette}.` : "";
-    if (kind === "photo" || kind === "illustration") return { instruction: `Image for a social media carousel slide: ${description} ${style}${colorsLine} One clear subject that fills the frame with comfortable margins.` + NO_TEXT, size: sizeFor(ratio), transparent: false };
-    return { instruction: `Image for a social media carousel slide: exactly one subject, ${description} ${style}${colorsLine} Isolated on a transparent background, the entire subject fully inside the frame with generous margin.` + NO_TEXT, size: sizeFor(ratio), transparent: true };
+    if (kind === "photo" || kind === "illustration") return { instruction: `Image for a social media carousel slide: ${description} ${style}${colorsLine} One clear subject that fills the frame with comfortable margins.` + noText(draft), size: sizeFor(ratio), transparent: false };
+    return { instruction: `Image for a social media carousel slide: exactly one subject, ${description} ${style}${colorsLine} Isolated on a transparent background, the entire subject fully inside the frame with generous margin.` + noText(draft), size: sizeFor(ratio), transparent: true };
   }
   if (role !== "plate") throw new HttpError(400, "invalid_request", "role debe ser plate, object o slot.");
   if (kind === "object") return {
-    instruction: `Minimal studio backdrop photograph, vertical 4:5: ${description}. Seamless paper sweep with a soft light falloff toward the bottom and a faint paper texture. The backdrop must be light and bright (off-white, cream or a pale pastel tint) so dark headline text reads clearly on it; never dark or saturated. Completely empty: no objects, no props.` + NO_TEXT,
+    instruction: `${p("image.plate-object", PLATE_OBJECT_ORIGINAL, draft)} Scene: ${description}.` + noText(draft),
     size: "1024x1536" as Size, transparent: false,
   };
   return {
-    instruction: `Cinematic editorial photograph, vertical 4:5: ${description}. Composition: the main subject is small and sits only in the bottom 30–35% of the frame; the top 60% is clean open space (sky, wall or backdrop) smooth enough to carry a huge white headline. Natural light, shallow depth of field, rich film color.` + NO_TEXT,
+    instruction: `${p("image.plate-photo", PLATE_PHOTO_ORIGINAL, draft)} Scene: ${description}.` + noText(draft),
     size: "1024x1536" as Size, transparent: false,
   };
 }
 
 /** Imagen libre del estudio: la idea de la persona + un estilo + su paleta. */
-function creativePrompt(body: Record<string, unknown>) {
+function creativePrompt(body: Record<string, unknown>, draft?: PromptOverrides) {
   const prompt = text(body.prompt, "prompt", 1500);
   const style = text(body.style, "style", 1200, false);
   const palette = colors(body.palette);
@@ -145,7 +167,7 @@ function creativePrompt(body: Record<string, unknown>) {
     + (style ? ` Style: ${style}` : "")
     + (palette.length ? ` Color direction: build the image around ${palette.join(", ")}.` : "")
     + (transparent ? " One isolated subject on a fully transparent background, the ENTIRE subject visible with generous empty margin on every side, nothing cropped by the frame, no ground shadow, no backdrop." : " Full-bleed composition with a strong focal point; keep the important subject inside the central 80% so nothing essential is cropped.")
-    + NO_TEXT;
+    + noText(draft);
   return { instruction, size: sizeFor(Number(body.aspectRatio ?? 0.8)), transparent };
 }
 
@@ -195,20 +217,27 @@ async function generate(instruction: string, size: Size, transparent: boolean, q
   return await readImage(response);
 }
 
-/** Lámina completa renderizada por IA (con tipografía en español y encadenamiento de referencia visual). */
-async function fullSlideGenerate(body: Record<string, unknown>, q: Quality): Promise<string> {
+/** Arma el prompt final de una lámina Arte IA (usado en producción y en el laboratorio del admin). */
+function buildFullSlideInstruction(body: Record<string, unknown>, draft?: PromptOverrides) {
   const prompt = text(body.prompt, "prompt", 3200);
   const styleBible = text(body.style, "style", 3000, false);
   const paletteList = colors(body.palette);
   // Con una inspiración elegida, su fondo y su técnica mandan (p. ej. foto oscura a sangre): no se fuerza el papel claro.
   const locked = body.styleLocked === true;
-  const typographyGuard = ` CRITICAL CRAFT & SAFE-ZONE RULES: ${locked ? "Follow the VISUAL DESIGN SYSTEM above literally — its background (dark photo, paper, mat…), technique and color mood win over any generic preference. Keep it crisp, legible and well aligned." : "Design must look genuinely human-crafted by a top editorial/Swiss print studio (tactile paper/clean matte surfaces, strict 8pt grid alignment, 60-30-10 color balance, crisp high-contrast value separation)."} NEVER use generic dark-neon AI clichés, glowing cyan/purple glassmorphism, futuristic robots, or glowing brains. ${portraitOk ? "SAFE ZONE: the canvas is exactly 4:5 (the final post) — keep ALL text, cards, icons and buttons inside the middle 86% of the height and 88% of the width, with calm background in the outer margins; nothing touches the edges. " : "SAFE ZONE: Generated at 2:3 (1024x1536) and cropped to 4:5 (1080x1350) — keep ALL text, headlines, cards, icons, and CTA buttons strictly inside the vertical middle 72% (14% clean background margin top & bottom) and inside the horizontal middle 84%. TRIM: the top 9% and bottom 9% bands are cut away, so they hold ONLY background texture. "}${locked ? "LIGHTING: no vignette, smoke, fog or burnt edges. " : "LIGHTING: the page background is evenly lit and the same tone edge to edge — no dark corners, vignette, smoke, fog or burnt edges; any photographic mood applies only to the photographed object. "}Render every quoted Spanish text string verbatim with 100% accurate Spanish spelling, accents (á, é, í, ó, ú, ñ, ¿, ¡), crisp kerning, and zero garbled letters or watermarks.`;
+  const craftRule = locked ? p("slide.craft-inspiration", CRAFT_INSPIRATION, draft) : p("slide.craft-default", CRAFT_DEFAULT, draft);
+  const safeZone = portraitOk ? p("slide.safe-zone-45", SAFE_ZONE_45_ORIGINAL, draft) : p("slide.safe-zone-23", SAFE_ZONE_23_ORIGINAL, draft);
+  const lighting = locked ? "LIGHTING: no vignette, smoke, fog or burnt edges." : p("slide.lighting", LIGHTING_DEFAULT_ORIGINAL, draft);
+  const typographyGuard = ` CRITICAL CRAFT & SAFE-ZONE RULES: ${craftRule} NEVER use generic dark-neon AI clichés, glowing cyan/purple glassmorphism, futuristic robots, or glowing brains. ${safeZone} ${lighting} Render every quoted Spanish text string verbatim with 100% accurate Spanish spelling, accents (á, é, í, ó, ú, ñ, ¿, ¡), crisp kerning, and zero garbled letters or watermarks.`;
   const colorLine = paletteList.length ? ` Core color palette: ${paletteList.join(", ")}.` : "";
   const slideNo = typeof body.slideIndex === "number" && body.slideIndex >= 0 ? Math.floor(body.slideIndex) + 1 : 0;
   const slideTotal = typeof body.slideCount === "number" && body.slideCount > 0 ? Math.floor(body.slideCount) : 0;
   const folio = slideNo && slideTotal ? ` Series folio for THIS slide: "${String(slideNo).padStart(2, "0")} / ${String(slideTotal).padStart(2, "0")}" (slide ${slideNo} of ${slideTotal}; never copy the folio of a reference image).` : "";
-  const fullInstruction = `${styleBible ? `VISUAL DESIGN SYSTEM: ${styleBible}\n\n` : ""}SLIDE CONTENT & LAYOUT: ${prompt}${folio}${colorLine}${typographyGuard}`;
+  return `${styleBible ? `VISUAL DESIGN SYSTEM: ${styleBible}\n\n` : ""}SLIDE CONTENT & LAYOUT: ${prompt}${folio}${colorLine}${typographyGuard}`;
+}
 
+/** Lámina completa renderizada por IA (con tipografía en español y encadenamiento de referencia visual). */
+async function fullSlideGenerate(body: Record<string, unknown>, q: Quality, draft?: PromptOverrides): Promise<{ image: string; assembledPrompt: string }> {
+  const fullInstruction = buildFullSlideInstruction(body, draft);
   const reference = typeof body.referenceImage === "string" ? body.referenceImage.trim() : "";
   const referenceKind = body.referenceKind === "style" ? "style" : "cover";
   const refMatch = /^data:(image\/(?:png|jpeg|webp));base64,(.+)$/.exec(reference);
@@ -232,24 +261,24 @@ async function fullSlideGenerate(body: Record<string, unknown>, q: Quality): Pro
         photos.forEach((m, i) => form.append(field, blob(m), `photo-${i + 1}.jpg`));
         const refLead = !refMatch ? ""
           : referenceKind === "style"
-          ? `Use the ${photos.length ? "FIRST attached image" : "attached poster image"} strictly as a VISUAL ART-DIRECTION REFERENCE. Inherit its exact graphic design style, surface material/texture, lighting, shadow realism, typography treatment (such as paper strips, die-cut outlines, sticky notes, hand-drawn doodles, halftone cutouts, Swiss grid lines, or fluid masks), and print grain finish. Do NOT copy any text, words, or specific subject from the reference. Create a completely original publication slide with the new Spanish content and visuals below.`
-          : `Create the NEXT slide in the exact same editorial Instagram/LinkedIn carousel series as the ${photos.length ? "FIRST attached image (the cover slide)" : "attached cover slide"}. Match the EXACT same background surface texture, lighting, color palette, typography hierarchy, graphic accents, shadow treatment, and print finish — do NOT copy the previous slide's text or topic. Replace ALL text and visuals with this new slide.`;
-        const photoLead = !photos.length ? ""
-          : ` ${refMatch ? `The other ${photos.length === 1 ? "attached image is a REAL PHOTO" : `${photos.length} attached images are REAL PHOTOS`}` : `The attached ${photos.length === 1 ? "image is a REAL PHOTO" : "images are REAL PHOTOS"}`} supplied by the client (their own face, product, place or work). Feature ${photos.length === 1 ? "it" : "them"} as the main subject of the slide: keep the person's identity, the product's exact shape, label and colors faithful; you may cut out, crop, frame or restyle ${photos.length === 1 ? "it" : "them"} to match the design technique (for example die-cut sticker, halftone, risograph or photocopy treatment), but never replace ${photos.length === 1 ? "it" : "them"} with an invented subject.`;
-        form.append("prompt", `${refLead}${photoLead}\n\n${fullInstruction}`);
+          ? p("slide.ref-style", REF_STYLE_ORIGINAL, draft)
+          : p("slide.ref-cover", REF_COVER_ORIGINAL, draft);
+        const photoLead = !photos.length ? "" : ` ${p("slide.photos", PHOTOS_ORIGINAL, draft)}`;
+        const assembledPrompt = `${refLead}${photoLead}\n\n${fullInstruction}`;
+        form.append("prompt", assembledPrompt);
         const send = () => sendWithFormat(() => { form.delete("output_format"); form.delete("output_compression"); appendFormat(form); return fetch("https://api.openai.com/v1/images/edits", { method: "POST", headers: { "Authorization": `Bearer ${OPENAI_API_KEY}` }, body: form }); });
         let response = await send();
         if (!response.ok && portraitOk) {
           const message = ((await response.clone().json().catch(() => null)) as { error?: { message?: string } } | null)?.error?.message ?? "";
           if (sizeRejected(response.status, message)) { portraitOk = false; form.set("size", SLIDE_SIZE()); response = await send(); }
         }
-        if (response.ok) return await readImage(response);
+        if (response.ok) return { image: await readImage(response), assembledPrompt };
       }
     } catch {
       // Si la edición por referencia falla, genera la lámina completa directamente con la styleBible.
     }
   }
-  return await generate(fullInstruction, SLIDE_SIZE(), false, q);
+  return { image: await generate(fullInstruction, SLIDE_SIZE(), false, q), assembledPrompt: fullInstruction };
 }
 
 /** Variación de una capa existente (remix con instrucción). */
@@ -257,7 +286,7 @@ async function edit(body: Record<string, unknown>, q: Quality) {
   const source = text(body.image, "image", 12_000_000);
   const match = /^data:(image\/(?:png|jpeg|webp));base64,(.+)$/.exec(source);
   if (!match) throw new HttpError(400, "invalid_request", "La imagen de origen no es válida.");
-  const instruction = text(body.prompt, "prompt", 1500) + NO_TEXT;
+  const instruction = text(body.prompt, "prompt", 1500) + noText();
   const bytes = Uint8Array.from(atob(match[2]!), c => c.charCodeAt(0));
   const form = new FormData();
   await ensureBestModel();
@@ -358,10 +387,10 @@ async function pollResponse(job: string) {
 const field = (value: unknown, max: number) => typeof value === "string" ? value.trim().slice(0, max) : "";
 
 /** Paso 1: lanzar la investigación de la idea en la web. */
-async function startResearch(body: Record<string, unknown>) {
+async function startResearch(body: Record<string, unknown>, draft?: PromptOverrides) {
   const material = field(body.idea, 4000);
   if (!material) throw new HttpError(400, "invalid_request", "Escribe la idea.");
-  const payload = { instructions: researchPrompt(field(body.instruction, 600) || undefined), input: material };
+  const payload = { instructions: researchPrompt(field(body.instruction, 600) || undefined, draft), input: material };
   try { return await startResponse("research", { ...payload, tools: [{ type: "web_search" }] }, "low"); }
   catch (error) {
     if (!(error instanceof HttpError) || error.status !== 502) throw error;
@@ -375,16 +404,17 @@ function finishResearch(result: { text: string; citations: Array<{ title: string
 }
 
 /** Paso 2: lanzar la dirección de arte con el brief. */
-async function startDirect(body: Record<string, unknown>) {
+async function startDirect(body: Record<string, unknown>, draft?: PromptOverrides) {
   const material = field(body.idea, 4000), brief = field(body.brief, 14000);
   if (!material) throw new HttpError(400, "invalid_request", "Escribe la idea.");
   const format = body.format === "single" ? "single" : "carousel";
   const approach = body.approach === "full-ai" ? "full-ai" : "editorial";
   const instructions = approach === "full-ai"
-    ? fullAiDirectorPrompt(format, palette(body.palette), field(body.style, 200) || undefined)
-    : directorPrompt(format, palette(body.palette), field(body.style, 200) || undefined);
+    ? fullAiDirectorPrompt(format, palette(body.palette), field(body.style, 200) || undefined, draft)
+    : directorPrompt(format, palette(body.palette), field(body.style, 200) || undefined, draft);
   const input = `Devuelve el objeto json de la pieza.\nIDEA DE LA PERSONA: ${material}\n\nBRIEF DE INVESTIGACIÓN:\n${brief || "(sin investigación: usa solo conocimiento general seguro, sin cifras)"}`;
-  return await startResponse("direct", { instructions, input, text: { format: { type: "json_object" } } }, "medium");
+  const started = await startResponse("direct", { instructions, input, text: { format: { type: "json_object" } } }, "medium");
+  return { ...started, systemPrompt: instructions };
 }
 
 function finishDirect(body: Record<string, unknown>, result: { text: string; model: string }) {
@@ -405,6 +435,145 @@ function finishDirect(body: Record<string, unknown>, result: { text: string; mod
     console.warn(JSON.stringify({ event: "img_openai_direct_invalid", approach, head: JSON.stringify(parsed).slice(0, 1500) }));
     throw new HttpError(502, "invalid_provider_output", error instanceof Error ? error.message : "Diseño incompleto.");
   }
+}
+
+/** Catálogo completo del taller de prompts, con el texto vigente de cada uno. */
+function promptCatalog() {
+  const lamina: PromptDef[] = [
+    { key: "slide.craft-default", group: "Lámina Arte IA y recortes", label: "Oficio de la lámina", detail: "Cómo debe verse cada lámina Arte IA cuando no hay inspiración elegida.", original: CRAFT_DEFAULT, testMode: "slide" },
+    { key: "slide.craft-inspiration", group: "Lámina Arte IA y recortes", label: "Oficio con inspiración", detail: "Sustituye al anterior cuando la persona eligió una inspiración: su estética manda.", original: CRAFT_INSPIRATION, testMode: "slide" },
+    { key: "slide.safe-zone-45", group: "Lámina Arte IA y recortes", label: "Zona segura 4:5 (1088×1360)", detail: "Márgenes seguros cuando OpenAI genera directamente en formato 4:5.", original: SAFE_ZONE_45_ORIGINAL, testMode: "slide" },
+    { key: "slide.safe-zone-23", group: "Lámina Arte IA y recortes", label: "Recorte 2:3 → 4:5 (zona segura)", detail: "Cómo se reserva el 9% superior e inferior para recortar 2:3 a 4:5 sin cortar texto.", original: SAFE_ZONE_23_ORIGINAL, testMode: "slide" },
+    { key: "slide.lighting", group: "Lámina Arte IA y recortes", label: "Iluminación uniforme del fondo", detail: "Evita viñetas, bordes quemados y humo en el fondo de las láminas.", original: LIGHTING_DEFAULT_ORIGINAL, testMode: "slide" },
+    { key: "slide.ref-style", group: "Lámina Arte IA y recortes", label: "Imitar referencia de estilo", detail: "Cómo hereda textura, tipografía y acabado de una imagen de referencia sin copiar su texto.", original: REF_STYLE_ORIGINAL, testMode: "slide" },
+    { key: "slide.ref-cover", group: "Lámina Arte IA y recortes", label: "Continuar serie desde la portada", detail: "Cómo mantiene la coherencia visual entre láminas de un mismo carrusel.", original: REF_COVER_ORIGINAL, testMode: "slide" },
+    { key: "slide.photos", group: "Lámina Arte IA y recortes", label: "Integrar y recortar fotos propias", detail: "Cómo respeta identidad y producto en las fotos del usuario (recorte, sticker, halftone…).", original: PHOTOS_ORIGINAL, testMode: "slide" },
+  ];
+  const images: PromptDef[] = [
+    { key: "image.cutout", group: "Imágenes y recortes por capas", label: "Recorte de objeto (sticker)", detail: "Instrucción base para aislar un objeto en fondo transparente con margen.", original: CUTOUT_ORIGINAL, testMode: "image" },
+    { key: "image.illustration", group: "Imágenes y recortes por capas", label: "Ilustración editorial", detail: "Instrucción base para ilustraciones de apoyo con aire para titulares.", original: ILLUSTRATION_ORIGINAL, testMode: "image" },
+    { key: "image.plate-photo", group: "Imágenes y recortes por capas", label: "Fondo foto (60% aire superior)", detail: "Cómo encuadra fotos editoriales dejando espacio limpio arriba para el titular.", original: PLATE_PHOTO_ORIGINAL, testMode: "image" },
+    { key: "image.plate-object", group: "Imágenes y recortes por capas", label: "Fondo de estudio minimalista", detail: "Fondo de papel claro y limpio para colocar un objeto encima.", original: PLATE_OBJECT_ORIGINAL, testMode: "image" },
+    { key: "image.no-text", group: "Imágenes y recortes por capas", label: "Sin texto en la imagen", detail: "Se añade a las fotos, recortes e ilustraciones por capas para que no salgan letras.", original: NO_TEXT_ORIGINAL, testMode: "image" },
+    { key: "image.cliches", group: "Imágenes y recortes por capas", label: "Evitar clichés", detail: "Se añade a las imágenes de apoyo para que muestren el tema real.", original: CLICHES_ORIGINAL, testMode: "image" },
+    ...Object.entries(TREATMENTS).map(([id, original]) => ({
+      key: `treatment.${id}`,
+      group: "Tratamientos de recorte",
+      label: `Tratamiento «${id}»`,
+      detail: `Estilo visual aplicado a huecos y recortes con tratamiento «${id}».`,
+      original,
+      testMode: "image" as const,
+    })),
+  ];
+  const product: PromptDef[] = [
+    { key: "product.fidelity", group: "Catálogo de productos", label: "Fidelidad exacta al producto", detail: "Usado por img-product: obliga a conservar forma, tela, color y logo reales del producto.", original: PRODUCT_FIDELITY_ORIGINAL, testMode: "slide" },
+    { key: "product.ad-rules", group: "Catálogo de productos", label: "Reglas de anuncio y recorte 2:3 → 4:5", detail: "Usado por img-product en modo anuncio: jerarquía de precio, texto y zona segura.", original: PRODUCT_AD_RULES_ORIGINAL, testMode: "slide" },
+  ];
+  const current = promptOverrides();
+  return [...DIRECTOR_PROMPTS, ...lamina, ...images, ...product].map(def => ({ ...def, override: current[def.key] ?? null }));
+}
+
+function parseDraftOverrides(value: unknown): PromptOverrides {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const out: PromptOverrides = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof v === "string" && k.length >= 3 && k.length <= 80 && v.length <= 12000) out[k] = v;
+  }
+  return out;
+}
+
+function testQuality(value: unknown): Quality {
+  return value === "low" || value === "medium" || value === "high" ? value : "low";
+}
+
+/** Laboratorio del admin: prueba un borrador de prompt/estilo sin guardar ni afectar a producción. */
+async function adminTest(admin: ReturnType<typeof adminClient>, user: string, body: Record<string, unknown>) {
+  await requireAdmin(admin, user);
+  await loadPrompts(admin, true);
+  const draft = parseDraftOverrides(body.draftOverrides);
+  const mode = String(body.mode ?? "slide");
+  const idea = field(body.idea, 2000) || "3 errores al diseñar un logo que te hacen perder clientes";
+  const styleId = field(body.styleId, 80);
+  const customStylePrompt = field(body.customStylePrompt, 6000);
+  const resolvedStyle = customStylePrompt || (styleId ? archetype(styleId, draft) : "");
+  const format = body.format === "carousel" ? "carousel" : "single";
+  const approach = body.approach === "editorial" ? "editorial" : "full-ai";
+
+  // 0. Vista previa gratuita del prompt ensamblado (no llama a OpenAI ni gasta cuota).
+  if (mode === "preview-prompt") {
+    const slideBody: Record<string, unknown> = {
+      prompt: field(body.slidePrompt, 3200) || `Create a single high-impact 4:5 editorial social slide in Spanish about: "${idea}". Headline in bold Spanish at top, clear visual focal point in center, short takeaway at bottom.`,
+      style: resolvedStyle || undefined,
+      styleLocked: body.styleLocked === true,
+      palette: body.palette,
+    };
+    const systemPrompt = approach === "full-ai"
+      ? fullAiDirectorPrompt(format, palette(body.palette), styleId || undefined, draft)
+      : directorPrompt(format, palette(body.palette), styleId || undefined, draft);
+    return {
+      mode,
+      assembledPrompt: buildFullSlideInstruction(slideBody, draft),
+      systemPrompt,
+    };
+  }
+
+  if (!OPENAI_API_KEY) throw new HttpError(503, "not_configured", "Falta OPENAI_API_KEY en los secretos de la función.");
+
+  // 1. Probar dirección de arte (texto/JSON, no gasta imagen).
+  if (mode === "plan") {
+    await reserve(admin, user, "ideas");
+    const effectiveDraft = customStylePrompt && styleId ? { ...draft, [`style.${styleId}`]: customStylePrompt } : draft;
+    const started = await startDirect({
+      idea,
+      brief: field(body.brief, 8000),
+      format,
+      approach,
+      style: styleId || (customStylePrompt ? "__sandbox__" : undefined),
+      palette: body.palette,
+    }, customStylePrompt && !styleId ? { ...effectiveDraft, "style.__sandbox__": customStylePrompt } : effectiveDraft);
+    return { mode, ...started, approach, format };
+  }
+
+  // 2. Probar imagen por capas (recorte, ilustración, fondo o tratamiento).
+  if (mode === "image") {
+    await reserve(admin, user, "images");
+    const startedAt = Date.now();
+    const q = testQuality(body.quality);
+    const kind = String(body.imageKind ?? "cutout");
+    let spec: { instruction: string; size: Size; transparent: boolean };
+    if (kind.startsWith("treatment:")) {
+      spec = carouselArtPrompt({ role: "slot", kind: "cutout", treatment: kind.slice(10), prompt: idea }, draft);
+    } else if (kind === "plate-photo" || kind === "plate-object") {
+      spec = carouselArtPrompt({ role: "plate", kind: kind === "plate-object" ? "object" : "photo", prompt: idea }, draft);
+    } else {
+      spec = workbenchPrompt({ mode: kind === "illustration" ? "illustration" : "object", description: idea, prompt: { technique: field(body.technique, 60) || "screenprint" } }, draft);
+    }
+    const image = await generate(spec.instruction, spec.size, spec.transparent, q);
+    return { mode, image, assembledPrompt: spec.instruction, transparent: spec.transparent && imageModel !== "dall-e-3", model: imageModel, quality: q, ms: Date.now() - startedAt };
+  }
+
+  // 3. Probar lámina Arte IA completa (prompt + resultado real sin tocar producción).
+  await reserve(admin, user, "images");
+  const startedAt = Date.now();
+  const q = testQuality(body.quality);
+  const slidePrompt = field(body.slidePrompt, 3200)
+    || `Design one standalone 4:5 editorial social media cover slide in Spanish about this topic: "${idea}". Include a punchy 4–6 word Spanish headline, one clear central visual protagonist tied directly to the topic, a short Spanish subline or badge, and generous margins.`;
+  const result = await fullSlideGenerate({
+    prompt: slidePrompt,
+    style: resolvedStyle || undefined,
+    palette: body.palette,
+    styleLocked: body.styleLocked === true,
+    referenceImage: body.referenceImage,
+    referenceKind: "style",
+    contentImages: body.contentImages,
+  }, q, draft);
+  return { mode: "slide", image: result.image, assembledPrompt: result.assembledPrompt, model: imageModel, quality: q, ms: Date.now() - startedAt };
+}
+
+async function requireAdmin(admin: ReturnType<typeof adminClient>, user: string) {
+  if (!admin || user === "local") throw new HttpError(403, "forbidden", "Solo para administradores.");
+  const { data } = await admin.from("img_profiles").select("role, blocked").eq("user_id", user).maybeSingle();
+  if (data?.role !== "admin" || data.blocked) throw new HttpError(403, "forbidden", "Solo para administradores.");
 }
 
 async function requireUser(request: Request): Promise<string> {
@@ -430,6 +599,16 @@ Deno.serve(async request => {
     if (body.operation === "session") throw new HttpError(410, "account_required", "Polyedro IMG ahora usa cuentas: entra con la tuya.");
     const user = await requireUser(request);
     if (body.operation === "usage") return new Response(JSON.stringify(await today(admin, user)), { headers });
+    if (body.operation === "prompts") {
+      await requireAdmin(admin, user);
+      await loadPrompts(admin, true);
+      return new Response(JSON.stringify({ prompts: promptCatalog() }), { headers });
+    }
+    if (body.operation === "admin-test") {
+      const tested = await adminTest(admin, user, body);
+      return new Response(JSON.stringify(tested), { headers });
+    }
+    await loadPrompts(admin);
     if (!OPENAI_API_KEY) throw new HttpError(503, "not_configured", "Falta OPENAI_API_KEY en los secretos de la función.");
     const started = Date.now();
     if (body.operation === "research" || body.operation === "direct") {
@@ -453,7 +632,7 @@ Deno.serve(async request => {
       image = await edit(body, q);
       transparent = body.transparent === true;
     } else if (body.operation === "full-slide") {
-      image = await fullSlideGenerate(body, q);
+      image = (await fullSlideGenerate(body, q)).image;
       transparent = false;
     } else {
       const spec = body.operation === "image" ? workbenchPrompt(body)

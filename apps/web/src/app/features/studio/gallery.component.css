@@ -208,3 +208,10 @@
 .use-chip { position: absolute; top: 10px; left: 10px; padding: 6px 10px; border-radius: 999px; background: var(--ink, #15130f); color: var(--paper, #f1e9d8); font: 600 .72rem/1 var(--font-body, system-ui); opacity: 0; translate: 0 -4px; transition: opacity .2s ease, translate .2s ease; }
 .piece-use:hover .use-chip, .piece-use:focus-visible .use-chip { opacity: 1; translate: 0 0; }
 @media (hover: none) { .use-chip { opacity: 1; translate: 0 0; } }
+
+/* Modo admin: publicar piezas propias y ocultar piezas de la biblioteca. */
+.piece-grid > li { position: relative; }
+.admin-chip { position: absolute; z-index: 4; top: 10px; right: 10px; padding: 6px 10px; border: 1.5px solid var(--ink, #15130f); border-radius: 999px; background: var(--c-yellow, #f4c430); color: #15130f; font: 600 .72rem/1 var(--font-body, system-ui); cursor: pointer; box-shadow: 2px 2px 0 var(--ink, #15130f); }
+.admin-chip:disabled { opacity: .7; cursor: default; }
+.piece-grid > li.is-hidden .piece-card { opacity: .4; filter: grayscale(1); }
+.piece-grid > li.is-hidden .admin-chip { background: var(--paper-raised, #fff); }

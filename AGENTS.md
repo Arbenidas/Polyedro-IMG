@@ -54,6 +54,7 @@ de carruseles y el editor (`scripts/sync-from-editorial.sh` trae cambios de all�
 | `/brands/:id/biblioteca` | `studio/gallery` (modo biblioteca) | Piezas públicas del estudio; «Usar» las copia a tu galería. |
 | `/brands/:id/lienzo` | `studio/blank-design` | Diseño en blanco: tamaño + fondo y abre el editor vacío. |
 | `/brands/:id/plantillas` | `studio/templates-showroom` | 84 plantillas por capas (redes, tecnología, imprenta…). |
+| `/brands/:id/admin/:tab` | `admin/admin-page` | **Modo admin** (solo `role = admin`, sección «Admin» del sidebar): `resumen` (uso 30 días), `usuarios` (rol, topes, bloqueo), `prompts` (taller), `plantillas` (cómo crear y publicar plantillas). |
 | `/brands/:id/marca` | `studio/brand-kit` | Mi marca: logo, colores, brief, referencias fijas. |
 | `/brands/:id/outputs/:outputId` | `studio/carousel-editor` | Editor por capas (`workspace/social-workbench`). |
 
@@ -115,6 +116,27 @@ El sidebar está en `apps/web/src/app/shared/app-header.component.ts`.
   (`https://polyedro-img.netlify.app/**` y `http://localhost:3002/**`) en Auth → URL Configuration,
   y un SMTP propio para llegar a cualquier correo (el de Supabase solo envía al equipo).
 
+## Modo admin (migración `20261215_img_admin.sql`)
+
+- Funciones SQL solo admin: `img_admin_users()`, `img_admin_set_user(...)` (no deja quitarse
+  el admin ni bloquearse), `img_admin_usage(días)`.
+- **Taller y laboratorio de prompts:** los originales siguen en el código de `img-openai`
+  (`director.ts`: `rules.harmony`, `director.full-ai-rules`, `director.editorial-rules`,
+  `research.prompt`, `inspiration.list`, estilos `style.<id>`; `index.ts`: `slide.*`
+  de oficio, zonas seguras, recorte 2:3→4:5, iluminación, referencias y fotos; `image.*`
+  y `treatment.*` de recortes por capas; `product.*` usados también por `img-product`).
+  Lo que un admin cambia va a `img_prompts` (historial en `img_prompt_versions`).
+  `operation: "admin-test"` (solo admin) permite probar borradores en memoria
+  (`preview-prompt`, `plan`, `slide`, `image`) sin afectar a producción.
+- **Estilos propios (`img_custom_styles`):** el admin puede crear estilos nuevos en borrador,
+  probarlos en el laboratorio, usar el resultado como portada y publicarlos (`published = true`)
+  para que aparezcan automáticamente en Crear y en `img-openai`.
+- **Inspector de plantillas:** en `/admin/plantillas` se inspecciona la estructura interna
+  (paleta, fuentes y capas) de las 84 plantillas por capas.
+- **Biblioteca:** en `/biblioteca` un admin oculta o muestra piezas (`img_library_hidden`); en su
+  Galería, «Publicar en la biblioteca» llama a `img-r2` `action: "publish"`, que copia la pieza
+  y sus imágenes a la cuenta de biblioteca (el original no cambia).
+
 ## Historial reciente (de más nuevo a más viejo)
 
 - `aa2ad15` Inspiración con página propia en el sidebar y showrooms; Crear sin scroll.
@@ -127,8 +149,7 @@ El sidebar está en `apps/web/src/app/shared/app-header.component.ts`.
 
 ## Pendiente / ideas
 
-- Fases siguientes de cuentas: claves de API por usuario y función `polyedro-api` (fase 2),
-  panel `/admin` con usuarios, topes y uso (fase 3), taller de plantillas y prompts (fase 4).
+- Fase 2 de cuentas: claves de API por usuario, función `polyedro-api` y conector MCP local.
 
 - Probar una generación real con **fotos propias** y con una inspiración de fondo oscuro
   (ya desplegado, sin probar de punta a punta para no gastar cupo).

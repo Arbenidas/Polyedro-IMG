@@ -6,6 +6,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.110.0";
 import { AccountError, BudgetError, reserve } from "../img-openai/budget.ts";
 import { appendFormat, dataUrl, sendWithFormat } from "../img-openai/format.ts";
+import { loadPrompts, p } from "../img-openai/prompts.ts";
 
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
 const PINNED_MODEL = Deno.env.get("OPENAI_IMAGE_MODEL");
@@ -56,7 +57,7 @@ function adInstruction(prompt: string, palette: string[], body: Record<string, u
   const refs = Array.isArray(body.refRoles) ? body.refRoles.filter((r): r is string => typeof r === "string").slice(0, 4) : [];
   const roles = refs.length ? ` ATTACHED IMAGES, in order: ${refs.map((r, i) => `#${i + 1} ${r}`).join("; ")}. The product image(s) are the seller's real item — reproduce the product EXACTLY (shape, cut, material, color, stitching, buttons, ports, patches, embroidery). The logo image is the seller's real logo — reproduce it exactly, small, as the brand mark; never redraw it differently. A series reference, if attached, only sets the layout system, palette and typography to keep the carousel consistent: never copy its product or texts.` : "";
   const fonts = typeof body.fonts === "string" ? ` Brand typography feel: ${body.fonts.slice(0, 200)}.` : "";
-  return `${prompt}.${palette.length ? ` Brand palette: ${palette.join(", ")} — use it for backgrounds, price tags and buttons, never to repaint the product.` : ""}${fonts}${roles}${AD_RULES}`;
+  return `${prompt}.${palette.length ? ` Brand palette: ${palette.join(", ")} — use it for backgrounds, price tags and buttons, never to repaint the product.` : ""}${fonts}${roles} ${p("product.ad-rules", AD_RULES.trim())}`;
 }
 
 async function productImage(body: Record<string, unknown>, q: Quality): Promise<string> {
@@ -73,7 +74,7 @@ async function productImage(body: Record<string, unknown>, q: Quality): Promise<
   const instruction = body.mode === "ad" ? adInstruction(prompt, palette, body) : `${prompt}.`
     + (palette.length ? ` Brand colors for the setting, props and background (never repaint the product): ${palette.join(", ")}.` : "")
     + (body.mode === "ad" ? "" : transparent ? " Output: the product alone, isolated on a fully transparent background, entirely inside the frame with generous margin, no ground, no backdrop, no props, no people." : " Photographic quality of a premium e-commerce campaign; the product sharp, well lit and fully inside the central 80% of the frame.")
-    + FIDELITY;
+    + ` ${p("product.fidelity", FIDELITY.trim())}`;
   await ensureBestModel();
   const send = async (fidelity: boolean) => {
     const form = new FormData();
@@ -125,6 +126,7 @@ Deno.serve(async request => {
     const user = await requireUser(request);
     if (!OPENAI_API_KEY) throw new HttpError(503, "not_configured", "Falta OPENAI_API_KEY en los secretos de la función.");
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
+    await loadPrompts(admin);
     await reserve(admin, user, "images");
     const started = Date.now(), q = quality(body.quality);
     const image = await productImage(body, q);

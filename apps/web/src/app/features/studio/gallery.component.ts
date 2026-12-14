@@ -12,6 +12,8 @@ import { renderSocialScene } from "../workspace/social-canvas";
 import { WorkspaceService } from "../workspace/workspace.service";
 import { ensureFonts, sceneFamilies } from "./director-compose";
 import { StudioService } from "./studio.service";
+import { AccountService } from "../../core/account.service";
+import { AdminService } from "../admin/admin.service";
 
 type Filter = "all" | "carousel" | "single";
 
@@ -48,9 +50,18 @@ export class GalleryComponent implements OnInit, OnDestroy {
   readonly copying = signal<string | null>(null);
   readonly error = signal("");
   readonly filter = signal<Filter>("all");
+  /** Modo admin: piezas ocultas de la biblioteca y piezas propias ya publicadas en ella. */
+  readonly hidden = signal<Set<string>>(new Set());
+  readonly published = signal<Set<string>>(new Set());
+  readonly adminBusy = signal<string | null>(null);
+  readonly isAdmin = computed(() => this.account.isAdmin());
+  get workspaceLocal() { return this.workspace.local; }
   readonly shown = computed(() => {
     const f = this.filter();
-    return f === "all" ? this.pieces() : this.pieces().filter(p => (this.slideCount(p) > 1) === (f === "carousel"));
+    const hidden = this.hidden();
+    // Las ocultas solo las ve un admin (marcadas); el resto de cuentas no las ve.
+    const visible = this.library && !this.isAdmin() ? this.pieces().filter(p => !hidden.has(p.id)) : this.pieces();
+    return f === "all" ? visible : visible.filter(p => (this.slideCount(p) > 1) === (f === "carousel"));
   });
 
   /** Caché de imágenes de este navegador (para verla y vaciarla). */
@@ -68,10 +79,13 @@ export class GalleryComponent implements OnInit, OnDestroy {
     private readonly cache: GalleryCache,
     private readonly studio: StudioService,
     private readonly router: Router,
+    private readonly account: AccountService,
+    private readonly admin: AdminService,
   ) {}
 
   async ngOnInit() {
     try {
+      if (this.library && !this.workspace.local) void this.admin.hiddenLibrary().then(set => this.hidden.set(set)).catch(() => undefined);
       const list = this.library ? await this.workspace.libraryOutputs() : await this.workspace.socialGalleryOutputs(this.brandId, 48);
       this.cache.pieces.set(this.cacheKey, list);
       this.pieces.set(list);
@@ -81,6 +95,39 @@ export class GalleryComponent implements OnInit, OnDestroy {
       this.error.set(e instanceof Error ? e.message : "No se pudo cargar la galería.");
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  /** Admin: oculta o vuelve a mostrar una pieza de la biblioteca para todas las cuentas. */
+  async toggleHidden(piece: EditorialOutput) {
+    if (this.adminBusy()) return;
+    const hide = !this.hidden().has(piece.id);
+    this.adminBusy.set(piece.id);
+    this.error.set("");
+    try {
+      await this.admin.setHidden(piece.id, hide);
+      this.hidden.update(set => { const next = new Set(set); if (hide) next.add(piece.id); else next.delete(piece.id); return next; });
+    } catch (e) {
+      this.error.set(e instanceof Error ? e.message : "No se pudo cambiar la pieza.");
+    } finally {
+      this.adminBusy.set(null);
+    }
+  }
+
+  /** Admin: copia una pieza propia (con sus imágenes) a la biblioteca pública. */
+  async publish(piece: EditorialOutput) {
+    if (this.adminBusy() || this.published().has(piece.id)) return;
+    if (!confirm(`¿Publicar «${piece.title || "esta pieza"}» en la biblioteca? Todas las cuentas podrán verla y usarla.`)) return;
+    this.adminBusy.set(piece.id);
+    this.error.set("");
+    try {
+      await this.admin.publish(piece.id);
+      this.published.update(set => new Set(set).add(piece.id));
+      this.cache.pieces.delete("library");
+    } catch (e) {
+      this.error.set(e instanceof Error ? e.message : "No se pudo publicar.");
+    } finally {
+      this.adminBusy.set(null);
     }
   }
 

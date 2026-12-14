@@ -45,7 +45,14 @@
     } @else {
       <ul class="piece-grid" polyPaste [pasteStagger]="0.035">
         @for(piece of shown();track piece.id; let i = $index){
-          <li [style.--i]="i">
+          <li [style.--i]="i" [class.is-hidden]="library && hidden().has(piece.id)">
+            @if(isAdmin() && !workspaceLocal){
+              @if(library){
+                <button type="button" class="admin-chip" [disabled]="adminBusy() === piece.id" (click)="toggleHidden(piece)">{{ hidden().has(piece.id) ? 'Oculta · Mostrar' : 'Ocultar' }}</button>
+              }@else{
+                <button type="button" class="admin-chip" [disabled]="adminBusy() === piece.id || published().has(piece.id)" (click)="publish(piece)">{{ adminBusy() === piece.id ? 'Publicando…' : published().has(piece.id) ? 'En la biblioteca ✓' : 'Publicar en la biblioteca' }}</button>
+              }
+            }
             @if(library){
               <button type="button" class="piece-card piece-use" (click)="use(piece)" [disabled]="copying() !== null" [attr.aria-label]="'Usar ' + (piece.title || 'esta pieza') + ' en mi galería'">
               <div class="piece-thumb" [style.background]="coverBg(piece)">

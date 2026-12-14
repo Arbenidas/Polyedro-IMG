@@ -10,6 +10,7 @@ import { OpenAiImagesService } from "./openai-images.service";
 import { SavedCompositionsService, type SavedComposition } from "./saved-compositions.service";
 import type { InspirationPick } from "./inspiration";
 import { InspirationService } from "./inspiration.service";
+import { AdminService, type CustomStyle } from "../admin/admin.service";
 import { CAROUSEL_STYLES, StudioService, type IdeaFormat, type IdeaPlan, type StudioStyleId } from "./studio.service";
 import type { DirectedPiece, DirectedSlide } from "./director-compose";
 import { SPOT_LABEL, spotsFor, spotText, STYLE_TRAITS, type Spot, type SpotKind } from "./style-details";
@@ -90,7 +91,8 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
   readonly style = computed(() => this.chosenStyle() ?? this.suggestions()[0]?.id ?? null);
   readonly deckIndex = computed(() => Math.max(0, this.suggestions().findIndex(s => s.id === this.style())));
   readonly current = computed(() => this.suggestions()[this.deckIndex()] ?? null);
-  readonly styleById = new Map(CAROUSEL_STYLES.map(s => [s.id, s]));
+  readonly styleById = new Map<StudioStyleId, (typeof CAROUSEL_STYLES)[number]>(CAROUSEL_STYLES.map(s => [s.id, s]));
+  private readonly customStyles = signal<CustomStyle[]>([]);
 
   /* Detalle de un estilo: imagen grande, puntos sobre cada elemento y descripción. */
   readonly detailId = signal<StudioStyleId | null>(null);
@@ -132,8 +134,9 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
     private readonly openai: OpenAiImagesService,
     private readonly savedCompositions: SavedCompositionsService,
     private readonly inspirations: InspirationService,
+    private readonly admin: AdminService,
   ) {
-    effect(() => { const type = this.type(), traits = this.refsTraits(); void this.recommend(type, traits); });
+    effect(() => { const type = this.type(), traits = this.refsTraits(), extra = this.customStyles(); void this.recommend(type, traits, extra); });
     const brandRefs = this.kit().refs ?? [];
     if (brandRefs.length) void Promise.all(brandRefs.map(measure)).then(t => this.brandTraits.set(average(t))).catch(() => undefined);
   }
@@ -141,6 +144,12 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
   ngOnInit() {
     void this.openai.invoke<Usage>({ operation: "usage" }).then(usage => this.usage.set(usage)).catch(() => undefined);
     void this.savedCompositions.list(this.brandId).then(list => this.compositions.set(list)).catch(() => undefined);
+    void this.admin.publishedCustomStyles().then(list => {
+      for (const st of list) {
+        this.styleById.set(st.id, { id: st.id, label: st.label, detail: st.detail, image: st.preview_url || "/styles/ref-editorial-paper.jpg", swatch: st.swatch });
+      }
+      this.customStyles.set(list);
+    }).catch(() => undefined);
     // Llega desde la página Inspiración con ?inspiracion=<id>.
     const inspoId = this.route.snapshot.queryParamMap.get("inspiracion");
     if (inspoId) void this.inspirations.find(this.brandId, inspoId).then(pick => {
@@ -255,9 +264,9 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
   removePhoto(id: string) { this.photos.update(list => list.filter(p => p.id !== id)); }
 
   /* ── Paso 3 ── */
-  private async recommend(type: ContentType, traits: VisualTraits | null) {
+  private async recommend(type: ContentType, traits: VisualTraits | null, extra: CustomStyle[] = this.customStyles()) {
     const run = ++this.recommendRun;
-    const list = await recommendStyles(type, traits);
+    const list = await recommendStyles(type, traits, extra.map(s => ({ id: s.id, detail: s.detail, image: s.preview_url || "/styles/ref-editorial-paper.jpg", profiles: s.profiles })));
     if (run === this.recommendRun && !this.destroyed) this.suggestions.set(list);
   }
 
@@ -315,7 +324,10 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
     if (this.activeComposition()?.id === id) this.activeComposition.set(null);
   }
 
-  cover(id: StudioStyleId): string { return styleCover(id, this.type()); }
+  cover(id: StudioStyleId): string {
+    const custom = this.customStyles().find(s => s.id === id);
+    return custom ? (custom.preview_url || "/styles/ref-editorial-paper.jpg") : styleCover(id, this.type());
+  }
 
   /** Si aún no existe la portada de ese tipo, enseña la imagen original del estilo. */
   coverFallback(event: Event, id: StudioStyleId) { const img = event.target as HTMLImageElement, src = this.styleById.get(id)?.image; if (src && !img.src.endsWith(src)) img.src = src; }
@@ -348,7 +360,8 @@ export class StudioHomeComponent implements OnInit, OnDestroy {
     try {
       const custom = this.customStyleOn(), inspo = custom ? null : this.inspiration(), comp = custom || inspo ? null : this.activeComposition(), kit = this.kit(), style = custom || inspo ? null : this.style();
       // Con «usar como estilo» la imagen de referencia es la de la persona; si no, la de la inspiración, el estilo o la composición elegidos.
-      const reference = custom ? this.styleRefImage() : inspo ? await this.inspirations.fullImage(inspo) : comp?.thumbnailDataUrl;
+      const customStyle = style ? this.customStyles().find(s => s.id === style) : undefined;
+      const reference = custom ? this.styleRefImage() : inspo ? await this.inspirations.fullImage(inspo) : comp?.thumbnailDataUrl ?? customStyle?.preview_url ?? undefined;
       const photos = this.approach() === "full-ai" ? this.photos().map(p => p.url) : [];
       const plan = await this.studio.planFromIdea({
         idea,

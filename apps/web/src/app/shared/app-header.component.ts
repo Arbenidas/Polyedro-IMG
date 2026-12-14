@@ -37,6 +37,13 @@ import { DraftProgressComponent } from "./draft-progress.component";
         <a [routerLink]="['/brands',currentBrandId,'plantillas']" routerLinkActive="active" ariaCurrentWhenActive="page" data-tip="Plantillas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="4" y="3" width="13" height="16" rx="1.5" transform="rotate(-6 10 11)"/><rect x="8" y="5" width="12" height="16" rx="1.5"/><path d="M11 10h6M11 13h6M11 16h3"/></svg><span class="nav-text"><b>Plantillas</b><small>Diseños listos por capas</small></span></a>
         <p class="nav-label"><span>Tu marca</span></p>
         <a [routerLink]="['/brands',currentBrandId,'marca']" routerLinkActive="active" ariaCurrentWhenActive="page" data-tip="Mi marca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8"/><path d="M10 20v-5h4v5"/></svg><span class="nav-text"><b>Mi marca</b><small>Identidad, brief y estilo</small></span></a>
+        @if(account.isAdmin()){
+          <p class="nav-label admin-label"><span>Admin</span></p>
+          <a [routerLink]="['/brands',currentBrandId,'admin','resumen']" routerLinkActive="active" ariaCurrentWhenActive="page" data-tip="Resumen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="nav-text"><b>Resumen</b><small>Uso y actividad del estudio</small></span></a>
+          <a [routerLink]="['/brands',currentBrandId,'admin','usuarios']" routerLinkActive="active" ariaCurrentWhenActive="page" data-tip="Usuarios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.4"/><path d="M16 14.2c2.9.1 5 2.6 5 5.8"/></svg><span class="nav-text"><b>Usuarios</b><small>Cuentas, roles y topes</small></span></a>
+          <a [routerLink]="['/brands',currentBrandId,'admin','prompts']" routerLinkActive="active" ariaCurrentWhenActive="page" data-tip="Prompts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span class="nav-text"><b>Prompts</b><small>Lo que la IA entiende por cada estilo</small></span></a>
+          <a [routerLink]="['/brands',currentBrandId,'admin','plantillas']" routerLinkActive="active" ariaCurrentWhenActive="page" data-tip="Taller de plantillas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1" stroke-dasharray="2.5 2"/><rect x="3" y="13" width="8" height="8" rx="1"/><path d="M17 14v6M14 17h6"/></svg><span class="nav-text"><b>Taller</b><small>Nuevas plantillas y biblioteca</small></span></a>
+        }
       </nav>
       <div class="rail-footer">
         @if(local){<p class="local-notice"><span>Modo local · En este Mac</span></p>}
@@ -82,6 +89,7 @@ import { DraftProgressComponent } from "./draft-progress.component";
     .rail-nav a.active{background:var(--c-yellow);color:#15130f;clip-path:var(--torn);rotate:-1deg}.rail-nav a.active small{color:#15130f;opacity:.75}
     .rail-nav a.active svg{color:#15130f}
     
+    .admin-label{color:var(--c-red,#c22a1b)}
     .rail-footer{margin-top:auto;display:flex;flex-direction:column;gap:2px;padding-top:10px;border-top:1.5px dashed var(--line)}
     .rail-btn{min-height:44px}
     .rail-btn .nav-text b{font:500 .82rem/1 var(--font-body);text-transform:none;letter-spacing:0}

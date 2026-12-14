@@ -131,16 +131,27 @@ export type StyleSuggestion = { id: StudioStyleId; score: number; reason: string
  * Ordena los estilos: con referencias pesa sobre todo el parecido visual; sin
  * ellas, lo que mejor funciona para el tipo de contenido.
  */
-export async function recommendStyles(type: ContentType, refs: VisualTraits | null): Promise<StyleSuggestion[]> {
+export async function recommendStyles(
+  type: ContentType,
+  refs: VisualTraits | null,
+  extra: Array<{ id: StudioStyleId; detail: string; image: string; profiles: string[] }> = [],
+): Promise<StyleSuggestion[]> {
   const info = contentTypeInfo(type);
   const fit = (id: StudioStyleId) => { const i = info.styles.indexOf(id); return i < 0 ? 0 : 1 - i / (info.styles.length + 2); };
-  const scored = await Promise.all(CAROUSEL_STYLES.map(async s => {
-    const t = refs ? await traitsOfStyle(s.id, s.image) : null;
+  const all = [
+    ...CAROUSEL_STYLES.map(s => ({ id: s.id as StudioStyleId, detail: s.detail, image: s.image, customFit: -1 })),
+    ...extra
+      .filter(s => !s.profiles.length || s.profiles.includes(type))
+      .map(s => ({ id: s.id, detail: s.detail || "Estilo del estudio", image: s.image, customFit: 0.78 })),
+  ];
+  const scored = await Promise.all(all.map(async s => {
+    const t = refs && s.image ? await traitsOfStyle(s.id, s.image) : null;
     const sim = refs && t ? similarity(refs, t) : 0;
-    const score = refs ? sim * 0.65 + fit(s.id) * 0.35 : fit(s.id);
+    const baseFit = s.customFit >= 0 ? s.customFit : fit(s.id);
+    const score = refs ? sim * 0.65 + baseFit * 0.35 : baseFit;
     const reason = refs && sim > 0.55
-      ? (fit(s.id) > 0 ? `Se parece a tus referencias y va bien para ${info.label.toLowerCase()}` : "Se parece a tus referencias")
-      : fit(s.id) > 0.7 ? `De los que mejor funcionan para ${info.label.toLowerCase()}` : s.detail;
+      ? (baseFit > 0 ? `Se parece a tus referencias y va bien para ${info.label.toLowerCase()}` : "Se parece a tus referencias")
+      : baseFit > 0.7 ? `De los que mejor funcionan para ${info.label.toLowerCase()}` : s.detail;
     return { id: s.id, score, reason };
   }));
   return scored.sort((a, b) => b.score - a.score);

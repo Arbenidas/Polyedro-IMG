@@ -1,4 +1,5 @@
 import type { Routes } from "@angular/router";
+import { adminGuard } from "./core/admin.guard";
 import { authGuard } from "./core/auth.guard";
 import { brandRouteGuard } from "./core/brand-route.guard";
 import { runtimeConfig } from "./core/runtime-config";
@@ -28,6 +29,8 @@ export const APP_ROUTES: Routes = [
   { path: "brands/:brandId/galeria", loadComponent: () => import("./features/studio/gallery.component").then(m => m.GalleryComponent), canActivate: guards },
   { path: "brands/:brandId/lienzo", loadComponent: () => import("./features/studio/blank-design.component").then(m => m.BlankDesignComponent), canActivate: guards },
   { path: "brands/:brandId/plantillas", loadComponent: () => import("./features/studio/templates-showroom.component").then(m => m.TemplatesShowroomComponent), canActivate: guards },
+  { path: "brands/:brandId/admin", redirectTo: "brands/:brandId/admin/resumen", pathMatch: "full" },
+  { path: "brands/:brandId/admin/:tab", loadComponent: () => import("./features/admin/admin-page.component").then(m => m.AdminPageComponent), canActivate: [...guards, adminGuard] },
   { path: "brands/:brandId/marca", loadComponent: () => import("./features/studio/brand-kit.component").then(m => m.BrandKitComponent), canActivate: guards },
   { path: "brands/:brandId/ideas/new", redirectTo: "brands/:brandId/estudio" },
   { path: "brands/:brandId/outputs/:outputId", loadComponent: () => import("./features/studio/carousel-editor.component").then(m => m.CarouselEditorComponent), canActivate: guards, canDeactivate: [(component: { canDeactivate: () => boolean }) => component.canDeactivate()] },

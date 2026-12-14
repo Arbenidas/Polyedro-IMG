@@ -28,7 +28,7 @@ export type IdeaFormat = "carousel" | "single";
 /** Lo que sale de investigar y dirigir, antes de generar imágenes. */
 export type IdeaPlan = { request: IdeaRequest; research: { brief: string; sources: Array<{ title: string; url: string }> }; piece: DirectedPiece };
 export type IdeaApproach = "editorial" | "full-ai";
-export type StudioStyleId =
+export type BuiltInStyleId =
   | "desk-collage"
   | "zine-process"
   | "retro-postit"
@@ -48,6 +48,7 @@ export type StudioStyleId =
   | "data-editorial"
   | "anatomy-grid"
   | "clay-editorial";
+export type StudioStyleId = BuiltInStyleId | (string & {});
 export type IdeaRequest = { idea: string; format: IdeaFormat; approach?: IdeaApproach; style?: StudioStyleId; /** Estilo propio sacado de las referencias: sustituye a los estilos predeterminados. */ customStyle?: string; palette?: CarouselPalette; instruction?: string; referenceImageUrl?: string;
   /** Fotos propias de la persona (retrato, producto…) para las láminas de Arte IA. */
   photos?: string[];

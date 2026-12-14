@@ -1,4 +1,4 @@
-import type { StudioStyleId } from "./studio.service";
+import type { BuiltInStyleId } from "./studio.service";
 
 /** Lo que define cada estilo, para el diálogo de detalle. */
 export type StyleTraits = {
@@ -23,7 +23,7 @@ export const SPOT_LABEL: Record<SpotKind, string> = {
   close: "Cierre",
 };
 
-export const STYLE_TRAITS: Record<StudioStyleId, StyleTraits> = {
+export const STYLE_TRAITS: Record<BuiltInStyleId, StyleTraits> & Record<string, StyleTraits | undefined> = {
   "desk-collage": {
     type: "Palabras en tiras de papel recortado, cada una con su color, ligeramente torcidas.",
     visual: "Objetos reales vistos desde arriba sobre un tapete de corte verde.",

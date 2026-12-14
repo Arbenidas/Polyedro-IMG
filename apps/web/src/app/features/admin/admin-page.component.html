@@ -1,0 +1,645 @@
+<poly-app-header section="Admin" [brandId]="brandId" />
+<poly-collage-backdrop variant="gallery" />
+<main id="main-content" tabindex="-1" class="admin-shell">
+  <header class="admin-head">
+    <p class="kicker">Modo admin</p>
+    <h1 class="poster">El <em>cuarto de máquinas</em></h1>
+    <nav class="admin-tabs" aria-label="Secciones del admin">
+      @for(t of tabs; track t.id){
+        <a [routerLink]="['/brands', brandId, 'admin', t.id]" [class.on]="tab()===t.id" [attr.aria-current]="tab()===t.id ? 'page' : null">{{ t.label }}</a>
+      }
+    </nav>
+  </header>
+  @if(error()){<p class="admin-error" role="alert">{{ error() }}</p>}
+  @if(notice()){<p class="admin-notice" role="status">{{ notice() }}</p>}
+
+  @switch(tab()){
+    @case('resumen'){
+      <section class="cards">
+        <article><b>{{ people().length }}</b><span>cuentas</span><small>{{ activeToday() }} activas hoy</small></article>
+        <article><b>{{ todayTotals().images }}</b><span>imágenes hoy</span><small>{{ monthTotals().images | number }} en 30 días</small></article>
+        <article><b>{{ todayTotals().ideas }}</b><span>ideas hoy</span><small>{{ monthTotals().ideas | number }} en 30 días</small></article>
+        <article><b>{{ overrides() }}</b><span>prompts cambiados</span><small>de {{ prompts().length || '—' }} en el taller</small></article>
+        <article><b>{{ customStyles().length }}</b><span>estilos propios</span><small>{{ publishedCustomCount() }} en producción</small></article>
+      </section>
+      <section class="panel">
+        <h2>Imágenes por día · últimos 30 días</h2>
+        @if(usage().length){
+          <div class="bars" role="img" [attr.aria-label]="'Imágenes por día: ' + monthTotals().images + ' en 30 días'">
+            @for(d of usage(); track d.day){
+              <div class="bar" [title]="(d.day | date:'d MMM') + ': ' + d.images + ' imágenes, ' + d.ideas + ' ideas, ' + d.people + ' personas'">
+                <i [style.height.%]="pct(d.images)"></i>
+              </div>
+            }
+          </div>
+          <p class="axis"><span>{{ usage()[0].day | date:'d MMM' }}</span><span>hoy</span></p>
+        } @else { <p class="muted">Cargando…</p> }
+      </section>
+      <section class="panel">
+        <h2>Quién más usa el estudio (30 días)</h2>
+        <ol class="top">
+          @for(u of topUsers(); track u.user_id){
+            <li><span>{{ u.display_name || u.email }}</span><b>{{ u.images_30d }} imágenes · {{ u.ideas_30d }} ideas</b></li>
+          } @empty { <li class="muted">Aún no hay uso este mes.</li> }
+        </ol>
+      </section>
+    }
+
+    @case('usuarios'){
+      <section class="panel">
+        <h2>Cuentas <small>{{ people().length }}</small></h2>
+        <p class="muted">Los topes son por día (se renuevan a medianoche UTC). Una cuenta bloqueada no puede generar.</p>
+        <div class="table-wrap">
+          <table class="users">
+            <thead><tr><th>Cuenta</th><th>Rol</th><th>Imágenes/día</th><th>Ideas/día</th><th>Hoy</th><th>30 días</th><th>Piezas</th><th>Última vez</th><th>Bloqueada</th><th></th></tr></thead>
+            <tbody>
+              @for(u of people(); track u.user_id){
+                @let d = draft(u);
+                <tr [class.blocked]="d.blocked" [class.lib]="u.is_library">
+                  <td class="who">
+                    @if(u.avatar_url){<img [src]="u.avatar_url" alt="" referrerpolicy="no-referrer">}@else{<span class="av">{{ (u.email || '?')[0].toUpperCase() }}</span>}
+                    <span><b>{{ u.display_name || (u.email || '').split('@')[0] }}</b><small>{{ u.email }} · {{ u.provider === 'google' ? 'Google' : 'correo' }}</small></span>
+                  </td>
+                  @if(u.is_library){
+                    <td colspan="4"><span class="tag">Biblioteca pública · solo lectura</span></td>
+                  } @else {
+                    <td><select [value]="d.role" (change)="edit(u, { role: $any($event.target).value })" aria-label="Rol"><option value="member">Miembro</option><option value="admin">Admin</option></select></td>
+                    <td><input type="number" min="0" max="1000" [value]="d.daily_images" (input)="edit(u, { daily_images: +$any($event.target).value })" aria-label="Imágenes al día"></td>
+                    <td><input type="number" min="0" max="1000" [value]="d.daily_ideas" (input)="edit(u, { daily_ideas: +$any($event.target).value })" aria-label="Ideas al día"></td>
+                    <td class="num">{{ u.images_today }}/{{ d.daily_images }}</td>
+                  }
+                  <td class="num">{{ u.images_30d }}</td>
+                  <td class="num">{{ u.pieces }}</td>
+                  <td class="when">{{ u.last_seen_at ? (u.last_seen_at | date:'d MMM, HH:mm') : '—' }}</td>
+                  <td>@if(!u.is_library){<input type="checkbox" [checked]="d.blocked" (change)="edit(u, { blocked: $any($event.target).checked })" aria-label="Bloquear cuenta">}</td>
+                  <td>@if(dirty(u)){<button type="button" class="btn-ink" [disabled]="busy()" (click)="saveUser(u)">Guardar</button>}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    @case('prompts'){
+      <section class="prompts">
+        <aside class="prompt-list" aria-label="Catálogo de prompts y estilos">
+          <div class="list-tools">
+            <button type="button" class="btn-ink full" (click)="startNewStyle()">+ Nuevo estilo</button>
+            <input type="search" class="search" [value]="promptQuery()" (input)="promptQuery.set($any($event.target).value)" placeholder="Buscar prompt, regla o estilo…" aria-label="Buscar prompt">
+          </div>
+
+          @if(filteredCustomStyles().length){
+            <p class="group">Estilos propios (admin)</p>
+            @for(st of filteredCustomStyles(); track st.id){
+              <button type="button" [class.on]="selectedCustomId()===st.id" (click)="selectCustomStyle(st)">
+                <span>{{ st.label }}</span>
+                <span class="mini-tag" [class.live]="st.published">{{ st.published ? 'Live' : 'Borrador' }}</span>
+              </button>
+            }
+          }
+
+          @for(g of filteredPromptGroups(); track g.name){
+            <p class="group">{{ g.name }}</p>
+            @for(pr of g.items; track pr.key){
+              <button type="button" [class.on]="selectedKey()===pr.key && !selectedCustomId() && !creatingStyle()" (click)="select(pr)">
+                <span>{{ pr.label }}</span>@if(pr.override){<i class="dot" title="Modificado en producción"></i>}
+              </button>
+            }
+          } @empty {
+            <p class="muted">{{ promptsLoading() ? 'Cargando prompts…' : 'Sin coincidencias.' }}</p>
+          }
+        </aside>
+
+        @if(creatingStyle() || selectedCustom(); as _unused){
+          <div class="workbench">
+            <article class="prompt-edit">
+              <header>
+                <div>
+                  <p class="kicker">Estilo propio · {{ styleDraft().published ? 'En producción' : 'Borrador (solo tú lo ves)' }}</p>
+                  <h2>{{ styleDraft().label || 'Nuevo estilo' }}</h2>
+                  <p class="muted">Diséñalo, pruébalo en el laboratorio de la derecha y publícalo en Crear solo cuando el resultado te convenza.</p>
+                </div>
+                <span class="tag" [class.warm]="styleDraft().published">{{ styleDraft().published ? 'En producción' : 'Borrador' }}</span>
+              </header>
+
+              <div class="form-grid">
+                <label>
+                  <span>Nombre visible</span>
+                  <input type="text" [value]="styleDraft().label" (input)="patchStyle({ label: $any($event.target).value }, creatingStyle())" placeholder="Ej. Periódico Risografía">
+                </label>
+                <label>
+                  <span>Identificador (slug)</span>
+                  <input type="text" [value]="styleDraft().id" [readonly]="!creatingStyle()" (input)="patchStyle({ id: slugify($any($event.target).value) })" placeholder="periodico-riso">
+                </label>
+                <label class="span2">
+                  <span>Subtítulo corto (aparece en la tarjeta de Crear)</span>
+                  <input type="text" [value]="styleDraft().detail" (input)="patchStyle({ detail: $any($event.target).value })" placeholder="Papel prensa, tinta negra y rojo bermellón">
+                </label>
+              </div>
+
+              <div class="profiles-row">
+                <span class="field-label">Visible en Crear para:</span>
+                @for(pf of profileOptions; track pf.id){
+                  <label class="chip-check">
+                    <input type="checkbox" [checked]="styleDraft().profiles.includes(pf.id)" (change)="toggleProfile(pf.id)">
+                    <span>{{ pf.label }}</span>
+                  </label>
+                }
+              </div>
+
+              <label class="field-stack">
+                <span class="field-label">Prompt del estilo (fondo, tipografía, recortes, color y acabado)</span>
+                <textarea [value]="styleDraft().prompt" (input)="patchStyle({ prompt: $any($event.target).value })" spellcheck="false" placeholder="Describe en detalle cómo debe verse una lámina con este estilo…"></textarea>
+              </label>
+
+              <label class="field-stack">
+                <span class="field-label">Reglas específicas de este estilo (opcional)</span>
+                <textarea class="short" [value]="styleDraft().rules" (input)="patchStyle({ rules: $any($event.target).value })" spellcheck="false" placeholder="Ej. Mantén siempre un titular en mayúsculas condensadas arriba y un único objeto fotográfico recortado abajo."></textarea>
+              </label>
+
+              @if(styleDraft().preview_url){
+                <div class="ref-strip">
+                  <img [src]="styleDraft().preview_url!" alt="Portada del estilo">
+                  <div>
+                    <b>Portada actual del estilo</b>
+                    <p class="muted">Se muestra en Crear y sirve como referencia visual al generar.</p>
+                  </div>
+                </div>
+              }
+
+              <div class="actions">
+                <button type="button" class="btn-line" [disabled]="busy() || !canSaveStyle()" (click)="saveStyle(false)">Guardar borrador</button>
+                <button type="button" class="btn-ink" [disabled]="busy() || !canSaveStyle()" (click)="saveStyle(true)">
+                  {{ styleDraft().published ? 'Actualizar en producción' : 'Publicar en Polyedro' }}
+                </button>
+                @if(!creatingStyle() && styleDraft().published){
+                  <button type="button" class="btn-line" [disabled]="busy()" (click)="saveStyle(false)">Quitar de producción</button>
+                }
+                @if(!creatingStyle()){
+                  <button type="button" class="btn-line danger" [disabled]="busy()" (click)="removeStyle()">Eliminar</button>
+                }
+              </div>
+            </article>
+
+            <ng-container *ngTemplateOutlet="sandboxTpl" />
+          </div>
+        } @else if(selected(); as pr){
+          <div class="workbench">
+            <article class="prompt-edit">
+              <header>
+                <div>
+                  <p class="kicker">{{ pr.group }} · <code>{{ pr.key }}</code></p>
+                  <h2>{{ pr.label }}</h2>
+                  <p class="muted">{{ pr.detail }}</p>
+                </div>
+                <span class="tag" [class.warm]="pr.override">{{ pr.override ? 'En producción (cambiado)' : 'Original' }}</span>
+              </header>
+
+              @if(pr.previewImage){
+                <div class="ref-strip">
+                  <img [src]="pr.previewImage" [alt]="pr.label" (error)="$any($event.target).style.display='none'">
+                  <div>
+                    <b>Referencia actual en Crear</b>
+                    <p class="muted">Edita el texto abajo, pruébalo en el laboratorio sin afectar a usuarios y publica cuando te guste el resultado.</p>
+                  </div>
+                </div>
+              }
+
+              <textarea [value]="text()" (input)="text.set($any($event.target).value)" spellcheck="false" aria-label="Texto del prompt"></textarea>
+
+              <div class="actions">
+                <button type="button" class="btn-ink" [disabled]="busy() || !text().trim() || text() === current(pr)" (click)="savePrompt(pr)">Pasar a producción</button>
+                <button type="button" class="btn-line" [disabled]="busy() || text() === current(pr)" (click)="text.set(current(pr))">Descartar</button>
+                @if(pr.override){<button type="button" class="btn-line" [disabled]="busy()" (click)="resetPrompt(pr)">Volver al original</button>}
+                <span class="muted count">{{ text().length | number }} caracteres</span>
+              </div>
+              <p class="muted hint">Mientras no pulses «Pasar a producción», tus cambios solo viven en este editor y en las pruebas del laboratorio.</p>
+
+              <details>
+                <summary>Ver el original del código</summary>
+                <pre>{{ pr.original }}</pre>
+              </details>
+              <details (toggle)="$any($event.target).open && loadVersions(pr.key)">
+                <summary>Historial de cambios en producción</summary>
+                @for(v of versions(); track v.id){
+                  <div class="version"><span>{{ v.created_at | date:'d MMM y, HH:mm' }} · {{ v.body === null ? 'se volvió al original' : (v.body.length | number) + ' caracteres' }}</span>
+                    @if(v.body !== null){<button type="button" class="btn-line sm" (click)="text.set(v.body)">Cargar en el editor</button>}</div>
+                } @empty { <p class="muted">Sin cambios todavía.</p> }
+              </details>
+            </article>
+
+            <ng-container *ngTemplateOutlet="sandboxTpl" />
+          </div>
+        } @else {
+          <article class="prompt-edit empty">
+            <h2>Qué hay detrás de Polyedro</h2>
+            <p class="muted">Elige cualquier regla, estilo, recorte o tratamiento de la lista izquierda para inspeccionarlo, modificarlo y probar el resultado antes de pasarlo a producción. También puedes pulsar <b>+ Nuevo estilo</b> para crear y probar un estilo propio desde cero.</p>
+          </article>
+        }
+      </section>
+
+      <ng-template #sandboxTpl>
+        <aside class="sandbox" aria-label="Laboratorio de pruebas">
+          <header class="sandbox-head">
+            <div>
+              <p class="kicker">Laboratorio · Prompt → Resultado</p>
+              <h3>Probar antes de producción</h3>
+            </div>
+            <span class="tag">Aislado</span>
+          </header>
+          <p class="muted">Usa tu borrador actual en memoria sin guardar ni afectar a otros usuarios.</p>
+
+          <label class="field-stack">
+            <span class="field-label">Idea o sujeto de prueba</span>
+            <input type="text" [value]="testIdea()" (input)="testIdea.set($any($event.target).value)" placeholder="Ej. 3 errores al diseñar un logo">
+          </label>
+          <div class="quick-ideas">
+            @for(sample of sampleIdeas; track sample){
+              <button type="button" class="chip" (click)="testIdea.set(sample)">{{ sample }}</button>
+            }
+          </div>
+
+          <div class="sandbox-opts">
+            @if(!isEditingStyle()){
+              <label>
+                <span>Estilo de prueba</span>
+                <select [value]="testStyleId()" (change)="testStyleId.set($any($event.target).value)">
+                  @for(s of allTestStyles(); track s.id){
+                    <option [value]="s.id">{{ s.label }}</option>
+                  }
+                </select>
+              </label>
+            }
+            <label>
+              <span>Calidad de imagen</span>
+              <select [value]="testQuality()" (change)="testQuality.set($any($event.target).value)">
+                <option value="low">Rápida · low (barata)</option>
+                <option value="medium">Media · medium</option>
+                <option value="high">Alta · high (producción)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="actions">
+            @if(isImageLayerPrompt()){
+              <button type="button" class="btn-ink" [disabled]="testing()" (click)="runImageTest()">
+                {{ testing() ? 'Generando…' : 'Probar recorte / imagen' }}
+              </button>
+            } @else {
+              <button type="button" class="btn-ink" [disabled]="testing()" (click)="runSlideTest()">
+                {{ testing() ? 'Generando…' : 'Probar lámina (imagen)' }}
+              </button>
+              <button type="button" class="btn-line" [disabled]="testing()" (click)="runPlanTest()">
+                Probar plan (solo texto)
+              </button>
+            }
+            <button type="button" class="btn-line" [disabled]="testing()" (click)="runPromptPreview()">
+              Ver prompt armado
+            </button>
+          </div>
+
+          @if(testError()){<p class="admin-error" role="alert">{{ testError() }}</p>}
+          @if(testing()){<p class="muted">{{ testingLabel() }}</p>}
+
+          @if(activeResult(); as res){
+            <div class="result-card">
+              <div class="result-meta">
+                <b>{{ res.label }}</b>
+                <small>{{ res.model }}@if(res.quality){ · {{ res.quality }}}@if(res.ms){ · {{ (res.ms / 1000).toFixed(1) }}s}</small>
+              </div>
+              @if(res.image){
+                <div class="result-img-wrap" [class.checker]="res.transparent">
+                  <img [src]="res.image" alt="Resultado de prueba">
+                </div>
+                @if(creatingStyle() || selectedCustom()){
+                  <button type="button" class="btn-line sm" (click)="useResultAsPreview(res.image!)">Usar esta imagen como portada del estilo</button>
+                }
+              }
+              @if(res.plan){
+                <div class="plan-preview">
+                  <p><b>{{ res.plan.title }}</b></p>
+                  <p class="muted">{{ res.plan.concept }}</p>
+                  <div class="swatches">
+                    @for(c of paletteEntries(res.plan.colors); track c.name){
+                      <span class="swatch" [title]="c.name + ': ' + c.hex"><i [style.background]="c.hex"></i>{{ c.hex }}</span>
+                    }
+                  </div>
+                  @if(res.plan.imageStyle){
+                    <details>
+                      <summary>styleBible generada</summary>
+                      <pre>{{ res.plan.imageStyle }}</pre>
+                    </details>
+                  }
+                  <ol class="plan-slides">
+                    @for(sl of res.plan.slides; track $index){
+                      <li>
+                        <div>
+                          <b>{{ sl.heading || ('Lámina ' + ($index + 1)) }}</b>
+                          @if(sl.background?.prompt){
+                            <p class="muted">{{ sl.background!.prompt }}</p>
+                          } @else {
+                            <p class="muted">{{ sl.layers?.length ?? 0 }} capas</p>
+                          }
+                        </div>
+                        @if(sl.background?.prompt){
+                          <button type="button" class="btn-line sm" [disabled]="testing()" (click)="runSlideTest(sl.background!.prompt, res.plan!.imageStyle)">Renderizar</button>
+                        }
+                      </li>
+                    }
+                  </ol>
+                </div>
+              }
+              @if(res.assembledPrompt){
+                <details [open]="!res.image && !res.plan">
+                  <summary>Prompt exacto enviado a la IA</summary>
+                  <pre>{{ res.assembledPrompt }}</pre>
+                </details>
+              }
+            </div>
+          }
+
+          @if(testHistory().length > 1){
+            <div class="history-strip">
+              <p class="field-label">Comparar intentos de esta sesión ({{ testHistory().length }})</p>
+              <div class="history-thumbs">
+                @for(item of testHistory(); track item.id){
+                  <button type="button" class="thumb" [class.on]="activeResult()?.id === item.id" (click)="activeResult.set(item)" [title]="item.label">
+                    @if(item.image){<img [src]="item.image" alt="">}@else{<span>{{ item.kind }}</span>}
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        </aside>
+      </ng-template>
+    }
+
+    @case('plantillas'){
+      <section class="cards">
+        <article><b>{{ inspirations.length }}</b><span>inspiraciones Arte IA</span><small>prompt exacto + resultado visual</small></article>
+        <article><b>{{ templateCount }}</b><span>plantillas por capas</span><small>recetas de código, {{ categories.length }} categorías</small></article>
+        <article><b>{{ libraryPieces() ?? '—' }}</b><span>piezas en la biblioteca</span><small>visibles para todas las cuentas</small></article>
+        <article><b>{{ styleCount() || '—' }}</b><span>estilos de Crear</span><small>+ {{ publishedCustomCount() }} propios publicados</small></article>
+      </section>
+
+      <section class="panel">
+        <div class="subtabs" role="tablist" aria-label="Tipo de catálogo">
+          <button type="button" role="tab" [class.on]="plantillasView()==='ia'" (click)="plantillasView.set('ia')">Inspiraciones Arte IA · Prompt y resultado ({{ inspirations.length }})</button>
+          <button type="button" role="tab" [class.on]="plantillasView()==='capas'" (click)="plantillasView.set('capas'); inspectedTemplateId() && inspectTemplate(inspectedTemplate()!.template)">Plantillas por capas · Vista y receta ({{ templateCount }})</button>
+          <button type="button" role="tab" [class.on]="plantillasView()==='biblioteca'" (click)="plantillasView.set('biblioteca')">Biblioteca pública ({{ libraryList().length }})</button>
+          <a class="btn-line sm count" href="/showrooms/" target="_blank" rel="noopener">Ver los 15 showrooms ↗</a>
+        </div>
+
+        @switch(plantillasView()){
+          @case('ia'){
+            <p class="muted">Cada inspiración de Arte IA muestra <b>el resultado visual real</b> junto con <b>el prompt exacto (`imageStyle`)</b> que lo generó. Filtra por tipo o showroom, y lleva cualquiera al Laboratorio para ajustarla y probarla como estilo nuevo.</p>
+            <div class="tpl-filters">
+              <input type="search" class="search" [value]="inspoQuery()" (input)="inspoQuery.set($any($event.target).value)" placeholder="Buscar por título, técnica o palabra del prompt…" aria-label="Buscar inspiración">
+              <div class="tpl-cats">
+                <button type="button" class="chip" [class.on]="inspoType()==='all'" (click)="inspoType.set('all')">Todos ({{ inspirations.length }})</button>
+                <button type="button" class="chip" [class.on]="inspoType()==='product'" (click)="inspoType.set('product')">Productos</button>
+                <button type="button" class="chip" [class.on]="inspoType()==='technical'" (click)="inspoType.set('technical')">Técnico</button>
+                <button type="button" class="chip" [class.on]="inspoType()==='personal'" (click)="inspoType.set('personal')">Marca personal</button>
+                <select class="search" style="width:auto" [value]="inspoSource()" (change)="inspoSource.set($any($event.target).value)" aria-label="Filtrar por showroom">
+                  <option value="all">Todos los showrooms</option>
+                  @for(src of inspoSources; track src){
+                    <option [value]="src">{{ src }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+            <div class="tpl-grid-wrap">
+              <div class="inspo-list">
+                @for(item of filteredInspirations(); track item.id){
+                  <button type="button" class="inspo-item" [class.on]="inspectedInspoId()===item.id" (click)="selectInspo(item)">
+                    <img [src]="item.image" [alt]="item.title" loading="lazy">
+                    <span>
+                      <b>{{ item.title }}</b>
+                      <small>{{ item.style }}@if(item.slides?.length){ · {{ item.slides!.length }} láminas}</small>
+                    </span>
+                  </button>
+                }
+              </div>
+
+              @if(inspectedInspo(); as ins){
+                <aside class="tpl-inspector">
+                  <header>
+                    <div>
+                      <p class="kicker">{{ ins.style }} · <code>{{ ins.id }}</code></p>
+                      <h3>{{ ins.title }}</h3>
+                      <p class="muted">{{ ins.detail }}</p>
+                    </div>
+                    <button type="button" class="btn-ink sm" (click)="cloneToLab(ins.title, ins.detail, ins.imageStyle, ins.image)">Probar en Laboratorio</button>
+                  </header>
+
+                  <div class="prompt-result-split">
+                    <div class="preview-col">
+                      <p class="field-label">Resultado visual</p>
+                      <div class="result-img-wrap">
+                        <img [src]="ins.slides?.length ? ins.slides![inspoSlideIndex()] : ins.image" [alt]="ins.title">
+                      </div>
+                      @if(ins.slides && ins.slides.length > 1){
+                        <div class="slide-strip">
+                          @for(sl of ins.slides; track sl){
+                            <button type="button" class="thumb" [class.on]="inspoSlideIndex()===$index" (click)="inspoSlideIndex.set($index)">
+                              <img [src]="sl" [alt]="'Lámina ' + ($index + 1)">
+                            </button>
+                          }
+                        </div>
+                      }
+                    </div>
+
+                    <div class="prompt-col">
+                      <p class="field-label">Prompt usado para llegar a este resultado (imageStyle)</p>
+                      <pre class="prompt-box">{{ ins.imageStyle }}</pre>
+
+                      @if(ins.palette.length){
+                        <div>
+                          <p class="field-label">Paleta</p>
+                          <div class="swatches">
+                            @for(c of ins.palette; track c){
+                              <span class="swatch"><i [style.background]="c"></i>{{ c }}</span>
+                            }
+                          </div>
+                        </div>
+                      }
+
+                      @if(ins.example){
+                        <p class="muted"><b>Ejemplo de idea:</b> {{ ins.example }}</p>
+                      }
+                    </div>
+                  </div>
+                </aside>
+              }
+            </div>
+          }
+
+          @case('capas'){
+            <p class="muted">Estas 84 plantillas están construidas <b>por capas en código</b> (no usan prompt de IA). Haz clic en cualquiera para ver su <b>resultado renderizado</b>, paleta, fuentes y la receta de capas.</p>
+            <div class="tpl-filters">
+              <input type="search" class="search" [value]="tplQuery()" (input)="tplQuery.set($any($event.target).value)" placeholder="Buscar por nombre, etiqueta o estilo…" aria-label="Buscar plantilla">
+              <div class="tpl-cats">
+                <button type="button" class="chip" [class.on]="tplCategory()==='all'" (click)="tplCategory.set('all')">Todas ({{ templateCount }})</button>
+                @for(c of categories; track c.id){
+                  <button type="button" class="chip" [class.on]="tplCategory()===c.id" (click)="tplCategory.set(c.id)">{{ c.label }} ({{ c.count }})</button>
+                }
+              </div>
+            </div>
+
+            <div class="tpl-grid-wrap">
+              <div class="tpl-list">
+                @for(t of filteredTemplates(); track t.id){
+                  <button type="button" class="tpl-item" [class.on]="inspectedTemplateId()===t.id" (click)="inspectTemplate(t)">
+                    <b>{{ t.name }}</b>
+                    <small>{{ t.detail }}</small>
+                    <span class="mini-tags">@for(tag of t.tags.slice(0, 3); track tag){<i>{{ tag }}</i>}</span>
+                  </button>
+                }
+              </div>
+
+              @if(inspectedTemplate(); as info){
+                <aside class="tpl-inspector">
+                  <header>
+                    <div>
+                      <p class="kicker">{{ info.template.category }} · <code>{{ info.template.id }}</code></p>
+                      <h3>{{ info.template.name }}</h3>
+                      <p class="muted">{{ info.template.detail }}</p>
+                    </div>
+                    <a class="btn-ink sm" [routerLink]="['/brands', brandId, 'plantillas']">Abrir en showroom</a>
+                  </header>
+
+                  <div class="prompt-result-split">
+                    <div class="preview-col">
+                      <p class="field-label">Resultado renderizado</p>
+                      <div class="result-img-wrap">
+                        @if(templatePreviewUrl()){
+                          <img [src]="templatePreviewUrl()" [alt]="info.template.name">
+                        } @else {
+                          <p class="muted pad">{{ templatePreviewBusy() ? 'Renderizando vista previa…' : 'Sin vista previa.' }}</p>
+                        }
+                      </div>
+                    </div>
+
+                    <div class="prompt-col">
+                      <div class="tpl-stats">
+                        <span><b>{{ info.width }}×{{ info.height }}</b> lienzo</span>
+                        <span><b>{{ info.elements.length }}</b> capas</span>
+                        <span><b>{{ info.fonts.length }}</b> fuentes</span>
+                      </div>
+
+                      <p class="muted"><b>Origen:</b> Receta por capas en código (sin prompt IA).</p>
+
+                      @if(info.colors.length){
+                        <div>
+                          <p class="field-label">Paleta de la plantilla</p>
+                          <div class="swatches">
+                            @for(c of info.colors; track c){
+                              <span class="swatch"><i [style.background]="c"></i>{{ c }}</span>
+                            }
+                          </div>
+                        </div>
+                      }
+
+                      @if(info.fonts.length){
+                        <div>
+                          <p class="field-label">Tipografías</p>
+                          <p class="muted">{{ info.fonts.join(' · ') }}</p>
+                        </div>
+                      }
+
+                      <div>
+                        <p class="field-label">Capas (de fondo a frente)</p>
+                        <ol class="layer-list">
+                          @for(el of info.elements; track $index){
+                            <li>
+                              <span class="mini-tag">{{ el.kind }}</span>
+                              <span>{{ el.summary }}</span>
+                              <small>{{ el.coords }}</small>
+                            </li>
+                          }
+                        </ol>
+                      </div>
+
+                      <details>
+                        <summary>Ver receta JSON completa</summary>
+                        <pre>{{ info.sceneJson }}</pre>
+                      </details>
+                    </div>
+                  </div>
+                </aside>
+              } @else {
+                <aside class="tpl-inspector empty">
+                  <p class="muted">Selecciona una plantilla de la lista para ver su resultado y estructura interna.</p>
+                </aside>
+              }
+            </div>
+          }
+
+          @case('biblioteca'){
+            <p class="muted">Piezas publicadas en la biblioteca para todas las cuentas. Si fueron generadas con IA, aquí ves su resultado y los prompts de cada lámina.</p>
+            <div class="tpl-grid-wrap">
+              <div class="inspo-list">
+                @for(out of libraryList(); track out.id){
+                  <button type="button" class="inspo-item" [class.on]="inspectedLibId()===out.id" (click)="inspectedLibId.set(out.id)">
+                    @if(libThumb(out); as th){<img [src]="th" [alt]="out.title" loading="lazy">}@else{<span class="no-thumb">IMG</span>}
+                    <span>
+                      <b>{{ out.title || 'Sin título' }}</b>
+                      <small>{{ out.updated_at | date:'d MMM y' }}</small>
+                    </span>
+                  </button>
+                } @empty {
+                  <p class="muted">No hay piezas visibles en la biblioteca.</p>
+                }
+              </div>
+
+              @if(inspectedLib(); as lib){
+                <aside class="tpl-inspector">
+                  <header>
+                    <div>
+                      <p class="kicker">Biblioteca pública · <code>{{ lib.output.id.slice(0, 8) }}</code></p>
+                      <h3>{{ lib.output.title || 'Pieza sin título' }}</h3>
+                    </div>
+                    @if(lib.design?.imageStyle){
+                      <button type="button" class="btn-ink sm" (click)="cloneToLab(lib.output.title || 'Estilo biblioteca', lib.design?.concept || '', lib.design!.imageStyle!, lib.thumb)">Probar en Laboratorio</button>
+                    }
+                  </header>
+
+                  <div class="prompt-result-split">
+                    <div class="preview-col">
+                      <p class="field-label">Resultado (miniatura)</p>
+                      <div class="result-img-wrap">
+                        @if(lib.thumb){<img [src]="lib.thumb" [alt]="lib.output.title">}@else{<p class="muted pad">Sin miniatura guardada.</p>}
+                      </div>
+                    </div>
+                    <div class="prompt-col">
+                      @if(lib.design?.imageStyle){
+                        <p class="field-label">Sistema visual / prompt (imageStyle)</p>
+                        <pre class="prompt-box">{{ lib.design!.imageStyle }}</pre>
+                      } @else {
+                        <p class="muted">Esta pieza no tiene <code>directorDesign.imageStyle</code> guardado (fue creada a mano o antes del director).</p>
+                      }
+                      @if(lib.slides.length){
+                        <p class="field-label">Prompts por lámina ({{ lib.slides.length }})</p>
+                        <ol class="plan-slides">
+                          @for(sl of lib.slides; track $index){
+                            <li>
+                              <div>
+                                <b>{{ sl.heading || ('Lámina ' + ($index + 1)) }}</b>
+                                @if(sl.background?.prompt){<p class="muted">{{ sl.background!.prompt }}</p>}
+                              </div>
+                            </li>
+                          }
+                        </ol>
+                      }
+                    </div>
+                  </div>
+                </aside>
+              }
+            </div>
+          }
+        }
+      </section>
+    }
+  }
+</main>
