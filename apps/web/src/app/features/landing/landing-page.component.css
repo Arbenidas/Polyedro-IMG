@@ -3064,6 +3064,7 @@
 }
 
 .gs-cap-kicker {
+  --c-red: #c22a1b;
   padding-inline: 6px;
   font: 500 .66rem/1 var(--font-mono);
   letter-spacing: .12em;
@@ -4015,12 +4016,14 @@ img.hw-avatar {
 }
 
 /* ══ Imprenta fijada: fases del scroll y capas del editor ═════════════════ */
+.lp-press-wrap { position: relative; margin: 0 0 14px; }
+
 .lp-press-steps {
   position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: 4px 6px;
-  margin: 0 0 14px;
+  margin: 0;
   padding: 0 0 12px;
   list-style: none;
 }
@@ -4467,3 +4470,20 @@ svg.vis-arrow-bridge { width: 64px; height: 48px; overflow: visible; }
 
 @media (max-height: 860px) { .lp-arc-cards .arc-card { width: 250px; top: 28px; } }
 @media (max-height: 760px) { .lp-arc-cards .arc-card { width: 222px; top: 20px; } .arc-titles small { display: none; } }
+
+/* ══ Móviles: menos coste de composición (desenfoques más cortos y sin capas fijas) ══ */
+@media (max-width: 760px), (pointer: coarse) {
+  .glass {
+    background: rgba(24, 22, 18, .72);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+
+  .glass-light {
+    background: color-mix(in srgb, var(--lp-surface) 88%, transparent);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  * { will-change: auto !important; }
+}

@@ -30,7 +30,7 @@
     [class.is-compact]="navCompact()"
     [class.is-inverse]="navInverse()">
     <div class="lp-pill-nav">
-      <a class="lp-nav-logo" href="#top" (click)="scrollTo($event, 'top')" aria-label="Polyedro IMG, inicio">
+      <a class="lp-nav-logo" href="#top" (click)="scrollTo($event, 'top')" aria-label="Polyedro IMG">
         <poly-logo class="lp-nav-mark" />
         <strong>Polyedro<span>IMG</span></strong>
       </a>
@@ -123,7 +123,7 @@
           <span class="gs-cap-media cap-photos" aria-hidden="true">
             <img src="/landing/filter-subject.webp" width="90" height="112" alt="">
             <i>→</i>
-            <img src="/inspiracion/redes-cm.webp" width="90" height="112" alt="">
+            <img src="/landing/m/redes-cm.webp" width="90" height="112" alt="">
           </span>
           <span class="gs-cap-kicker">02 · Tus fotos, fieles</span>
           <strong>Tu cara y tu producto, tal cual</strong>
@@ -132,9 +132,9 @@
 
         <button type="button" class="gs-cap glass-light" data-cap (click)="enterStudio('inspiracion')">
           <span class="gs-cap-media cap-fan" aria-hidden="true">
-            <img src="/inspiracion/riso-feria.webp" width="80" height="100" alt="">
-            <img src="/inspiracion/lino-retro.webp" width="80" height="100" alt="">
-            <img src="/inspiracion/sticker-cafe.webp" width="80" height="100" alt="">
+            <img src="/landing/m/riso-feria.webp" width="80" height="100" alt="">
+            <img src="/landing/m/lino-retro.webp" width="80" height="100" alt="">
+            <img src="/landing/m/sticker-cafe.webp" width="80" height="100" alt="">
           </span>
           <span class="gs-cap-kicker">03 · 66+ estéticas</span>
           <strong>Copia el estilo que te guste</strong>
@@ -169,9 +169,9 @@
           <i class="ttm-rule" aria-hidden="true"></i>
           <div class="ttm-divider-chip">
             <span class="ttm-avatars" aria-hidden="true">
-              <img src="/inspiracion/riso-feria.webp" width="32" height="32" loading="lazy" alt="">
-              <img src="/inspiracion/redes-cm.webp" width="32" height="32" loading="lazy" alt="">
-              <img src="/inspiracion/lino-retro.webp" width="32" height="32" loading="lazy" alt="">
+              <img src="/landing/m/riso-feria.webp" width="32" height="32" loading="lazy" alt="">
+              <img src="/landing/m/redes-cm.webp" width="32" height="32" loading="lazy" alt="">
+              <img src="/landing/m/lino-retro.webp" width="32" height="32" loading="lazy" alt="">
             </span>
             <button type="button" class="ttm-join-pill" (click)="enterStudio('inspiracion')">66+ ESTÉTICAS</button>
             <span class="ttm-divider-note">abierto al entrar, sin login</span>
@@ -346,12 +346,14 @@
           <div class="lp-print-Demo">
             <div class="lp-print-sidebar">
               <div class="lp-control-block">
+                <div class="lp-press-wrap">
                 <ol class="lp-press-steps" aria-label="Lo que el scroll va mostrando">
                   @for (st of printStages; track st; let i = $index) {
                     <li [class.is-on]="printStage() === i" [class.is-done]="printStage() > i"><b>0{{ i + 1 }}</b>{{ st }}</li>
                   }
-                  <i class="lp-press-track"><span #printBar></span></i>
                 </ol>
+                <i class="lp-press-track" aria-hidden="true"><span #printBar></span></i>
+                </div>
                 <span class="lp-mono-label">ACABADO DE IMPRENTA · MOTOR REAL</span>
                 <div class="lp-filter-grid" role="radiogroup" aria-label="Filtro de imprenta">
                   @for (f of printFilters; track f.id) {
@@ -531,7 +533,7 @@
                       <svg class="vis-arrow-bridge" viewBox="0 0 80 60" aria-hidden="true"><path class="deck-draw" d="M4 40 C 20 8, 52 6, 72 26" /><path class="deck-draw" d="M58 18 L73 27 L60 38" /></svg>
                       <div class="vis-photo-output">
                         <span class="lp-mono-label">LÁMINA CON TU ESTILO</span>
-                        <img src="/inspiracion/redes-cm.webp" width="210" height="262" loading="lazy" alt="Resultado con estética fijada">
+                        <img src="/landing/m/redes-cm.webp" width="210" height="262" loading="lazy" alt="Resultado con estética fijada">
                       </div>
                     </div>
                   }
@@ -576,7 +578,7 @@
                           <img src="/ui/collage/megaphone.webp" width="58" height="54" loading="lazy" alt="">
                           <img src="/ui/collage/camera.webp" width="68" height="44" loading="lazy" alt="">
                         </div>
-                        <div class="vis-paper-dots" aria-label="10 papeles de fondo">
+                        <div class="vis-paper-dots" role="img" aria-label="10 papeles de fondo">
                           <i style="background:#f5f2eb"></i>
                           <i style="background:#15130f"></i>
                           <i style="background:#f6c21c"></i>

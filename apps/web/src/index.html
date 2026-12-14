@@ -2,10 +2,25 @@
 <html lang="es">
   <head>
     <meta charset="utf-8">
-    <title>Polyedro IMG — Estudio de imágenes</title>
+    <title>Polyedro IMG · Carruseles e imágenes para redes, editables por capas</title>
     <base href="/">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Convierte ideas en imágenes y carruseles editables por capas para redes sociales.">
+    <meta name="description" content="Escribe una idea y Polyedro IMG la investiga, la escribe y la convierte en un carrusel o una imagen para redes: más de 66 estéticas de imprenta, tus fotos y edición por capas.">
+    <link rel="canonical" href="https://polyedro-img.netlify.app/">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="es_ES">
+    <meta property="og:site_name" content="Polyedro IMG">
+    <meta property="og:url" content="https://polyedro-img.netlify.app/">
+    <meta property="og:title" content="Polyedro IMG · Tu idea, publicada">
+    <meta property="og:description" content="Carruseles e imágenes para redes con estética de imprenta, tus fotos y edición por capas.">
+    <meta property="og:image" content="https://polyedro-img.netlify.app/og-portada.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Portada de periódico con el titular «Tu idea, publicada»">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Polyedro IMG · Tu idea, publicada">
+    <meta name="twitter:description" content="Carruseles e imágenes para redes con estética de imprenta, tus fotos y edición por capas.">
+    <meta name="twitter:image" content="https://polyedro-img.netlify.app/og-portada.jpg">
     <meta name="theme-color" content="#f1e9d8">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -24,5 +39,14 @@
     </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 </head>
-  <body><poly-root></poly-root></body>
+  <body>
+    <poly-root>
+      <!-- Lo ven los buscadores y quien abre la web antes de que arranque Angular; Angular lo sustituye al cargar -->
+      <main style="position:fixed;inset:0;box-sizing:border-box;max-width:640px;margin:18vh auto 0;padding:0 24px;font:16px/1.55 system-ui,sans-serif;color:#15130f">
+        <h1 style="font-size:2rem;line-height:1.1">Polyedro IMG: carruseles e imágenes para redes, editables por capas</h1>
+        <p>Escribe una idea: Polyedro la investiga, escribe el guion y la convierte en un carrusel o una imagen con estética de imprenta (risografía, linóleo, bitmap, collage), tus propias fotos y más de 80 plantillas que puedes editar capa por capa.</p>
+        <p><a href="/entrar">Abrir el estudio</a></p>
+      </main>
+    </poly-root>
+  </body>
 </html>

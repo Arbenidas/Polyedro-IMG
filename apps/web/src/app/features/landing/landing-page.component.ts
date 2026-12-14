@@ -1,4 +1,5 @@
 import {
+  Injector,
   AfterViewInit,
   ChangeDetectionStrategy,
   Component,
@@ -17,14 +18,12 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import { DrawSVGPlugin } from "gsap/DrawSVGPlugin";
 import { runtimeConfig } from "../../core/runtime-config";
-import { SharedSessionService } from "../../core/shared-session.service";
 import { ThemeService } from "../../core/theme.service";
 import { LOCAL_BRAND } from "../../editorial-presets";
-import { EditorialService } from "../../editorial.service";
 import { IconComponent } from "../../shared/icon.component";
 import { PolyLogoComponent } from "../../shared/poly-logo.component";
 import { CollageBackdropComponent } from "../../shared/collage-backdrop.component";
-import { applyImageFilterPixels } from "../workspace/social-canvas";
+import { applyImageFilterPixels } from "../workspace/image-filter-pixels";
 import {
   ARC_INSPIRATIONS,
   CATEGORY_FILMSTRIPS,
@@ -54,8 +53,7 @@ export class LandingPageComponent implements AfterViewInit, OnDestroy {
   readonly theme = inject(ThemeService);
   private readonly router = inject(Router);
   private readonly zone = inject(NgZone);
-  private readonly session = inject(SharedSessionService);
-  private readonly editorial = inject(EditorialService);
+  private readonly injector = inject(Injector);
 
   @ViewChild("root") private rootRef?: ElementRef<HTMLElement>;
   @ViewChild("preloader") private preloaderRef?: ElementRef<HTMLElement>;
@@ -217,8 +215,13 @@ export class LandingPageComponent implements AfterViewInit, OnDestroy {
   private resolveBrandId(): Promise<string> {
     if (runtimeConfig.devNoAuth) return Promise.resolve(LOCAL_BRAND.id);
     this.brandPromise ??= (async () => {
-      await this.session.ensure();
-      const brand = await this.editorial.ensureDefaultBrand();
+      // Supabase y la capa editorial solo se cargan al entrar al estudio, no con la portada
+      const [{ SharedSessionService }, { EditorialService }] = await Promise.all([
+        import("../../core/shared-session.service"),
+        import("../../editorial.service"),
+      ]);
+      await this.injector.get(SharedSessionService).ensure();
+      const brand = await this.injector.get(EditorialService).ensureDefaultBrand();
       return brand.id;
     })().catch(() => {
       this.brandPromise = undefined;

@@ -172,7 +172,7 @@ const SETS: Record<string, Piece[]> = {
             [style.top]="p.at.top" [style.right]="p.at.right" [style.bottom]="p.at.bottom" [style.left]="p.at.left"
             [style.width]="p.w" [style.--r]="p.r + 'deg'" [style.color]="p.tone ?? null">
             @switch(p.kind){
-              @case('img'){<img [src]="p.src" alt="" draggable="false">}
+              @case('img'){<img [src]="p.src" alt="" draggable="false" decoding="async" [attr.loading]="variant.startsWith('landing-') && variant !== 'landing-hero' ? 'lazy' : null">}
               @case('letter'){<span>{{p.text}}</span>}
               @case('note'){<span>{{p.text}}</span>}
               @case('burst'){<span>{{p.text}}</span>}
