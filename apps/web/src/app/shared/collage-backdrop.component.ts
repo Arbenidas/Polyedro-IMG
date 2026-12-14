@@ -41,6 +41,76 @@ const C = "/ui/collage/";
 
 /** Composiciones por pantalla. Coordenadas relativas a la zona de contenido. */
 const SETS: Record<string, Piece[]> = {
+  // Landing · hero en papel: piezas en los márgenes y en los huecos que deja el titular desplazado.
+  "landing-hero": [
+    { kind: "img", src: C + "torn-yellow.webp", at: { top: "-150px", left: "-110px" }, w: "380px", r: -10, depth: 6 },
+    { kind: "img", src: C + "torn-pink.webp", at: { top: "-170px", right: "24%" }, w: "340px", r: 5, depth: 5, wide: true },
+    { kind: "img", src: C + "torn-blue.webp", at: { top: "22%", right: "-200px" }, w: "420px", r: 84, depth: 8 },
+    { kind: "img", src: C + "torn-green.webp", at: { bottom: "-40px", left: "-150px" }, w: "340px", r: -16, depth: 6 },
+    { kind: "img", src: C + "torn-red.webp", at: { bottom: "-90px", right: "-120px" }, w: "360px", r: 14, depth: 7 },
+    { kind: "img", src: C + "statue.webp", at: { top: "13%", left: "2%" }, w: "min(11vw, 165px)", r: -6, depth: 12, wide: true },
+    { kind: "img", src: C + "spring.webp", at: { top: "6%", right: "20%" }, w: "min(8vw, 116px)", r: 18, depth: 16, wide: true },
+    { kind: "img", src: C + "eye.webp", at: { top: "-4%", right: "-50px" }, w: "210px", r: 9, depth: 10, wide: true },
+    { kind: "dots", at: { top: "3%", left: "47%" }, w: "110px", r: 6, depth: 7, wide: true },
+    { kind: "note", text: "IDEA → IMÁGENES → POST", at: { top: "20%", left: "47%" }, w: "auto", r: -4, depth: 9, wide: true },
+    { kind: "doodle", doodle: "squiggle", at: { top: "22%", left: "10%" }, w: "150px", r: -4, depth: 8, tone: "var(--c-red)", wide: true },
+    { kind: "doodle", doodle: "sparkle", at: { top: "2%", left: "36%" }, w: "34px", r: 0, depth: 16, tone: "var(--ink)" },
+    { kind: "burst", text: "Sin registro", at: { top: "47%", right: "1%" }, w: "90px", r: 10, depth: 14, wide: true },
+  ],
+  // Landing · Colecciones: el collage enmarca la cabecera y los bordes; el carril va encima
+  "landing-cats": [
+    { kind: "img", src: C + "torn-blue.webp", at: { top: "-130px", right: "-90px" }, w: "380px", r: 12, depth: 6 },
+    { kind: "img", src: C + "torn-red.webp", at: { bottom: "-150px", left: "-120px" }, w: "380px", r: -10, depth: 5 },
+    { kind: "img", src: C + "torn-green.webp", at: { bottom: "-180px", right: "18%" }, w: "300px", r: 8, depth: 4, wide: true },
+    { kind: "img", src: C + "hand.webp", at: { top: "8%", right: "30%" }, w: "min(9vw, 130px)", r: -14, depth: 14, wide: true },
+    { kind: "img", src: C + "star.webp", at: { top: "6%", left: "44%" }, w: "54px", r: 10, depth: 18, wide: true },
+    { kind: "dots", at: { bottom: "6%", right: "4%" }, w: "100px", r: -6, depth: 8, wide: true },
+    { kind: "doodle", doodle: "arrow", at: { top: "12%", left: "36%" }, w: "92px", r: 8, depth: 10, tone: "var(--c-red)", wide: true },
+  ],
+  // Landing · Imprenta
+  "landing-print": [
+    { kind: "img", src: C + "torn-yellow.webp", at: { top: "-120px", left: "-140px" }, w: "400px", r: -14, depth: 6 },
+    { kind: "img", src: C + "torn-pink.webp", at: { top: "10%", right: "-170px" }, w: "360px", r: 76, depth: 7, wide: true },
+    { kind: "img", src: C + "torn-blue.webp", at: { bottom: "-150px", left: "30%" }, w: "380px", r: 6, depth: 5, wide: true },
+    { kind: "img", src: C + "opart.webp", at: { top: "6%", left: "8%" }, w: "110px", r: -8, depth: 12, wide: true },
+    { kind: "zebra", at: { bottom: "12%", left: "-30px" }, w: "110px", r: -6, depth: 9, wide: true },
+    { kind: "note", text: "PRUEBA DE COLOR · TALLER", at: { top: "9%", right: "10%" }, w: "auto", r: 4, depth: 10, wide: true },
+  ],
+  // Landing · Lo nuevo (sección alta: piezas repartidas por los márgenes)
+  "landing-deck": [
+    { kind: "img", src: C + "torn-pink.webp", at: { top: "-90px", right: "-120px" }, w: "360px", r: 10, depth: 6 },
+    { kind: "img", src: C + "torn-green.webp", at: { top: "28%", left: "-230px" }, w: "340px", r: 84, depth: 6, wide: true },
+    { kind: "img", src: C + "torn-yellow.webp", at: { top: "55%", right: "-240px" }, w: "360px", r: -80, depth: 6, wide: true },
+    { kind: "img", src: C + "torn-blue.webp", at: { bottom: "-60px", left: "-120px" }, w: "380px", r: -8, depth: 6 },
+    { kind: "img", src: C + "eye.webp", at: { top: "2%", left: "4%" }, w: "160px", r: -8, depth: 12, wide: true },
+    { kind: "img", src: C + "spring.webp", at: { top: "40%", right: "1%" }, w: "70px", r: 14, depth: 14, wide: true },
+    { kind: "dots", at: { top: "72%", left: "1%" }, w: "90px", r: 6, depth: 8, wide: true },
+  ],
+  // Landing · Rueda de estilos
+  "landing-arc": [
+    { kind: "img", src: C + "torn-red.webp", at: { top: "-120px", left: "-110px" }, w: "360px", r: -12, depth: 6 },
+    { kind: "img", src: C + "torn-blue.webp", at: { top: "-140px", right: "-100px" }, w: "380px", r: 10, depth: 6 },
+    { kind: "img", src: C + "statue.webp", at: { top: "12%", left: "5%" }, w: "min(9vw, 130px)", r: -6, depth: 12, wide: true },
+    { kind: "img", src: C + "palette.webp", at: { top: "14%", right: "6%" }, w: "min(8vw, 120px)", r: 12, depth: 14, wide: true },
+    { kind: "burst", text: "66+ estilos", at: { top: "30%", right: "14%" }, w: "86px", r: 8, depth: 16, wide: true },
+  ],
+  // Landing · Cierre
+  "landing-outro": [
+    { kind: "img", src: C + "torn-pink.webp", at: { top: "-110px", left: "-140px" }, w: "360px", r: -10, depth: 6 },
+    { kind: "img", src: C + "torn-blue.webp", at: { top: "18%", right: "-200px" }, w: "360px", r: 80, depth: 6, wide: true },
+    { kind: "img", src: C + "star.webp", at: { top: "3%", left: "52%" }, w: "48px", r: -8, depth: 16, wide: true },
+    { kind: "doodle", doodle: "squiggle", at: { top: "4%", right: "18%" }, w: "120px", r: 6, depth: 10, tone: "var(--c-red)", wide: true },
+  ],
+  // Landing · «Cómo funciona» sobre mesa oscura: papeles de color asomando detrás del vidrio.
+  "landing-how": [
+    { kind: "img", src: C + "torn-red.webp", at: { bottom: "-120px", left: "-100px" }, w: "400px", r: -12, depth: 5 },
+    { kind: "img", src: C + "torn-yellow.webp", at: { bottom: "-250px", left: "24%" }, w: "340px", r: 6, depth: 4, wide: true },
+    { kind: "img", src: C + "torn-blue.webp", at: { bottom: "-140px", right: "-60px" }, w: "440px", r: -6, depth: 6 },
+    { kind: "img", src: C + "torn-pink.webp", at: { top: "26%", right: "-230px" }, w: "360px", r: 80, depth: 7, wide: true },
+    { kind: "img", src: C + "torn-green.webp", at: { top: "34%", left: "-210px" }, w: "320px", r: 96, depth: 6, wide: true },
+    { kind: "zebra", at: { top: "30%", right: "-34px" }, w: "110px", r: 7, depth: 9, wide: true },
+    { kind: "dots", at: { bottom: "9%", left: "22%" }, w: "110px", r: -5, depth: 8, wide: true },
+  ],
   studio: [
     // ── Atrás: bloques de color que llenan los márgenes ──
     { kind: "img", src: C + "torn-yellow.webp", at: { top: "-70px", left: "-60px" }, w: "300px", r: -10, depth: 6 },
@@ -93,6 +163,7 @@ const SETS: Record<string, Piece[]> = {
   selector: "poly-collage-backdrop",
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { "[class.is-contained]": "contained" },
   template: `
     @for(layer of layers; track layer.name){
       <div class="layer" [class.front]="layer.name==='front'" aria-hidden="true">
@@ -119,7 +190,9 @@ const SETS: Record<string, Piece[]> = {
     .layer { position: fixed; z-index: 0; inset: 0 0 0 236px; overflow: hidden; pointer-events: none; transition: left var(--dur-slow) var(--ease-out); }
     .layer.front { z-index: 30; }
     :host-context(body.sidebar-collapsed) .layer { left: 72px; }
-    @media (max-width: 900px) { .layer { left: 0; top: 60px; } .layer .piece.wide { display: none; } }
+    :host(.is-contained) .layer { position: absolute; inset: 0; }
+    :host(.is-contained) .layer.front { z-index: 2; }
+    @media (max-width: 900px) { .layer { left: 0; top: 60px; } .layer .piece.wide { display: none; } :host(.is-contained) .layer { top: 0; } }
 
     .piece { position: absolute; rotate: var(--r); will-change: transform; }
     .piece img { display: block; width: 100%; height: auto; user-select: none; filter: drop-shadow(0 5px 7px rgba(40, 25, 5, .28)); }
@@ -150,6 +223,8 @@ const SETS: Record<string, Piece[]> = {
 })
 export class CollageBackdropComponent implements AfterViewInit, OnDestroy {
   @Input() variant: keyof typeof SETS = "studio";
+  /** Dentro de una sección (absoluto, recortado a ella) en vez de fijo a la ventana junto al sidebar. */
+  @Input() contained = false;
   private readonly el = inject(ElementRef<HTMLElement>);
   private readonly zone = inject(NgZone);
   private ctx?: gsap.Context;

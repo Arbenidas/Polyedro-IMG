@@ -1,0 +1,805 @@
+<div class="lp" #root>
+  <!-- ══ PRELOADER DE REGISTRO DE PLIEGO ════════════════════════════════════ -->
+  <div class="lp-loader" #preloader [class.is-done]="loaderDone()" aria-hidden="true">
+    <!-- Debajo, la portada del periódico; encima, la hoja amarilla. Las dos se rasgan (bordes generados al cargar). -->
+    <div class="ldr-half ldr-news" data-tear="news-top"><i class="ldr-fiber"></i><i class="ldr-skin"></i></div>
+    <div class="ldr-half ldr-news" data-tear="news-bottom"><i class="ldr-fiber"></i><i class="ldr-skin"></i></div>
+    <div class="ldr-half ldr-paper" data-tear="paper-left"><i class="ldr-fiber"></i><i class="ldr-skin"></i></div>
+    <div class="ldr-half ldr-paper" data-tear="paper-right"><i class="ldr-fiber"></i><i class="ldr-skin"></i></div>
+
+    <div class="loader-box">
+      <i class="loader-line loader-line-top"></i>
+      <i class="loader-line loader-line-bottom"></i>
+      <i class="loader-line loader-line-left"></i>
+      <i class="loader-line loader-line-right"></i>
+      <b class="corner-node cn-tl" data-loader-dot="tl"></b>
+      <b class="corner-node cn-tr" data-loader-dot="tr"></b>
+      <b class="corner-node cn-bl" data-loader-dot="bl"></b>
+      <b class="corner-node cn-br" data-loader-dot="br"></b>
+
+      <div class="loader-emblem" #loaderEmblem>
+        <poly-logo class="loader-logo" animate="draw" />
+        <span class="loader-mono" #loaderPct>PLIEGO · 100%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ BARRA FLOTANTE ADAPTABLE (NavMorph) ════════════════════════════════ -->
+  <header
+    class="lp-pill-wrap"
+    [class.is-compact]="navCompact()"
+    [class.is-inverse]="navInverse()">
+    <div class="lp-pill-nav">
+      <a class="lp-nav-logo" href="#top" (click)="scrollTo($event, 'top')" aria-label="Polyedro IMG, inicio">
+        <poly-logo class="lp-nav-mark" />
+        <strong>Polyedro<span>IMG</span></strong>
+      </a>
+
+      <nav class="lp-nav-links" aria-label="Secciones principales">
+        <a href="#categorias" data-weight-hover (click)="scrollTo($event, 'categorias')">Colecciones</a>
+        <a href="#taller" data-weight-hover (click)="scrollTo($event, 'taller')">Cómo funciona</a>
+        <a href="#novedades" data-weight-hover (click)="scrollTo($event, 'novedades')">Lo nuevo</a>
+        <a href="#rueda" data-weight-hover (click)="scrollTo($event, 'rueda')">Rueda IA</a>
+        <a href="#faq" data-weight-hover (click)="scrollTo($event, 'faq')">Preguntas</a>
+      </nav>
+
+      <div class="lp-nav-right">
+        <button
+          type="button"
+          class="lp-nav-theme"
+          (click)="theme.toggle()"
+          [attr.aria-label]="theme.theme() === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'">
+          <poly-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" [size]="15" [stroke]="1.8" />
+        </button>
+
+        <button
+          type="button"
+          class="split-cta is-sm"
+          (click)="enterStudio('estudio')"
+          [disabled]="entering()">
+          <span class="split-cta-bubble" aria-hidden="true">
+            <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4.5 13.5L13.5 4.5M6 4.5h7.5V12"/>
+            </svg>
+          </span>
+          <span class="split-cta-pill">
+            <i class="split-wipe wipe-1" aria-hidden="true"></i>
+            <i class="split-wipe wipe-2" aria-hidden="true"></i>
+            <span class="split-cta-label">{{ entering() ? 'Abriendo…' : 'Abrir el estudio' }}</span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- ══ 01 · HERO ORBITAL EN OBSIDIANA + SELECTOR DE FORMATO EN VIVO ══════ -->
+    <section class="ttm-hero" id="top" #heroSection>
+      <div class="gs-stage">
+      <!-- Mesa de collage como la del editor: papel rasgado, recortes y tramas -->
+      <poly-collage-backdrop variant="landing-hero" [contained]="true" />
+
+      <!-- Titular a lo gsap.com: dos líneas desplazadas, letras que entran y rebotan; el logo hace de «p» -->
+      <div class="lp-container gs-hero-inner">
+        <h1 class="gs-title" #heroTitle aria-label="Tu idea, publicada.">
+          <span class="gs-line gs-line-1" aria-hidden="true"><span data-split>Tu idea,</span></span>
+          <span class="gs-line gs-line-2" aria-hidden="true"><poly-logo class="gs-title-logo" animate="draw" [delay]="2.15" /><span data-split>ublicada.</span></span>
+        </h1>
+
+        <div class="gs-hero-foot" data-hero-intro>
+          <p class="gs-brace">
+            <span class="gs-brace-mark" aria-hidden="true">{{ '{' }}</span>
+            <span>
+              Escribe una idea: Polyedro la investiga, genera las imágenes con tu estética y tus fotos,
+              y te entrega publicaciones listas para redes. Hecho para
+              <b class="gs-cycle" #cycleWordEl>{{ currentHeroWord() }}</b>.
+            </span>
+            <span class="gs-brace-mark" aria-hidden="true">{{ '}' }}</span>
+          </p>
+
+          <button type="button" class="gs-cta" (click)="enterStudio('estudio')" [disabled]="entering()">
+            <span>{{ entering() ? 'Abriendo…' : 'Entrar al estudio' }}</span>
+            <i aria-hidden="true">
+              <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4.5 13.5L13.5 4.5M6 4.5h7.5V12"/></svg>
+            </i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Lo que hace Polyedro, en cuatro tarjetas de vidrio con piezas reales -->
+      <div class="lp-container gs-caps">
+        <button type="button" class="gs-cap glass-light" data-cap (click)="enterStudio('estudio')">
+          <span class="gs-cap-media cap-plan" aria-hidden="true">
+            @for (s of samplePlanSlides.slice(0, 3); track s.num) {
+              <span class="cap-plan-row"><b>{{ s.num }}</b><span>{{ s.headline }}</span></span>
+            }
+          </span>
+          <span class="gs-cap-kicker">01 · Investiga y escribe</span>
+          <strong>El guion llega antes que las imágenes</strong>
+          <small>Lo revisas y editas sin gastar una sola imagen.</small>
+        </button>
+
+        <button type="button" class="gs-cap glass-light" data-cap (click)="enterStudio('estudio')">
+          <span class="gs-cap-media cap-photos" aria-hidden="true">
+            <img src="/landing/filter-subject.webp" width="90" height="112" alt="">
+            <i>→</i>
+            <img src="/inspiracion/redes-cm.webp" width="90" height="112" alt="">
+          </span>
+          <span class="gs-cap-kicker">02 · Tus fotos, fieles</span>
+          <strong>Tu cara y tu producto, tal cual</strong>
+          <small>Hasta 3 fotos que la IA respeta dentro de cada lámina.</small>
+        </button>
+
+        <button type="button" class="gs-cap glass-light" data-cap (click)="enterStudio('inspiracion')">
+          <span class="gs-cap-media cap-fan" aria-hidden="true">
+            <img src="/inspiracion/riso-feria.webp" width="80" height="100" alt="">
+            <img src="/inspiracion/lino-retro.webp" width="80" height="100" alt="">
+            <img src="/inspiracion/sticker-cafe.webp" width="80" height="100" alt="">
+          </span>
+          <span class="gs-cap-kicker">03 · 66+ estéticas</span>
+          <strong>Copia el estilo que te guste</strong>
+          <small>Riso, linóleo, revista, collage… y fija su paleta.</small>
+        </button>
+
+        <button type="button" class="gs-cap glass-light" data-cap (click)="enterStudio('lienzo')">
+          <span class="gs-cap-media cap-formats" aria-hidden="true">
+            <span class="fmt f-45"><img [src]="sampleCarousel[0].src" width="60" height="75" alt=""><em>4:5</em></span>
+            <span class="fmt f-916"><img [src]="sampleCarousel[1].src" width="45" height="80" alt=""><em>9:16</em></span>
+            <span class="fmt f-11"><img [src]="sampleCarousel[3].src" width="60" height="60" alt=""><em>1:1</em></span>
+          </span>
+          <span class="gs-cap-kicker">04 · Todos los formatos</span>
+          <strong>Feed, historia o post, editable por capas</strong>
+          <small>La misma idea en 4:5, 9:16, 1:1 y 16:9.</small>
+        </button>
+      </div>
+
+      </div>
+
+      <!-- Manifiesto editorial bi-tono (blanco nítido vs gris contexto) -->
+      <div class="lp-container ttm-about" id="manifiesto" #introSection>
+        <span class="ttm-about-kicker">Qué es Polyedro</span>
+        <p class="ttm-about-copy" #manifestoText>
+          <strong>Tú pones la idea. Polyedro hace el resto.</strong>
+          <span>Escribe el tema en una frase. Polyedro lo investiga, escribe el guion, genera las imágenes con tu estética y tus fotos, y lo monta en publicaciones listas para Instagram, LinkedIn o TikTok.</span>
+          <strong>Sin plantillas clónicas, sin empezar de cero. Y todo sigue siendo editable por capas.</strong>
+        </p>
+
+        <!-- Separador comunitario con miniaturas reales -->
+        <div class="ttm-divider-row">
+          <i class="ttm-rule" aria-hidden="true"></i>
+          <div class="ttm-divider-chip">
+            <span class="ttm-avatars" aria-hidden="true">
+              <img src="/inspiracion/riso-feria.webp" width="32" height="32" loading="lazy" alt="">
+              <img src="/inspiracion/redes-cm.webp" width="32" height="32" loading="lazy" alt="">
+              <img src="/inspiracion/lino-retro.webp" width="32" height="32" loading="lazy" alt="">
+            </span>
+            <button type="button" class="ttm-join-pill" (click)="enterStudio('inspiracion')">66+ ESTÉTICAS</button>
+            <span class="ttm-divider-note">abierto al entrar, sin login</span>
+          </div>
+          <i class="ttm-rule" aria-hidden="true"></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ 02 · COLECCIONES: GALERÍA HORIZONTAL FIJADA ═══════════════════════ -->
+    <section class="cx-sec" id="categorias" #catsSection>
+      <div class="cx-pin" #catsPin>
+        <poly-collage-backdrop variant="landing-cats" [contained]="true" />
+
+        <div class="lp-container cx-head">
+          <div>
+            <span class="lp-hand-eyebrow">Colecciones</span>
+            <h2 class="cx-title" data-split-title>Seis mesas de trabajo.<br><em>Elige por dónde empezar.</em></h2>
+          </div>
+          <div class="cx-meta">
+            <span>66+ inspiraciones · 84 plantillas editables</span>
+            <span class="cx-counter"><b>{{ catCounter() }}</b> / {{ catTotal }}</span>
+          </div>
+        </div>
+
+        <div class="cx-viewport" #catsViewport (scroll)="onCatsScroll()">
+          <div class="cx-track" #catsTrack>
+            @for (cat of categoryFilmstrips; track cat.id; let idx = $index) {
+              <article class="cx-panel" [attr.data-tone]="cat.tone" [class.is-active]="activeCategory() === idx">
+                <div class="cx-fan" aria-hidden="true">
+                  <img class="cx-paper" [src]="'/ui/collage/torn-' + cat.tone + '.webp'" width="420" height="300" loading="lazy" alt="">
+                  @for (frame of cat.frames.slice(0, 5); track $index; let f = $index) {
+                    <span class="cx-card" [attr.data-f]="f" [style.--f]="f"><img [src]="frame" width="200" height="250" loading="lazy" alt=""></span>
+                  }
+                </div>
+                <div class="cx-copy">
+                  <span class="cx-tag">{{ cat.count }}</span>
+                  <h3>{{ cat.label }}</h3>
+                  <p>{{ cat.blurb }}</p>
+                  <button type="button" class="cx-cta" (click)="enterStudio(cat.target)">
+                    <span>Abrir colección</span>
+                    <poly-icon name="arrow-right" [size]="16" />
+                  </button>
+                </div>
+                <span class="cx-index" aria-hidden="true">0{{ idx + 1 }}</span>
+              </article>
+            }
+          </div>
+        </div>
+
+        <div class="lp-container cx-foot" aria-hidden="true">
+          <i class="cx-bar"><span #catsBar></span></i>
+          <span class="cx-hint">Sigue bajando →</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ 03 · CÓMO FUNCIONA: IDEA → ASSETS → PUBLICACIONES (escena fijada) ══ -->
+    <section class="hw-sec" id="taller" #workbenchSection>
+      <div class="hw-pin" #workbenchPin>
+        <poly-collage-backdrop variant="landing-how" [contained]="true" />
+
+        <div class="lp-container hw-head">
+          <div class="hw-head-copy">
+            <span class="hw-eyebrow">Cómo funciona Polyedro</span>
+            <h2 class="hw-title" #scrubTitle>Una idea entra.<br><em>Publicaciones salen.</em></h2>
+          </div>
+
+          <ol class="hw-steps glass" aria-label="Las tres fases de Polyedro">
+            @for (st of howSteps; track st.num; let i = $index) {
+              <li [class.is-on]="howStep() === i" [class.is-done]="howStep() > i">
+                <b>{{ st.num }}</b>
+                <span><strong>{{ st.title }}</strong><small>{{ st.sub }}</small></span>
+              </li>
+            }
+            <i class="hw-steps-track" aria-hidden="true"><span [style.transform]="'scaleX(' + howProgress() + ')'"></span></i>
+          </ol>
+        </div>
+
+        <div class="hw-stage" #howStage>
+          <!-- Acto 1 · la idea -->
+          <div class="hw-prompt glass" data-hw="prompt">
+            <div class="hw-prompt-top">
+              <span class="hw-live-dot" aria-hidden="true"></span>
+              <span>Nueva publicación</span>
+              <kbd>Crear ↵</kbd>
+            </div>
+            <p class="hw-prompt-text">
+              <span data-hw="typed">Cómo preparar café de especialidad en casa sin equipo caro</span><i class="hw-caret" aria-hidden="true"></i>
+            </p>
+            <div class="hw-prompt-chips">
+              <span class="glass-chip" data-hw="chip"><img src="/landing/como/retrato.webp" width="22" height="22" alt="">Tus fotos</span>
+              <span class="glass-chip" data-hw="chip"><i style="background:#C4522E"></i><i style="background:#6B3E26"></i>Brasa · café</span>
+              <span class="glass-chip" data-hw="chip">Estética: editorial de revista</span>
+            </div>
+          </div>
+
+          <!-- Núcleo: Polyedro trabajando -->
+          <div class="hw-core glass" data-hw="core" aria-hidden="true">
+            <span class="hw-core-mark"><poly-logo /></span>
+            <span class="hw-core-lines">
+              <span data-hw="status">Investigando el tema…</span>
+              <span data-hw="status">Escribiendo el guion…</span>
+              <span data-hw="status">Generando 6 imágenes…</span>
+            </span>
+          </div>
+
+          <!-- Acto 2 · assets e imágenes -->
+          <div class="hw-assets">
+            @for (a of howAssets; track a.src; let i = $index) {
+              <figure class="hw-asset glass" [class.is-cutout]="a.cutout" [attr.data-hw-asset]="i">
+                @if (a.src) {
+                  <img [src]="a.src" width="180" height="225" loading="lazy" [alt]="a.label">
+                } @else {
+                  <span class="hw-palette" aria-label="Paleta de la marca">
+                    @for (c of brandPalette; track c) {
+                      <i [style.background]="c"><b>{{ c }}</b></i>
+                    }
+                  </span>
+                }
+                <figcaption>{{ a.label }}</figcaption>
+              </figure>
+            }
+          </div>
+
+          <!-- Acto 3 · publicaciones listas para redes -->
+          <div class="hw-posts">
+            <article class="hw-post glass" data-hw-post="0">
+              <header><img class="hw-avatar" src="/landing/como/retrato.webp" width="26" height="26" alt=""><b>brasa.cafe</b><small>Carrusel · 4:5</small></header>
+              <div class="hw-post-media is-portrait">
+                <img src="/landing/como/post-carrusel.webp" width="320" height="400" loading="lazy" alt="Portada del carrusel: Café de especialidad en casa">
+                <span class="hw-post-count">1/6</span>
+              </div>
+              <footer><span class="hw-dots"><i class="is-on"></i><i></i><i></i><i></i><i></i><i></i></span><small>Instagram · LinkedIn</small></footer>
+            </article>
+
+            <article class="hw-post is-story glass" data-hw-post="1">
+              <span class="hw-story-bars" aria-hidden="true"><i class="is-on"></i><i></i><i></i></span>
+              <div class="hw-post-media is-story">
+                <img src="/landing/como/post-historia.webp" width="225" height="400" loading="lazy" alt="Historia: la proporción 1:16">
+              </div>
+              <footer><small>Historia · 9:16</small></footer>
+            </article>
+
+            <article class="hw-post glass" data-hw-post="2">
+              <header><img class="hw-avatar" src="/landing/como/retrato.webp" width="26" height="26" alt=""><b>brasa.cafe</b><small>Post · 1:1</small></header>
+              <div class="hw-post-media is-square">
+                <img src="/landing/como/post-cuadrado.webp" width="320" height="320" loading="lazy" alt="Post: no necesitas una cafetera de 800 €">
+              </div>
+              <footer><span class="hw-reactions">♥ 1.284 · 96 comentarios</span></footer>
+            </article>
+          </div>
+
+          <div class="hw-ready glass" data-hw="ready">
+            <poly-icon name="check" [size]="14" />
+            <span>Listo para publicar · y editable por capas</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ 03b · ACABADOS DE IMPRENTA EN VIVO ═════════════════════════════════ -->
+    <section class="lp-print-sec" id="acabados" #printSection>
+      <poly-collage-backdrop variant="landing-print" [contained]="true" />
+      <div class="lp-container lp-print-inner">
+        <div class="lp-center-head" data-reveal>
+          <span class="lp-hand-eyebrow">Y si quieres oficio</span>
+          <h2 class="lp-h2" data-split-title>Acabados de imprenta, en vivo</h2>
+          <p class="lp-print-lead">Solo baja: el pliego pasa por los seis acabados, cambia de tintas, se troquela y recibe capas del editor.</p>
+        </div>
+        <div class="lp-print-shell glass-light" #printShell>
+          <div class="lp-print-Demo">
+            <div class="lp-print-sidebar">
+              <div class="lp-control-block">
+                <ol class="lp-press-steps" aria-label="Lo que el scroll va mostrando">
+                  @for (st of printStages; track st; let i = $index) {
+                    <li [class.is-on]="printStage() === i" [class.is-done]="printStage() > i"><b>0{{ i + 1 }}</b>{{ st }}</li>
+                  }
+                  <i class="lp-press-track"><span #printBar></span></i>
+                </ol>
+                <span class="lp-mono-label">ACABADO DE IMPRENTA · MOTOR REAL</span>
+                <div class="lp-filter-grid" role="radiogroup" aria-label="Filtro de imprenta">
+                  @for (f of printFilters; track f.id) {
+                    <button
+                      type="button"
+                      role="radio"
+                      class="lp-flt-card"
+                      [class.is-on]="activeFilter() === f.id"
+                      [attr.aria-checked]="activeFilter() === f.id"
+                      (click)="setFilter(f.id, true)">
+                      <div class="lp-flt-head">
+                        <strong>{{ f.label }}</strong>
+                        <span>{{ f.code }}</span>
+                      </div>
+                      <small>{{ f.note }}</small>
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <div class="lp-control-block">
+                <span class="lp-mono-label">PAREJA DE TINTAS EDITABLES</span>
+                <div class="lp-ink-row">
+                  @for (pair of inkPairs; track pair.label; let idx = $index) {
+                    <button
+                      type="button"
+                      class="lp-ink-btn"
+                      [class.is-on]="activeInkPair() === idx"
+                      [disabled]="!filterUsesCustomInks()"
+                      (click)="setInkPair(idx)">
+                      <span class="ink-swatches">
+                        <i [style.background]="pair.colors[0]"></i>
+                        <i [style.background]="pair.colors[1]"></i>
+                      </span>
+                      <span>{{ pair.label }}</span>
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <div class="lp-print-bottom-bar">
+                <button type="button" class="lp-diecut-btn" [class.is-on]="stickerBorder()" (click)="toggleStickerBorder()">
+                  <poly-icon [name]="stickerBorder() ? 'check' : 'square'" [size]="14" />
+                  <span>Troquel blanco de sticker</span>
+                </button>
+                <button type="button" class="lp-filter-reset" [class.is-on]="activeFilter() === 'none'" (click)="setFilter('none', true)">
+                  Original
+                </button>
+              </div>
+            </div>
+
+            <div class="lp-print-canvas-col">
+              <div class="lp-proof-sheet">
+                <div class="lp-roller-flash" #rollerSweep aria-hidden="true"></div>
+
+                <div class="lp-canvas-box">
+                  <canvas
+                    #printCanvas
+                    width="520"
+                    height="550"
+                    aria-label="Prueba interactiva de filtros de imprenta sobre retrato con cámara"></canvas>
+                  <div class="lp-canvas-badge" aria-hidden="true">
+                    <span>TALLER POLYEDRO</span>
+                    <strong>TINTA VIVA</strong>
+                  </div>
+
+                  <!-- Capas del editor que el scroll va pegando sobre la prueba -->
+                  <div class="ed-layers" aria-hidden="true">
+                    <img class="ed-l ed-torn" data-ed="torn" src="/ui/collage/torn-blue.webp" width="260" height="180" alt="">
+                    <svg class="ed-select" data-ed="select" viewBox="0 0 100 100" preserveAspectRatio="none">
+                      <rect class="ed-draw" x="1" y="1" width="98" height="98" />
+                    </svg>
+                    <span class="ed-l ed-tape" data-ed="tape">EDITABLE</span>
+                    <svg class="ed-l ed-doodle" data-ed="doodle" viewBox="0 0 220 120">
+                      <path class="ed-draw" d="M12 96 C 40 18, 84 112, 112 54 S 170 10, 206 48" />
+                      <path class="ed-draw" d="M188 30 L207 49 L184 58" />
+                    </svg>
+                    <svg class="ed-l ed-ring" data-ed="ring" viewBox="0 0 160 120">
+                      <path class="ed-draw" d="M80 8 C 140 6, 156 60, 128 96 C 100 124, 30 118, 12 80 C -2 46, 30 10, 92 14" />
+                    </svg>
+                    <img class="ed-l ed-star" data-ed="star" src="/ui/collage/star.webp" width="90" height="90" alt="">
+                    <span class="ed-l ed-burst" data-ed="burst">¡Hazlo<br>tuyo!</span>
+                  </div>
+                </div>
+
+              </div>
+
+              <div class="ed-panel glass" aria-hidden="true">
+                <span>CAPAS</span>
+                @for (l of editorLayers; track l; let i = $index) {
+                  <b data-ed-row [class.is-on]="printLayersShown() > i">{{ l }}</b>
+                }
+              </div>
+              <img class="lp-proof-scissors" src="/ui/collage/scissors.webp" width="150" height="90" loading="lazy" alt="" aria-hidden="true">
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ 04 · MAZO DE 5 TARJETAS APILABLES EN 3D (Sticky Perspective Deck) ══ -->
+    <section class="lp-stack-sec" id="novedades">
+      <poly-collage-backdrop variant="landing-deck" [contained]="true" />
+      <div class="lp-container lp-stack-inner">
+        <div class="lp-center-head" data-reveal>
+          <span class="lp-hand-eyebrow">Todo lo nuevo en Polyedro IMG</span>
+          <h2 class="lp-h2" data-split-title>Cinco cambios grandes, resueltos con oficio</h2>
+        </div>
+
+        <div class="lp-deck" #stackDeck>
+          @for (card of stackHighlights; track card.index; let i = $index) {
+            <article
+              class="deck-card"
+              [attr.data-tone]="card.tone"
+              [style.--card-i]="i">
+              <svg class="dk-num" viewBox="0 0 100 140" aria-hidden="true"><path class="deck-draw" [attr.d]="deckNumerals[i]" /></svg>
+              <img class="dk-cut" [src]="'/landing/nuevo/' + deckCutouts[card.visualKind] + '.webp'" width="420" height="420" loading="lazy" alt="" aria-hidden="true">
+              <svg class="dk-scribble" viewBox="0 0 220 160" aria-hidden="true">
+                <path class="deck-draw" d="M110 10 L118 52 L160 40 L128 70 L162 102 L118 92 L108 136 L96 94 L54 108 L86 74 L52 44 L96 54 Z" />
+                <path class="deck-draw" d="M20 150 C 60 120, 90 160, 130 132 S 190 120, 212 140" />
+              </svg>
+              <div class="deck-card-copy">
+                <img class="dk-tape" src="/landing/nuevo/cinta.webp" width="200" height="70" loading="lazy" alt="" aria-hidden="true">
+                <div class="deck-meta">
+                  <span class="deck-hand">{{ card.index }}</span>
+                  <span class="deck-note">{{ card.handNote }}</span>
+                </div>
+                <h3>{{ card.title }}</h3>
+                <svg class="deck-underline" viewBox="0 0 300 22" aria-hidden="true"><path class="deck-draw" d="M3 14 C 60 4, 118 20, 176 10 S 262 6, 297 13" /></svg>
+                <p>{{ card.lead }}</p>
+
+                <ul class="deck-bullets">
+                  @for (b of card.bullets; track b) {
+                    <li>{{ b }}</li>
+                  }
+                </ul>
+
+                <button type="button" class="lp-card-action" (click)="enterStudio(card.target)">
+                  <span>{{ card.ctaLabel }}</span>
+                  <poly-icon name="arrow-right" [size]="16" />
+                </button>
+              </div>
+
+              <svg class="deck-arrow" viewBox="0 0 130 90" aria-hidden="true">
+                <path class="deck-draw" d="M6 80 C 22 20, 78 4, 118 34" />
+                <path class="deck-draw" d="M100 22 L119 35 L99 46" />
+              </svg>
+              <div class="deck-card-visual">
+                <svg class="deck-crops" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                  <path class="deck-draw" d="M4 10 V4 H10 M90 4 H96 V10 M96 90 V96 H90 M10 96 H4 V90" />
+                </svg>
+                @switch (card.visualKind) {
+                  @case ('plan') {
+                    <div class="vis-plan-stack">
+                      <div class="vis-plan-top">
+                        <span class="vis-chip-ok">0 IMÁGENES GASTADAS</span>
+                        <span>GUION APROBABLE</span>
+                      </div>
+                      @for (s of samplePlanSlides.slice(0, 4); track s.num) {
+                        <div class="vis-plan-row">
+                          <b>{{ s.num }}</b>
+                          <div>
+                            <strong>{{ s.headline }}</strong>
+                            <small>{{ s.role }} · {{ s.note }}</small>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  }
+
+                  @case ('photos') {
+                    <div class="vis-photos-comp">
+                      <div class="vis-photo-input">
+                        <span class="lp-mono-label">TU FOTO SUBIDA</span>
+                        <img src="/landing/filter-subject.webp" width="180" height="220" loading="lazy" alt="Retrato original">
+                      </div>
+                      <svg class="vis-arrow-bridge" viewBox="0 0 80 60" aria-hidden="true"><path class="deck-draw" d="M4 40 C 20 8, 52 6, 72 26" /><path class="deck-draw" d="M58 18 L73 27 L60 38" /></svg>
+                      <div class="vis-photo-output">
+                        <span class="lp-mono-label">LÁMINA CON TU ESTILO</span>
+                        <img src="/inspiracion/redes-cm.webp" width="210" height="262" loading="lazy" alt="Resultado con estética fijada">
+                      </div>
+                    </div>
+                  }
+
+                  @case ('layers') {
+                    <div class="vis-explode-panel">
+                      <div class="vis-explode-bar">
+                        <span>ARQUITECTURA DE CAPAS</span>
+                        <button type="button" (click)="toggleExploded()">
+                          {{ explodedManual() ? 'Unir pliego' : 'Despiezar 6 capas' }}
+                        </button>
+                      </div>
+                      <div class="vis-explode-stage" [class.is-open]="explodedManual()">
+                        <div class="vlayer vl-1"><i>01 Pliego</i></div>
+                        <div class="vlayer vl-2">
+                          <i>02 Papel rasgado</i>
+                          <img src="/ui/collage/torn-yellow.webp" width="210" height="145" loading="lazy" alt="">
+                        </div>
+                        <div class="vlayer vl-3">
+                          <i>03 Recorte sticker</i>
+                          <img class="vl-person" src="/landing/filter-subject.webp" width="185" height="225" loading="lazy" alt="">
+                        </div>
+                        <div class="vlayer vl-4">
+                          <i>04 Tipografía</i>
+                          <strong>DISEÑO<br><em>por capas</em></strong>
+                        </div>
+                        <div class="vlayer vl-5">
+                          <i>05 Cinta + sello</i>
+                          <span class="vl-tape">Editable</span>
+                        </div>
+                      </div>
+                    </div>
+                  }
+
+                  @case ('library') {
+                    <div class="vis-library-desk">
+                      <img class="vis-desk-bg" src="/landing/layers-workbench.webp" width="480" height="320" loading="lazy" alt="Mesa de corte con compás y papel rasgado">
+                      <div class="vis-library-chips">
+                        <div class="vis-stamps">
+                          <img src="/ui/collage/eye.webp" width="68" height="48" loading="lazy" alt="">
+                          <img src="/ui/collage/scissors.webp" width="72" height="42" loading="lazy" alt="">
+                          <img src="/ui/collage/megaphone.webp" width="58" height="54" loading="lazy" alt="">
+                          <img src="/ui/collage/camera.webp" width="68" height="44" loading="lazy" alt="">
+                        </div>
+                        <div class="vis-paper-dots" aria-label="10 papeles de fondo">
+                          <i style="background:#f5f2eb"></i>
+                          <i style="background:#15130f"></i>
+                          <i style="background:#f6c21c"></i>
+                          <i style="background:#ffb3d6"></i>
+                          <i style="background:#2257d4"></i>
+                          <i style="background:#e3392a"></i>
+                          <i style="background:#c8ff3d"></i>
+                        </div>
+                      </div>
+                    </div>
+                  }
+
+                  @case ('r2') {
+                    <div class="vis-r2-card">
+                      <div class="vis-palette-auto">
+                        <span class="lp-mono-label">PALETA EXTRAÍDA DE TU LOGO</span>
+                        <div class="vis-bars">
+                          <span style="background:#E3392A">#E3392A</span>
+                          <span style="background:#2257D4">#2257D4</span>
+                          <span style="background:#F6C21C;color:#15130F">#F6C21C</span>
+                          <span style="background:#15130F">#15130F</span>
+                        </div>
+                      </div>
+                      <div class="vis-pipeline-nodes">
+                        <div><b>Tu logo</b><small>Extrae tus colores</small></div>
+                        <span aria-hidden="true">→</span>
+                        <div><b>Tu brief</b><small>Adapta tu tono</small></div>
+                        <span aria-hidden="true">→</span>
+                        <div><b>Galería</b><small>Abre al instante</small></div>
+                      </div>
+                    </div>
+                  }
+                }
+              </div>
+            </article>
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ 05 · RUEDA VERTICAL CURVA EN OBSIDIANA (ttm.supply Toolkit Wheel) ══ -->
+    <section class="ttm-toolkit-sec" id="perfiles" #toolkitSection>
+      <div class="ttm-toolkit-pin" #toolkitPin>
+        <div class="ttm-toolkit-bg" aria-hidden="true"></div>
+        <div class="lp-container ttm-toolkit-grid">
+          <div class="ttm-toolkit-label">
+            <span>El taller editorial para:</span>
+          </div>
+
+          <div class="ttm-role-wheel" #roleWheel aria-label="Perfiles que usan Polyedro IMG">
+            @for (role of toolkitRoles; track role; let rIdx = $index) {
+              <div class="ttm-role-item" [attr.data-role-idx]="rIdx">{{ role }}</div>
+            }
+          </div>
+
+          <div class="ttm-toolkit-prop" aria-hidden="true">
+            <img #toolkitSpinProp src="/landing/cutout-swatches.webp" width="230" height="196" loading="lazy" alt="">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ 06 · RUEDA ORBITAL DE INSPIRACIÓN IA (2600px SVG Radial Arc) ═══════ -->
+    <section class="lp-arc-sec" id="rueda" #arcSection>
+      <div class="lp-arc-pin" #arcPin>
+        <poly-collage-backdrop variant="landing-arc" [contained]="true" />
+        <div class="lp-container lp-arc-header">
+          <span class="lp-hand-eyebrow">La rueda de estilos Arte IA</span>
+          <h2 class="lp-h2">Gira el tambor y copia cualquier estética</h2>
+
+          <div class="lp-odometer" aria-live="polite">
+            <span class="odo-label">MUESTRA</span>
+            <span class="odo-window">
+              <span class="odo-reel" [style.transform]="'translateY(' + (-activeArcIndex() * 1.2) + 'em)'">
+                @for (item of arcInspirations; track item.id) {
+                  <b>{{ item.num }}</b>
+                }
+              </span>
+            </span>
+            <span class="odo-total">/ 0{{ arcInspirations.length }}</span>
+          </div>
+        </div>
+
+        <div class="lp-arc-stage" #arcStage>
+          <svg class="lp-arc-wheel-svg" viewBox="0 0 2600 2600" fill="none" aria-hidden="true">
+            <circle cx="1300" cy="1300" r="1060" stroke="currentColor" stroke-width="18" stroke-dasharray="2.5 14"/>
+            <circle cx="1300" cy="1300" r="1036" stroke="currentColor" stroke-width="1" opacity="0.28"/>
+          </svg>
+
+          <div class="lp-arc-cards">
+            @for (item of arcInspirations; track item.id; let idx = $index) {
+              <article class="arc-card" [attr.data-arc-card]="idx" [class.is-active]="activeArcIndex() === idx" [style.--tone]="item.tone">
+                <img class="arc-tape" src="/landing/nuevo/cinta.webp" width="160" height="56" loading="lazy" alt="" aria-hidden="true">
+                <div class="arc-print">
+                  <img [src]="item.image" width="276" height="345" loading="lazy" [alt]="item.title">
+                  <span class="arc-stamp">{{ item.badge }}</span>
+                </div>
+                <div class="arc-label">
+                  <svg class="arc-ring" viewBox="0 0 120 70" aria-hidden="true"><path pathLength="1" d="M64 6 C 104 4, 118 30, 104 50 C 88 70, 26 70, 10 46 C -2 26, 24 6, 74 9" /></svg>
+                  <span class="arc-num">{{ item.num }}</span>
+                  <div class="arc-titles">
+                    <strong>{{ item.title }}</strong>
+                    <small>{{ item.style }}</small>
+                  </div>
+                  <button type="button" (click)="enterWithInspiration(item.id)" aria-label="Usar esta estética">
+                    <span>Usar</span>
+                    <poly-icon name="arrow-right" [size]="14" />
+                  </button>
+                </div>
+              </article>
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ 07 · PREGUNTAS FRECUENTES ══════════════════════════════════════════ -->
+    <section class="lp-faq-sec" id="faq">
+      <div class="lp-container lp-faq-grid">
+        <div class="lp-faq-left">
+          <span class="lp-hand-eyebrow">Preguntas frecuentes</span>
+          <h2 class="lp-h2">Respuestas directas, sin letra pequeña</h2>
+        </div>
+
+        <div class="lp-faq-list">
+          @for (item of faqItems; track item.q; let idx = $index) {
+            <div class="faq-item" [class.is-open]="openFaq() === idx">
+              <button
+                type="button"
+                class="faq-q"
+                [attr.aria-expanded]="openFaq() === idx"
+                (click)="toggleFaq(idx)">
+                <span>{{ item.q }}</span>
+                <i class="faq-plus" aria-hidden="true"></i>
+              </button>
+              @if (openFaq() === idx) {
+                <div class="faq-a">
+                  <p>{{ item.a }}</p>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ 08 · CIERRE MONUMENTAL CON WORDMARK Y CINTA DIAGONAL (ttm.supply) ══ -->
+    <footer class="ttm-footer-sec" #outroSection>
+      <poly-collage-backdrop variant="landing-outro" [contained]="true" />
+
+      <div class="lp-container ft-grid">
+        <div class="ft-cta" #ftCta>
+          <img class="ft-cta-paper" src="/ui/collage/torn-yellow.webp" width="420" height="300" loading="lazy" alt="" aria-hidden="true">
+          <div class="ft-cta-copy">
+            <span class="ft-eyebrow">Mesa abierta · Sin registro</span>
+            <h2>Empieza tu próximo pliego ahora</h2>
+            <p>Entra directo al estudio compartido: escribe una idea, sube hasta 3 fotos reales o abre cualquiera de las 84 plantillas por capas.</p>
+            <button type="button" class="split-cta is-light" (click)="enterStudio('estudio')">
+            <span class="split-cta-bubble" aria-hidden="true">
+              <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4.5 13.5L13.5 4.5M6 4.5h7.5V12"/>
+              </svg>
+            </span>
+            <span class="split-cta-pill">
+              <i class="split-wipe wipe-1" aria-hidden="true"></i>
+              <i class="split-wipe wipe-2" aria-hidden="true"></i>
+              <span class="split-cta-label">Entrar al estudio gratis</span>
+            </span>
+          </button>
+          </div>
+          <div class="ft-cta-fan" aria-hidden="true">
+            <img data-ft-post src="/landing/como/post-historia.webp" width="270" height="480" loading="lazy" alt="">
+            <img data-ft-post src="/landing/como/post-carrusel.webp" width="320" height="400" loading="lazy" alt="">
+            <img data-ft-post src="/landing/como/post-cuadrado.webp" width="320" height="320" loading="lazy" alt="">
+          </div>
+        </div>
+
+        <nav class="ft-doors" aria-label="Partes del estudio">
+          @for (d of footerDoors; track d.target) {
+            <button type="button" class="ft-door glass-light" data-ft-door (click)="enterStudio(d.target)">
+              <span class="ft-door-media"><img [src]="d.img" width="120" height="150" loading="lazy" alt=""></span>
+              <span class="ft-door-copy"><small>{{ d.kicker }}</small><strong>{{ d.label }}</strong></span>
+              <span class="ft-door-arrow" aria-hidden="true">
+                <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4.5 13.5L13.5 4.5M6 4.5h7.5V12"/></svg>
+              </span>
+            </button>
+          }
+        </nav>
+      </div>
+
+      <!-- Wordmark monumental edge-to-edge cruzado por cinta diagonal viva -->
+      <div class="ttm-monument" aria-hidden="true" #monument>
+        <div class="ttm-wordmark-giant" #wordmark>POLYEDRO</div>
+        <img class="ttm-mon-prop mon-statue" src="/ui/collage/statue.webp" width="180" height="220" loading="lazy" alt="">
+        <img class="ttm-mon-prop mon-spring" src="/ui/collage/spring.webp" width="110" height="140" loading="lazy" alt="">
+
+        <div class="ttm-diag-ribbon">
+          <div class="ttm-diag-track">
+            @for (pass of [1, 2]; track pass) {
+              <div class="ttm-diag-group">
+                <span>De una idea al carrusel en minutos</span><i>●</i>
+                <span>Tus propias fotos, siempre fieles</span><i>●</i>
+                <span>84 plantillas editables a tu gusto</span><i>●</i>
+                <span>66+ estilos listos para copiar</span><i>●</i>
+                <span>6 acabados reales de imprenta</span><i>●</i>
+                <span>Entra y crea sin registrarte</span><i>●</i>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="lp-container ttm-footer-bottom">
+        <span>© 2026 POLYEDRO IMG</span>
+        <div class="ttm-seg-pills">
+          <button type="button" (click)="enterStudio('estudio')">CREAR</button>
+          <button type="button" (click)="enterStudio('inspiracion')">INSPIRACIÓN</button>
+          <button type="button" (click)="enterStudio('plantillas')">PLANTILLAS</button>
+          <button type="button" (click)="enterStudio('lienzo')">LIENZO</button>
+          <button type="button" (click)="enterStudio('marca')">MI MARCA</button>
+        </div>
+        <span>HERMANO DE POLYEDRO EDITORIAL</span>
+      </div>
+    </footer>
+  </main>
+</div>

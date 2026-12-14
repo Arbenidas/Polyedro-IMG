@@ -62,7 +62,7 @@ const grainAt = (x: number, y: number) => {
   return (((h ^ (h >>> 16)) >>> 0) / 4294967295);
 };
 
-function applyImageFilterPixels(ctx: CanvasRenderingContext2D, w: number, h: number, element: SocialCanvasElement) {
+export function applyImageFilterPixels(ctx: CanvasRenderingContext2D, w: number, h: number, element: Pick<SocialCanvasElement, "imageFilter" | "duotoneColors">) {
   const filter = element.imageFilter;
   if (!filter || filter === "none") return;
   const imgData = ctx.getImageData(0, 0, w, h);

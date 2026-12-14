@@ -1,0 +1,111 @@
+# Polyedro IMG · contexto para agentes
+
+Resumen de todo lo decidido y construido hasta el 13 dic 2026, para que cualquier
+agente (Antigravity, Claude, Codex…) pueda seguir el trabajo sin la conversación
+original. **Este repo es público: no escribas aquí claves, tokens ni datos personales.**
+
+## Reglas del dueño (obligatorias)
+
+- **Idioma:** se habla y se escribe en español (textos de la app, commits, documentación).
+- **Commits:** nunca añadir `Co-Authored-By` ni ninguna firma de IA.
+- **Git:** un solo repo, `Arbenidas/Polyedro-IMG` (remoto `origin`). El repo
+  `polyedro-img-studio` está abandonado: no se le hace push.
+- **No hacer commit ni push sin que el dueño lo pida.** Push a `main` = despliegue
+  automático de la web (Netlify) y de las funciones de Supabase (`.github/workflows/deploy.yml`).
+- **Un solo usuario, sin login:** todo el que entra usa la cuenta compartida del
+  estudio y ve la misma galería. No reintroducir login ni galerías privadas.
+- **Gasto de OpenAI:** protegido por un tope diario de imágenes en la función
+  `img-openai` (no por autenticación). No gastar imágenes en pruebas sin necesidad.
+- **Secretos:** nunca pedirlos en el chat ni escribirlos en archivos del repo.
+  Van en `.env` (local, fuera de git) o en los secretos de Supabase/GitHub.
+
+## Qué es
+
+Estudio para crear publicaciones de redes: escribes una idea y sale un carrusel o
+una imagen, editable por capas. Web: https://polyedro-img.netlify.app
+
+Proyecto hermano de **polyedro-editorial**: comparte la base de Supabase, el motor
+de carruseles y el editor (`scripts/sync-from-editorial.sh` trae cambios de allí).
+
+## Stack y comandos
+
+- pnpm monorepo: `apps/web` (Angular 20, standalone, signals, `@if/@for`, Fabric 7 en
+  el editor), `packages/contracts`, `supabase/functions` (Deno).
+- Node 22 (`.nvmrc`), pnpm 11.
+- Arrancar la web: `pnpm dev` en la raíz (genera `runtime-config.js` y lanza `ng serve`).
+- Tipos: `pnpm check-types` (en la raíz o en `apps/web`).
+- Build de prueba: `cd apps/web && npx ng build --configuration development --output-path /tmp/polyedro-build`.
+- Las funciones no se pueden probar con Deno aquí (no está instalado); chequeo de
+  sintaxis: `npx --yes esbuild@0.25.0 supabase/functions/img-openai/index.ts --format=esm --log-level=error`.
+
+## Mapa de la app (sidebar)
+
+| Ruta | Componente | Qué hace |
+| --- | --- | --- |
+| `/brands/:id/estudio` | `studio/studio-home` | **Crear**: tipo (Marca personal, Técnico, Producto), idea, tus fotos, referencias, estilo, Carrusel/Imagen, Arte IA/Por capas. Debe caber en pantalla sin scroll (1440×900 y 1280×800). |
+| `/brands/:id/inspiracion` | `studio/inspiration-page` | **Inspiración Arte IA**: 10 láminas + 56 carruseles de los showrooms + piezas propias. «Usar como inspiración» abre Crear con `?inspiracion=<id>`. |
+| `/brands/:id/galeria` | `studio/gallery` | Todo lo creado (miniaturas guardadas, caché local). |
+| `/brands/:id/lienzo` | `studio/blank-design` | Diseño en blanco: tamaño + fondo y abre el editor vacío. |
+| `/brands/:id/plantillas` | `studio/templates-showroom` | 84 plantillas por capas (redes, tecnología, imprenta…). |
+| `/brands/:id/marca` | `studio/brand-kit` | Mi marca: logo, colores, brief, referencias fijas. |
+| `/brands/:id/outputs/:outputId` | `studio/carousel-editor` | Editor por capas (`workspace/social-workbench`). |
+
+El sidebar está en `apps/web/src/app/shared/app-header.component.ts`.
+
+## Cómo se genera una pieza
+
+1. Crear → `StudioService.planFromIdea` (investiga y escribe) → revisión del plan → `buildFromPlan`.
+2. El contenido guarda `directorDesign` (approach `full-ai` o por capas, `imageStyle`,
+   `concept`, colores, `styleReferenceUrl`, y opcionalmente `photos` y `styleLock`).
+3. El editor (`carousel-editor.component.ts`) pide cada lámina a la función
+   `img-openai` con `operation: "full-slide"` (1088×1360; usa el endpoint de edits si hay
+   referencia o fotos).
+4. **Inspiración:** `styleLock` (estilo + paleta de la inspiración) y `styleLocked: true`
+   hacen que la estética de la inspiración mande sobre la regla de «papel claro» de la función.
+5. **Tus fotos:** hasta 3 fotos (`contentImages`) que la IA mantiene fieles en la lámina.
+
+## Inspiración
+
+- `studio/inspiration.ts`: las 10 láminas propias (`INSPIRATIONS`) y `ALL_INSPIRATIONS`.
+- `studio/inspiration-showrooms.ts`: **generado** desde `public/showrooms/*/data.js`
+  (no editar a mano). Miniaturas en `public/inspiracion/sr/`; las láminas grandes son
+  las de `public/showrooms/…`.
+- `studio/inspiration.service.ts`: piezas Arte IA propias (`mine`), `find(id)` y `fullImage`.
+
+## Almacenamiento (arquitectura actual)
+
+- **Netlify** sirve gratis la web, plantillas, showrooms e inspiración (`apps/web/public`).
+- **Supabase:** base de datos (tabla `editorial_assets` y demás), funciones
+  (`img-openai`, `img-product`, `img-r2`) y Storage con las imágenes antiguas y las miniaturas.
+- **Cloudflare R2** (activo desde el 13 dic 2026): las imágenes **nuevas** se suben
+  directo al bucket `polyedro-img` con enlaces firmados por la función `img-r2`. En la
+  base quedan como `r2:<owner_id>/…` (la restricción `editorial_assets_storage_path_check`
+  acepta ambos formatos; migración `supabase/migrations/20261213_editorial_assets_r2_paths.sql`).
+  Pasos y cómo apagarlo (`R2_UPLOADS=off`) en `supabase/functions/img-r2/README.md`.
+- **Caché del navegador** (`editor/image-cache.ts`, IndexedDB, 300 MB): cada imagen se
+  descarga una sola vez por ruta. Lógica en `editor/remote-asset.service.ts`.
+- polyedro-editorial usa la misma base y **no entiende** las rutas `r2:`.
+
+## Carpetas que no son de la app
+
+- `design-lab/`: scripts y salidas de los experimentos (showrooms). Las salidas pesadas no van a git.
+- `public/showrooms/`: los showrooms publicados (índice en `public/showrooms/list.js`).
+- `muestras-full-ia/`: 10 imágenes de prueba, fuera de git.
+
+## Historial reciente (de más nuevo a más viejo)
+
+- `aa2ad15` Inspiración con página propia en el sidebar y showrooms; Crear sin scroll.
+- `d63b102` La base acepta rutas `r2:`.
+- `b550d45` / `308b03a` Caché de imágenes en el navegador y R2 opcional.
+- `f3e56b1` Inspiración Arte IA en Crear, filtros de imprenta (riso, linóleo, bitmap,
+  trama, fotocopia, serigrafía), biblioteca de elementos, fuentes nuevas y Diseño en blanco.
+- `56fb13e` 50 plantillas por capas con showroom y estilo collage de imprenta.
+- `ec0befa` Showrooms en versión móvil con visor y zoom.
+
+## Pendiente / ideas
+
+- Probar una generación real con **fotos propias** y con una inspiración de fondo oscuro
+  (ya desplegado, sin probar de punta a punta para no gastar cupo).
+- La primera imagen nueva guardada en R2 desde una generación real aún no se ha visto.
+- Con ventanas muy bajas (≈600 px) Crear sigue necesitando scroll; la barra «Crear» queda fija abajo.
+- Falta la portada `public/styles/personal/photo-editorial.jpg` (404 inofensivo, hay respaldo).

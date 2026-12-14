@@ -21,7 +21,7 @@ import { DraftProgressComponent } from "./draft-progress.component";
     <header class="workspace-header" [class.collapsed]="collapsed()">
       <div class="rail-top">
         <a class="wordmark" [routerLink]="['/brands',currentBrandId,'estudio']" aria-label="Polyedro IMG, abrir estudio" title="Polyedro IMG">
-          <span class="logo-tile"><svg class="poly-hex" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7"/><path d="M12 2v20M3 7l9 5 9-5"/></svg></span>
+          <span class="logo-tile"><img class="poly-hex" src="/brand/polyedro-mark.svg" width="30" height="30" alt=""></span>
           <span class="wordmark-text"><strong>Polyedro</strong><small>Estudio de publicaciones</small></span>
         </a>
       </div>
@@ -38,6 +38,7 @@ import { DraftProgressComponent } from "./draft-progress.component";
       </nav>
       <div class="rail-footer">
         @if(local){<p class="local-notice"><span>Modo local · En este Mac</span></p>}
+        <a class="rail-btn" routerLink="/" data-tip="Presentación" aria-label="Ver página de presentación de Polyedro IMG"><poly-icon name="book" [size]="18" /><span class="nav-text"><b>Presentación</b></span></a>
         <button type="button" class="rail-btn" (click)="theme.toggle()" [attr.data-tip]="theme.theme()==='dark' ? 'Modo claro' : 'Modo oscuro'" [attr.aria-label]="'Cambiar a modo '+(theme.theme()==='dark' ? 'claro' : 'oscuro')"><poly-icon [name]="theme.theme()==='dark' ? 'sun' : 'moon'" [size]="18" /><span class="nav-text"><b>{{theme.theme()==='dark' ? 'Modo claro' : 'Modo oscuro'}}</b></span></button>
         <button type="button" class="rail-btn" (click)="toggleCollapsed()" [attr.data-tip]="collapsed() ? 'Expandir menú' : ''" [attr.aria-label]="collapsed() ? 'Expandir barra lateral' : 'Minimizar barra lateral'"><poly-icon [name]="collapsed() ? 'panel-open' : 'panel-close'" [size]="18" /><span class="nav-text"><b>Minimizar menú</b></span></button>
       </div>
@@ -50,8 +51,8 @@ import { DraftProgressComponent } from "./draft-progress.component";
     /* Todo cuelga de la misma columna de 44 px: logo, iconos y botones quedan alineados en ambos estados. */
     .rail-top{display:flex;align-items:center;min-height:44px}
     .wordmark{display:flex;align-items:center;gap:11px;min-width:0;color:var(--ink);text-decoration:none}
-    .logo-tile{display:grid;place-items:center;width:44px;height:44px;flex:none;border:1.5px solid var(--ink);border-radius:3px;background:var(--c-red);color:#fff;rotate:-5deg;box-shadow:3px 3px 0 var(--ink);transition:rotate var(--dur-slow) var(--ease-out)}.wordmark:hover .logo-tile{rotate:4deg}
-    .poly-hex{width:22px;height:22px}
+    .logo-tile{display:grid;place-items:center;width:44px;height:44px;flex:none;border:1.5px solid var(--ink);border-radius:3px;background:#F1E9D8;color:#15130F;rotate:-5deg;box-shadow:3px 3px 0 var(--ink);transition:rotate var(--dur-slow) var(--ease-out)}.wordmark:hover .logo-tile{rotate:4deg}
+    .poly-hex{width:30px;height:30px}
     .wordmark-text{display:grid;gap:3px;min-width:0;white-space:nowrap;overflow:hidden}
     .wordmark-text strong{font:400 1.45rem/.95 var(--font-poster);letter-spacing:.01em;text-transform:uppercase}
     .wordmark-text small{font:400 .68rem/1 var(--font-type);color:var(--muted)}

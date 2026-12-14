@@ -9,16 +9,18 @@ import { runtimeConfig } from "./core/runtime-config";
  * polyedro-editorial, así una pieza abre igual en las dos apps.
  */
 const guards = [authGuard, brandRouteGuard];
-const HOME_ROUTE: Routes = runtimeConfig.devNoAuth
-  ? [{ path: "", redirectTo: "brands/local-brand/estudio", pathMatch: "full" }]
-  : [{ path: "", loadComponent: () => import("./features/auth/workspace-redirect.component").then(m => m.WorkspaceRedirectComponent), canActivate: [authGuard] }];
+const STUDIO_ENTRY_ROUTE: Routes = runtimeConfig.devNoAuth
+  ? [{ path: "entrar", redirectTo: "brands/local-brand/estudio", pathMatch: "full" }]
+  : [{ path: "entrar", loadComponent: () => import("./features/auth/workspace-redirect.component").then(m => m.WorkspaceRedirectComponent), canActivate: [authGuard] }];
 
 export const APP_ROUTES: Routes = [
+  { path: "", loadComponent: () => import("./features/landing/landing-page.component").then(m => m.LandingPageComponent), pathMatch: "full" },
+  { path: "inicio", redirectTo: "", pathMatch: "full" },
+  ...STUDIO_ENTRY_ROUTE,
   // Sin login: todos usan la cuenta compartida del estudio.
-  { path: "login", redirectTo: "", pathMatch: "full" },
-  { path: "register", redirectTo: "", pathMatch: "full" },
+  { path: "login", redirectTo: "entrar", pathMatch: "full" },
+  { path: "register", redirectTo: "entrar", pathMatch: "full" },
   { path: "sin-conexion", loadComponent: () => import("./features/auth/offline.component").then(m => m.OfflineComponent) },
-  ...HOME_ROUTE,
   { path: "brands/:brandId", redirectTo: "brands/:brandId/estudio", pathMatch: "full" },
   { path: "brands/:brandId/estudio", loadComponent: () => import("./features/studio/studio-home.component").then(m => m.StudioHomeComponent), canActivate: guards },
   { path: "brands/:brandId/inspiracion", loadComponent: () => import("./features/studio/inspiration-page.component").then(m => m.InspirationPageComponent), canActivate: guards },

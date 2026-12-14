@@ -33,3 +33,8 @@ design-lab/showroom-gemini/raw/
 design-lab/showroom-modelos/raw/
 design-lab/showroom-gemini/img/
 design-lab/showroom-gemini/comparativa-*.jpg
+
+# Muestras locales y propuestas de logo (salidas, no van a git)
+muestras-full-ia/
+design-lab/logo/propuestas/
+design-lab/logo/propuestas-v2/
