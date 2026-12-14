@@ -4,7 +4,7 @@
 // producto ya trae (son de su marca) y solo prohíbe añadir texto nuevo. Comparte el
 // tope diario y el usuario compartido con img-openai.
 import { createClient } from "npm:@supabase/supabase-js@2.110.0";
-import { BudgetError, reserve } from "../img-openai/budget.ts";
+import { AccountError, BudgetError, reserve } from "../img-openai/budget.ts";
 import { appendFormat, dataUrl, sendWithFormat } from "../img-openai/format.ts";
 
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
@@ -125,14 +125,14 @@ Deno.serve(async request => {
     const user = await requireUser(request);
     if (!OPENAI_API_KEY) throw new HttpError(503, "not_configured", "Falta OPENAI_API_KEY en los secretos de la función.");
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
-    await reserve(admin, request, "images");
+    await reserve(admin, user, "images");
     const started = Date.now(), q = quality(body.quality);
     const image = await productImage(body, q);
     console.log(JSON.stringify({ event: "img_product", user, model: imageModel, refs: Array.isArray(body.images) ? body.images.length : 0, transparent: body.transparent === true, ms: Date.now() - started }));
     return new Response(JSON.stringify({ image, model: imageModel, provider: "openai", transparent: body.transparent === true }), { headers });
   } catch (error) {
-    const status = error instanceof HttpError ? error.status : error instanceof BudgetError ? 429 : 500;
-    const code = error instanceof HttpError ? error.code : error instanceof BudgetError ? "daily_limit" : "internal_error";
+    const status = error instanceof HttpError || error instanceof AccountError ? error.status : error instanceof BudgetError ? 429 : 500;
+    const code = error instanceof HttpError || error instanceof AccountError ? error.code : error instanceof BudgetError ? "daily_limit" : "internal_error";
     const message = error instanceof Error ? error.message : "Error inesperado.";
     if (status >= 500) console.error(JSON.stringify({ event: "img_product_error", code, message }));
     return new Response(JSON.stringify({ error: { code, message } }), { status, headers });

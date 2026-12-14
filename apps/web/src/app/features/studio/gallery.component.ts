@@ -1,6 +1,6 @@
 import { DatePipe } from "@angular/common";
 import { Component, computed, Injectable, OnDestroy, OnInit, signal } from "@angular/core";
-import { ActivatedRoute, RouterLink } from "@angular/router";
+import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import type { EditorialOutput } from "@polyedro/contracts";
 import { AppHeaderComponent } from "../../shared/app-header.component";
 import { IconComponent } from "../../shared/icon.component";
@@ -11,6 +11,7 @@ import { LocalVisualsService } from "../workspace/local-visuals.service";
 import { renderSocialScene } from "../workspace/social-canvas";
 import { WorkspaceService } from "../workspace/workspace.service";
 import { ensureFonts, sceneFamilies } from "./director-compose";
+import { StudioService } from "./studio.service";
 
 type Filter = "all" | "carousel" | "single";
 
@@ -38,9 +39,13 @@ export class GalleryCache {
 })
 export class GalleryComponent implements OnInit, OnDestroy {
   readonly brandId = this.route.snapshot.paramMap.get("brandId") ?? "local-brand";
-  readonly pieces = signal<EditorialOutput[]>(this.cache.pieces.get(this.brandId) ?? []);
+  /** En /biblioteca la misma pantalla muestra la biblioteca pública: se copian, no se abren. */
+  readonly library = this.route.snapshot.data["library"] === true;
+  private readonly cacheKey = this.library ? "library" : this.brandId;
+  readonly pieces = signal<EditorialOutput[]>(this.cache.pieces.get(this.cacheKey) ?? []);
   readonly thumbs = signal<Record<string, string>>(this.cachedThumbs(this.pieces()));
-  readonly loading = signal(!this.cache.pieces.has(this.brandId));
+  readonly loading = signal(!this.cache.pieces.has(this.cacheKey));
+  readonly copying = signal<string | null>(null);
   readonly error = signal("");
   readonly filter = signal<Filter>("all");
   readonly shown = computed(() => {
@@ -61,12 +66,14 @@ export class GalleryComponent implements OnInit, OnDestroy {
     private readonly assets: RemoteAssetService,
     private readonly localVisuals: LocalVisualsService,
     private readonly cache: GalleryCache,
+    private readonly studio: StudioService,
+    private readonly router: Router,
   ) {}
 
   async ngOnInit() {
     try {
-      const list = await this.workspace.socialGalleryOutputs(this.brandId, 48);
-      this.cache.pieces.set(this.brandId, list);
+      const list = this.library ? await this.workspace.libraryOutputs() : await this.workspace.socialGalleryOutputs(this.brandId, 48);
+      this.cache.pieces.set(this.cacheKey, list);
       this.pieces.set(list);
       this.thumbs.set(this.cachedThumbs(list));
       void this.loadThumbs(list.filter(p => this.cache.thumbs.get(p.id)?.version !== this.cache.version(p))).finally(() => this.refreshCacheInfo());
@@ -74,6 +81,22 @@ export class GalleryComponent implements OnInit, OnDestroy {
       this.error.set(e instanceof Error ? e.message : "No se pudo cargar la galería.");
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  /** Copia la pieza de la biblioteca en tu galería y la abre en el editor. */
+  async use(piece: EditorialOutput) {
+    if (this.copying()) return;
+    this.copying.set(piece.id);
+    this.error.set("");
+    try {
+      const copy = await this.studio.copyFromLibrary(this.brandId, piece);
+      this.cache.pieces.delete(this.brandId);
+      await this.router.navigate(["/brands", this.brandId, "outputs", copy.id]);
+    } catch (e) {
+      this.error.set(e instanceof Error ? e.message : "No se pudo copiar la pieza.");
+    } finally {
+      this.copying.set(null);
     }
   }
 
@@ -165,7 +188,8 @@ export class GalleryComponent implements OnInit, OnDestroy {
         await ensureFonts(sceneFamilies([scene])).catch(() => undefined);
         const blob = await toJpeg(await renderSocialScene(scene, this.resolveAsset, 0.32));
         if (this.destroyed) return;
-        if (!this.workspace.local) void this.assets.put(this.thumbPath(piece), blob).catch(() => undefined);
+        // La miniatura se guarda solo en piezas propias: la biblioteca es de solo lectura.
+        if (!this.workspace.local && !this.library) void this.assets.put(this.thumbPath(piece), blob).catch(() => undefined);
         const url = URL.createObjectURL(blob);
         // Solo se revocan las que dibujó la galería: las de la caché las comparte toda la app.
         const old = this.cache.thumbs.get(piece.id);

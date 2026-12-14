@@ -275,6 +275,18 @@ export class StudioService {
     return this.insert(brandId, title, dossier, content);
   }
 
+  /** «Usar» una pieza de la biblioteca: copia editable en la galería propia (el original no se toca). */
+  copyFromLibrary(brandId: string, piece: EditorialOutput): Promise<EditorialOutput> {
+    const now = new Date().toISOString();
+    const title = piece.title || "Pieza de la biblioteca";
+    const dossier: Dossier = {
+      title, summary: "Copia de una pieza de la biblioteca de Polyedro IMG.", whyItMatters: "Punto de partida de la biblioteca pública.",
+      angle: "Copia editable", verifiedAt: now, evidenceStatus: "authored",
+      warning: "Copia de la biblioteca: revisa textos y datos antes de publicar.", facts: [], sources: [],
+    };
+    return this.insert(brandId, title, dossier, structuredClone(piece.content));
+  }
+
   private async insert(brandId: string, title: string, dossier: Dossier, content: EditorialOutputContent): Promise<EditorialOutput> {
     const now = new Date().toISOString();
     const topic = await this.workspace.saveDossier(brandId, dossier);

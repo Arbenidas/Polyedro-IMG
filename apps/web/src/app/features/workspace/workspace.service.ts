@@ -304,6 +304,23 @@ export class WorkspaceService {
     if (error) throw error;
     return (data ?? []) as unknown as EditorialOutput[];
   }
+  /** Biblioteca pública: piezas de las cuentas de biblioteca (img_library_owners), solo lectura. */
+  async libraryOutputs(limit = 96): Promise<EditorialOutput[]> {
+    if (this.local) return [];
+    const client = this.supabase.client as unknown as { from(t: string): { select(c: string): PromiseLike<{ data: { owner_id: string }[] | null; error: unknown }> } };
+    const owners = await client.from("img_library_owners").select("owner_id");
+    const ids = (owners.data ?? []).map(row => row.owner_id);
+    if (!ids.length) return [];
+    const { data, error } = await this.supabase.client
+      .from("editorial_outputs")
+      .select("id,owner_id,brand_id,topic_id,kind,title,content,created_at,updated_at")
+      .in("owner_id", ids)
+      .eq("kind", "social")
+      .order("updated_at", { ascending: false })
+      .limit(limit);
+    if (error) throw error;
+    return (data ?? []) as unknown as EditorialOutput[];
+  }
   async output(id: string): Promise<EditorialOutput | null> {
     const epoch=this.sessionEpoch;
     if (this.local) return this.readLocal<EditorialOutput>("outputs").find(o => o.id === id) ?? null;

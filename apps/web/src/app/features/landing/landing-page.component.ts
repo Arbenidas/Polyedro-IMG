@@ -186,7 +186,7 @@ export class LandingPageComponent implements AfterViewInit, OnDestroy {
   });
   readonly filterUsesCustomInks = computed(() => this.activeFilter() !== "photocopy" && this.activeFilter() !== "none");
 
-  private brandPromise?: Promise<string>;
+  private brandPromise?: Promise<string | null>;
   private ctx?: gsap.Context;
   private mm?: gsap.MatchMedia;
   private heroBounceTimer?: ReturnType<typeof setInterval>;
@@ -224,30 +224,32 @@ export class LandingPageComponent implements AfterViewInit, OnDestroy {
   }
 
   /* ── Navegación al estudio ──────────────────────────────────────────────── */
-  private resolveBrandId(): Promise<string> {
+  /** La marca de la cuenta con sesión, o null si aún no ha entrado (entonces va a /entrar). */
+  private resolveBrandId(): Promise<string | null> {
     if (runtimeConfig.devNoAuth) return Promise.resolve(LOCAL_BRAND.id);
     this.brandPromise ??= (async () => {
       // Supabase y la capa editorial solo se cargan al entrar al estudio, no con la portada
-      const [{ SharedSessionService }, { EditorialService }] = await Promise.all([
-        import("../../core/shared-session.service"),
+      const [{ AccountService }, { EditorialService }] = await Promise.all([
+        import("../../core/account.service"),
         import("../../editorial.service"),
       ]);
-      await this.injector.get(SharedSessionService).ensure();
-      const brand = await this.injector.get(EditorialService).ensureDefaultBrand();
+      if (!(await this.injector.get(AccountService).ensure())) return null;
+      const brand = await this.injector.get(EditorialService).preferredBrand();
       return brand.id;
-    })().catch(() => {
+    })().finally(() => {
       this.brandPromise = undefined;
-      return LOCAL_BRAND.id;
     });
     return this.brandPromise;
   }
 
-  async enterStudio(section: StudioSection = "estudio") {
+  async enterStudio(section: StudioSection = "estudio", inspiracion?: string) {
     if (this.entering()) return;
     this.entering.set(true);
     try {
       const brandId = await this.resolveBrandId();
-      await this.router.navigate(["/brands", brandId, section]);
+      const query = inspiracion ? { inspiracion } : {};
+      if (!brandId) await this.router.navigate(["/entrar"], { queryParams: { seccion: section, ...query } });
+      else await this.router.navigate(["/brands", brandId, section], { queryParams: query });
     } catch {
       await this.router.navigate(["/sin-conexion"]);
     } finally {
@@ -255,17 +257,8 @@ export class LandingPageComponent implements AfterViewInit, OnDestroy {
     }
   }
 
-  async enterWithInspiration(inspirationId: string) {
-    if (this.entering()) return;
-    this.entering.set(true);
-    try {
-      const brandId = await this.resolveBrandId();
-      await this.router.navigate(["/brands", brandId, "estudio"], { queryParams: { inspiracion: inspirationId } });
-    } catch {
-      await this.router.navigate(["/sin-conexion"]);
-    } finally {
-      if (!this.destroyed) this.entering.set(false);
-    }
+  enterWithInspiration(inspirationId: string) {
+    return this.enterStudio("estudio", inspirationId);
   }
 
   scrollTo(event: Event, targetId: string) {

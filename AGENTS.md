@@ -12,10 +12,15 @@ original. **Este repo es público: no escribas aquí claves, tokens ni datos per
   `polyedro-img-studio` está abandonado: no se le hace push.
 - **No hacer commit ni push sin que el dueño lo pida.** Push a `main` = despliegue
   automático de la web (Netlify) y de las funciones de Supabase (`.github/workflows/deploy.yml`).
-- **Un solo usuario, sin login:** todo el que entra usa la cuenta compartida del
-  estudio y ve la misma galería. No reintroducir login ni galerías privadas.
-- **Gasto de OpenAI:** protegido por un tope diario de imágenes en la función
-  `img-openai` (no por autenticación). No gastar imágenes en pruebas sin necesidad.
+- **Cuentas (desde el 14 dic 2026):** para usar el estudio hay que entrar en `/entrar`
+  con Google (opción principal) o con correo y contraseña (registro abierto, recuperación por correo). Cada cuenta tiene su galería,
+  su marca y su tope diario. La portada (`/`) sigue siendo pública.
+- **Biblioteca pública:** plantillas, showrooms, inspiraciones y todo lo creado con la
+  antigua cuenta compartida (`estudio@polyedro-img.invalid`, hoy en `img_library_owners`)
+  es de todos, de solo lectura; «Usar» hace una copia en la galería propia.
+- **Gasto de OpenAI:** tope diario por cuenta (`img_profiles.daily_images`/`daily_ideas`,
+  reservado con la función SQL `img_reserve`) más un tope global en `img-openai`.
+  No gastar imágenes en pruebas sin necesidad.
 - **Secretos:** nunca pedirlos en el chat ni escribirlos en archivos del repo.
   Van en `.env` (local, fuera de git) o en los secretos de Supabase/GitHub.
 
@@ -44,7 +49,9 @@ de carruseles y el editor (`scripts/sync-from-editorial.sh` trae cambios de all�
 | --- | --- | --- |
 | `/brands/:id/estudio` | `studio/studio-home` | **Crear**: tipo (Marca personal, Técnico, Producto), idea, tus fotos, referencias, estilo, Carrusel/Imagen, Arte IA/Por capas. Debe caber en pantalla sin scroll (1440×900 y 1280×800). |
 | `/brands/:id/inspiracion` | `studio/inspiration-page` | **Inspiración Arte IA**: 10 láminas + 56 carruseles de los showrooms + piezas propias. «Usar como inspiración» abre Crear con `?inspiracion=<id>`. |
+| `/entrar` | `auth/entry-page` | Google, o correo y contraseña (entrar, crear cuenta, recuperar). Recibe la vuelta de Google y los enlaces del correo (`?modo=nueva`). |
 | `/brands/:id/galeria` | `studio/gallery` | Todo lo creado (miniaturas guardadas, caché local). |
+| `/brands/:id/biblioteca` | `studio/gallery` (modo biblioteca) | Piezas públicas del estudio; «Usar» las copia a tu galería. |
 | `/brands/:id/lienzo` | `studio/blank-design` | Diseño en blanco: tamaño + fondo y abre el editor vacío. |
 | `/brands/:id/plantillas` | `studio/templates-showroom` | 84 plantillas por capas (redes, tecnología, imprenta…). |
 | `/brands/:id/marca` | `studio/brand-kit` | Mi marca: logo, colores, brief, referencias fijas. |
@@ -92,6 +99,22 @@ El sidebar está en `apps/web/src/app/shared/app-header.component.ts`.
 - `public/showrooms/`: los showrooms publicados (índice en `public/showrooms/list.js`).
 - `muestras-full-ia/`: 10 imágenes de prueba, fuera de git.
 
+## Cuentas y permisos (migración `20261214_img_cuentas_biblioteca.sql`)
+
+- `img_profiles`: rol (`member`/`admin`), topes diarios y bloqueo. Se crea al entrar
+  (RPC `img_profile_ensure`); rol y topes no se cambian desde el navegador.
+- `img_usage`: uso diario por cuenta. `img_reserve(user, kind)` lo reserva de forma atómica
+  (solo la clave de servicio puede llamarla).
+- `img_library_owners`: cuentas cuyo contenido es biblioteca. Políticas añadidas de solo
+  lectura sobre `editorial_outputs`, `editorial_assets` y Storage; `img-r2` firma lecturas
+  de esas rutas. La base es compartida con polyedro-editorial: solo se añade, nunca se quita.
+- Google necesita el proveedor activado en Supabase (Auth → Sign In / Providers → Google, con
+  el Client ID y secreto de un cliente OAuth de Google Cloud cuya URI de redirección es
+  `https://opzcrillspjcpmljnerr.supabase.co/auth/v1/callback`). Sin él, el botón avisa.
+- Los enlaces del correo y la vuelta de Google necesitan las URLs de vuelta
+  (`https://polyedro-img.netlify.app/**` y `http://localhost:3002/**`) en Auth → URL Configuration,
+  y un SMTP propio para llegar a cualquier correo (el de Supabase solo envía al equipo).
+
 ## Historial reciente (de más nuevo a más viejo)
 
 - `aa2ad15` Inspiración con página propia en el sidebar y showrooms; Crear sin scroll.
@@ -103,6 +126,9 @@ El sidebar está en `apps/web/src/app/shared/app-header.component.ts`.
 - `ec0befa` Showrooms en versión móvil con visor y zoom.
 
 ## Pendiente / ideas
+
+- Fases siguientes de cuentas: claves de API por usuario y función `polyedro-api` (fase 2),
+  panel `/admin` con usuarios, topes y uso (fase 3), taller de plantillas y prompts (fase 4).
 
 - Probar una generación real con **fotos propias** y con una inspiración de fondo oscuro
   (ya desplegado, sin probar de punta a punta para no gastar cupo).

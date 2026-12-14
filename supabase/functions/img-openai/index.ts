@@ -4,9 +4,8 @@
 // OpenAI vive solo aquí, como secreto: `supabase secrets set OPENAI_API_KEY=...`.
 import { createClient } from "npm:@supabase/supabase-js@2.110.0";
 import { direction, directorPrompt, fullAiDirection, fullAiDirectorPrompt, researchPrompt, type Palette } from "./director.ts";
-import { BudgetError, reserve, today } from "./budget.ts";
+import { AccountError, BudgetError, reserve, today } from "./budget.ts";
 import { appendFormat, dataUrl, LIGHT, sendWithFormat } from "./format.ts";
-import { sharedSession } from "./shared-user.ts";
 
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
 /** Fijado por variable, o el mejor modelo de imagen de la cuenta (se detecta al arrancar). */
@@ -427,14 +426,14 @@ Deno.serve(async request => {
     if (request.method !== "POST") throw new HttpError(405, "method_not_allowed", "Usa POST.");
     const body = await request.json().catch(() => { throw new HttpError(400, "invalid_request", "El cuerpo no es JSON."); }) as Record<string, unknown>;
     const admin = adminClient();
-    // Sin login: la web pide aquí la sesión del usuario compartido de Polyedro IMG.
-    if (body.operation === "session") return new Response(JSON.stringify(await sharedSession(admin)), { headers });
+    // La sesión compartida de antes ya no existe: cada persona entra con su cuenta.
+    if (body.operation === "session") throw new HttpError(410, "account_required", "Polyedro IMG ahora usa cuentas: entra con la tuya.");
     const user = await requireUser(request);
-    if (body.operation === "usage") return new Response(JSON.stringify(await today(admin, request)), { headers });
+    if (body.operation === "usage") return new Response(JSON.stringify(await today(admin, user)), { headers });
     if (!OPENAI_API_KEY) throw new HttpError(503, "not_configured", "Falta OPENAI_API_KEY en los secretos de la función.");
     const started = Date.now();
     if (body.operation === "research" || body.operation === "direct") {
-      await reserve(admin, request, "ideas");
+      await reserve(admin, user, "ideas");
       const started_ = body.operation === "research" ? await startResearch(body) : await startDirect(body);
       console.log(JSON.stringify({ event: `img_openai_${body.operation}_start`, user, model: started_.model }));
       return new Response(JSON.stringify(started_), { headers });
@@ -447,7 +446,7 @@ Deno.serve(async request => {
       return new Response(JSON.stringify({ status: "done", result }), { headers });
     }
     if (!["image", "carousel-art", "creative", "edit", "full-slide"].includes(String(body.operation))) throw new HttpError(400, "invalid_request", "Operación no válida.");
-    await reserve(admin, request, "images");
+    await reserve(admin, user, "images");
     const q = quality(body.quality);
     let image: string, transparent = false;
     if (body.operation === "edit") {
@@ -467,8 +466,8 @@ Deno.serve(async request => {
     console.log(JSON.stringify({ event: "img_openai", user, operation: body.operation, model: imageModel, quality: q, ms: Date.now() - started }));
     return new Response(JSON.stringify({ image, model: imageModel, provider: "openai", transparent: transparent && imageModel !== "dall-e-3" }), { headers });
   } catch (error) {
-    const status = error instanceof HttpError ? error.status : error instanceof BudgetError ? 429 : 500;
-    const code = error instanceof HttpError ? error.code : error instanceof BudgetError ? "daily_limit" : "internal_error";
+    const status = error instanceof HttpError || error instanceof AccountError ? error.status : error instanceof BudgetError ? 429 : 500;
+    const code = error instanceof HttpError || error instanceof AccountError ? error.code : error instanceof BudgetError ? "daily_limit" : "internal_error";
     const message = error instanceof Error ? error.message : "Error inesperado.";
     if (status >= 500) console.error(JSON.stringify({ event: "img_openai_error", code, message }));
     return new Response(JSON.stringify({ error: { code, message } }), { status, headers });

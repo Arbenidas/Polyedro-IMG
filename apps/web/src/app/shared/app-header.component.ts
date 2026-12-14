@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink, RouterLinkActive } from "@angular/r
 import { runtimeConfig } from "../core/runtime-config";
 import { LOCAL_BRAND } from "../editorial-presets";
 import { ThemeService } from "../core/theme.service";
+import { AccountService } from "../core/account.service";
 import { ModuleAvailabilityService } from "../core/module-availability.service";
 import { EditorialService } from "../editorial.service";
 import type { EditorialBrand } from "../editorial.models";
@@ -31,6 +32,7 @@ import { DraftProgressComponent } from "./draft-progress.component";
         <a [routerLink]="['/brands',currentBrandId,'estudio']" routerLinkActive="active" ariaCurrentWhenActive="page" data-tip="Crear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 1.9 1.9.8-1.9.8L19 20.5l-.8-1.9-1.9-.8 1.9-.8z"/></svg><span class="nav-text"><b>Crear</b><small>Nueva publicación</small></span></a>
         <a [routerLink]="['/brands',currentBrandId,'inspiracion']" routerLinkActive="active" ariaCurrentWhenActive="page" data-tip="Inspiración"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg><span class="nav-text"><b>Inspiración</b><small>Ideas hechas con Arte IA</small></span></a>
         <a [routerLink]="['/brands',currentBrandId,'galeria']" routerLinkActive="active" ariaCurrentWhenActive="page" data-tip="Galería"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="8" height="10" rx="1.5"/><rect x="13" y="3" width="8" height="6" rx="1.5"/><rect x="13" y="11" width="8" height="10" rx="1.5"/><rect x="3" y="15" width="8" height="6" rx="1.5"/></svg><span class="nav-text"><b>Galería</b><small>Todo lo que has creado</small></span></a>
+        <a [routerLink]="['/brands',currentBrandId,'biblioteca']" routerLinkActive="active" ariaCurrentWhenActive="page" data-tip="Biblioteca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="4" height="16" rx="1"/><rect x="8" y="4" width="4" height="16" rx="1"/><path d="M14.2 5.2l3.8-1 3.6 14.6-3.8 1z"/></svg><span class="nav-text"><b>Biblioteca</b><small>Piezas del estudio para todos</small></span></a>
         <a [routerLink]="['/brands',currentBrandId,'lienzo']" routerLinkActive="active" ariaCurrentWhenActive="page" data-tip="Diseño en blanco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5" stroke-dasharray="3 2.4"/><path d="M12 9v6M9 12h6"/></svg><span class="nav-text"><b>Diseño en blanco</b><small>Empieza desde cero</small></span></a>
         <a [routerLink]="['/brands',currentBrandId,'plantillas']" routerLinkActive="active" ariaCurrentWhenActive="page" data-tip="Plantillas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="4" y="3" width="13" height="16" rx="1.5" transform="rotate(-6 10 11)"/><rect x="8" y="5" width="12" height="16" rx="1.5"/><path d="M11 10h6M11 13h6M11 16h3"/></svg><span class="nav-text"><b>Plantillas</b><small>Diseños listos por capas</small></span></a>
         <p class="nav-label"><span>Tu marca</span></p>
@@ -38,6 +40,14 @@ import { DraftProgressComponent } from "./draft-progress.component";
       </nav>
       <div class="rail-footer">
         @if(local){<p class="local-notice"><span>Modo local · En este Mac</span></p>}
+        @if(!local && account.email(); as email){
+          <div class="account-chip" [attr.data-tip]="email">
+            @if(account.profile()?.avatar_url; as avatar){<img class="account-avatar" [src]="avatar" alt="" referrerpolicy="no-referrer">}
+            @else{<span class="account-avatar" aria-hidden="true">{{ initial(email) }}</span>}
+            <span class="nav-text account-text"><b>{{ account.profile()?.display_name || email }}</b><small>{{ account.isAdmin() ? 'Admin · ' : '' }}{{ account.profile()?.daily_images ?? 12 }} imágenes al día</small></span>
+            <button type="button" class="account-out" (click)="signOut()" [disabled]="signingOut()" aria-label="Cerrar sesión" title="Cerrar sesión"><poly-icon name="arrow-right" [size]="15" /></button>
+          </div>
+        }
         <a class="rail-btn" routerLink="/" data-tip="Presentación" aria-label="Ver página de presentación de Polyedro IMG"><poly-icon name="book" [size]="18" /><span class="nav-text"><b>Presentación</b></span></a>
         <button type="button" class="rail-btn" (click)="theme.toggle()" [attr.data-tip]="theme.theme()==='dark' ? 'Modo claro' : 'Modo oscuro'" [attr.aria-label]="'Cambiar a modo '+(theme.theme()==='dark' ? 'claro' : 'oscuro')"><poly-icon [name]="theme.theme()==='dark' ? 'sun' : 'moon'" [size]="18" /><span class="nav-text"><b>{{theme.theme()==='dark' ? 'Modo claro' : 'Modo oscuro'}}</b></span></button>
         <button type="button" class="rail-btn" (click)="toggleCollapsed()" [attr.data-tip]="collapsed() ? 'Expandir menú' : ''" [attr.aria-label]="collapsed() ? 'Expandir barra lateral' : 'Minimizar barra lateral'"><poly-icon [name]="collapsed() ? 'panel-open' : 'panel-close'" [size]="18" /><span class="nav-text"><b>Minimizar menú</b></span></button>
@@ -75,6 +85,15 @@ import { DraftProgressComponent } from "./draft-progress.component";
     .rail-footer{margin-top:auto;display:flex;flex-direction:column;gap:2px;padding-top:10px;border-top:1.5px dashed var(--line)}
     .rail-btn{min-height:44px}
     .rail-btn .nav-text b{font:500 .82rem/1 var(--font-body);text-transform:none;letter-spacing:0}
+    .account-chip{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 4px 4px 0;border-top:1px dashed var(--line);margin-bottom:4px}
+    .account-avatar{display:grid;place-items:center;width:34px;height:34px;flex:none;margin-left:5px;border:1.5px solid var(--ink);border-radius:50%;background:#f4c430;color:#15130f;font:700 .9rem/1 var(--font-body);object-fit:cover}
+    .account-text{display:grid;gap:2px;min-width:0;flex:1;white-space:nowrap;overflow:hidden}
+    .account-text b{font:600 .8rem/1.1 var(--font-body);overflow:hidden;text-overflow:ellipsis}
+    .account-text small{font:400 .66rem/1 var(--font-type);color:var(--muted)}
+    .account-out{display:grid;place-items:center;width:30px;height:30px;flex:none;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);cursor:pointer}
+    .account-out:hover{background:var(--ink);color:var(--paper)}
+    .collapsed .account-text,.collapsed .account-out{display:none}
+    @media(max-width:900px){.account-chip{border:0;margin:0}.account-text{display:none}}
     .local-notice{margin:0 0 6px;text-align:center;font:400 .66rem/1.3 var(--font-type);letter-spacing:.02em;padding:.35rem .6rem;border-radius:2px;border:1px dashed var(--ink);background:var(--surface-muted);color:var(--muted);white-space:nowrap;overflow:hidden}
     a:focus-visible,button:focus-visible{outline:2px solid var(--accent-warm);outline-offset:2px}
     @media(min-width:901px){
@@ -112,10 +131,12 @@ export class AppHeaderComponent implements OnInit, OnDestroy {
   private brandLoadGeneration = 0;
   private authSubscription?: { unsubscribe(): void };
   readonly modules = inject(ModuleAvailabilityService);
+  readonly account = inject(AccountService);
   readonly role = computed(() => workspaceRole(this.modules.snapshot()));
   ngOnInit() {
     this.restoreCollapsed();
     void this.modules.load().catch(() => undefined);
+    if (!this.local) void this.account.ensure().catch(() => undefined);
     if (!this.local) {
       void this.loadBrands();
       this.authSubscription = this.supabase.client.auth.onAuthStateChange(() => {
@@ -168,9 +189,10 @@ export class AppHeaderComponent implements OnInit, OnDestroy {
   async signOut() {
     if (this.signingOut()) return;
     this.signingOut.set(true);
-    try { await this.editorial.signOut(); } catch { /* la sesión local se descarta igualmente */ }
-    finally { this.signingOut.set(false); void this.router.navigateByUrl("/login"); }
+    try { await this.account.signOut(); } catch { /* la sesión local se descarta igualmente */ }
+    finally { this.signingOut.set(false); void this.router.navigateByUrl("/"); }
   }
+  initial(email: string) { return (email.trim()[0] ?? "?").toUpperCase(); }
   toggleMenu() { this.menuOpen.update((open) => !open); }
   closeMenu() { this.menuOpen.set(false); }
 }

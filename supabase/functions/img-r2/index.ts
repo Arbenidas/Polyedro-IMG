@@ -52,6 +52,24 @@ function ownKey(value: unknown, user: string): string {
   return key;
 }
 
+/** Para leer: rutas propias o de una cuenta de biblioteca. */
+function readableKey(value: unknown, user: string, library: string[]): string {
+  const owner = typeof value === "string" ? value.split("/")[0] ?? "" : "";
+  return ownKey(value, library.includes(owner) ? owner : user);
+}
+
+let libraryCache: { at: number; ids: string[] } | null = null;
+/** Cuentas cuyo contenido es biblioteca pública (tabla img_library_owners), con un minuto de caché. */
+async function libraryOwners(): Promise<string[]> {
+  if (libraryCache && Date.now() - libraryCache.at < 60_000) return libraryCache.ids;
+  const url = Deno.env.get("SUPABASE_URL"), service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !service) return [];
+  const admin = createClient(url, service, { auth: { persistSession: false } });
+  const { data } = await admin.from("img_library_owners").select("owner_id");
+  libraryCache = { at: Date.now(), ids: (data ?? []).map(row => String(row.owner_id)) };
+  return libraryCache.ids;
+}
+
 function objectUrl(key: string) {
   return `https://${ACCOUNT_ID}.r2.cloudflarestorage.com/${BUCKET}/${key.split("/").map(encodeURIComponent).join("/")}`;
 }
@@ -82,7 +100,9 @@ Deno.serve(async request => {
         return reply({ url: await presign("PUT", key, UPLOAD_TTL), expiresIn: UPLOAD_TTL });
       }
       case "sign-get": {
-        const keys = Array.isArray(body.keys) ? body.keys.slice(0, MAX_KEYS).map(k => ownKey(k, user)) : [];
+        // Se pueden leer las rutas propias y las de la biblioteca pública (solo lectura).
+        const library = await libraryOwners();
+        const keys = Array.isArray(body.keys) ? body.keys.slice(0, MAX_KEYS).map(k => readableKey(k, user, library)) : [];
         const urls: Record<string, string> = {};
         for (const key of keys) urls[key] = PUBLIC_URL ? `${PUBLIC_URL}/${key}` : await presign("GET", key, READ_TTL);
         // Con dominio público los enlaces no caducan: se dicen válidos 30 días para el recuerdo de la web.

@@ -1,14 +1,15 @@
 import { inject } from "@angular/core";
 import type { CanActivateFn } from "@angular/router";
 import { Router } from "@angular/router";
-import { SharedSessionService } from "./shared-session.service";
+import { AccountService } from "./account.service";
 
-/** Sin pantalla de login: abre (o recupera) la sesión compartida del estudio. */
-export const authGuard: CanActivateFn = async () => {
+/** El estudio pide cuenta: sin sesión se va a /entrar y luego se vuelve a donde se iba. */
+export const authGuard: CanActivateFn = async (_route, state) => {
+  const router = inject(Router);
   try {
-    await inject(SharedSessionService).ensure();
-    return true;
+    if (await inject(AccountService).ensure()) return true;
+    return router.createUrlTree(["/entrar"], { queryParams: { next: state.url } });
   } catch {
-    return inject(Router).createUrlTree(["/sin-conexion"]);
+    return router.createUrlTree(["/sin-conexion"]);
   }
 };

@@ -11,18 +11,19 @@ import { runtimeConfig } from "./core/runtime-config";
 const guards = [authGuard, brandRouteGuard];
 const STUDIO_ENTRY_ROUTE: Routes = runtimeConfig.devNoAuth
   ? [{ path: "entrar", redirectTo: "brands/local-brand/estudio", pathMatch: "full" }]
-  : [{ path: "entrar", loadComponent: () => import("./features/auth/workspace-redirect.component").then(m => m.WorkspaceRedirectComponent), canActivate: [authGuard] }];
+  : [{ path: "entrar", loadComponent: () => import("./features/auth/entry-page.component").then(m => m.EntryPageComponent) }];
 
 export const APP_ROUTES: Routes = [
   { path: "", loadComponent: () => import("./features/landing/landing-page.component").then(m => m.LandingPageComponent), pathMatch: "full" },
   { path: "inicio", redirectTo: "", pathMatch: "full" },
   ...STUDIO_ENTRY_ROUTE,
-  // Sin login: todos usan la cuenta compartida del estudio.
+  // Cada persona entra con su cuenta (Google o enlace al correo) en /entrar.
   { path: "login", redirectTo: "entrar", pathMatch: "full" },
   { path: "register", redirectTo: "entrar", pathMatch: "full" },
   { path: "sin-conexion", loadComponent: () => import("./features/auth/offline.component").then(m => m.OfflineComponent) },
   { path: "brands/:brandId", redirectTo: "brands/:brandId/estudio", pathMatch: "full" },
   { path: "brands/:brandId/estudio", loadComponent: () => import("./features/studio/studio-home.component").then(m => m.StudioHomeComponent), canActivate: guards },
+  { path: "brands/:brandId/biblioteca", loadComponent: () => import("./features/studio/gallery.component").then(m => m.GalleryComponent), canActivate: guards, data: { library: true } },
   { path: "brands/:brandId/inspiracion", loadComponent: () => import("./features/studio/inspiration-page.component").then(m => m.InspirationPageComponent), canActivate: guards },
   { path: "brands/:brandId/galeria", loadComponent: () => import("./features/studio/gallery.component").then(m => m.GalleryComponent), canActivate: guards },
   { path: "brands/:brandId/lienzo", loadComponent: () => import("./features/studio/blank-design.component").then(m => m.BlankDesignComponent), canActivate: guards },
@@ -33,6 +34,5 @@ export const APP_ROUTES: Routes = [
   // Las fichas y el radar viven en polyedro-editorial; aquí se vuelve al estudio.
   { path: "brands/:brandId/topics/:topicId", redirectTo: "brands/:brandId/estudio" },
   { path: "brands/:brandId/radar", redirectTo: "brands/:brandId/estudio" },
-  { path: "brands/:brandId/biblioteca", redirectTo: "brands/:brandId/estudio" },
   { path: "**", redirectTo: "" },
 ];

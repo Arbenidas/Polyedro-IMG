@@ -9,11 +9,15 @@ import { runtimeConfig } from "./runtime-config";
 import { OutputJobsService } from "./output-jobs.service";
 import { DraftLauncherService } from "../features/workspace/draft-launcher.service";
 
+/** La antigua cuenta compartida (hoy biblioteca): su sesión se cierra sola al abrir el estudio. */
+const LIBRARY_EMAIL = "estudio@polyedro-img.invalid";
+
 /** Drops in-memory work before another account's workspace is mounted. */
 @Injectable({ providedIn: "root" })
 export class AuthSessionBoundaryService {
   private started = false;
   private userId: string | null = null;
+  private libraryAccount = false;
 
   constructor(
     private readonly supabase: SupabaseService,
@@ -33,14 +37,19 @@ export class AuthSessionBoundaryService {
       const nextId = session?.user && !session.user.is_anonymous ? session.user.id : null;
       if (event === "INITIAL_SESSION") {
         this.userId = nextId;
+        this.libraryAccount = session?.user?.email === LIBRARY_EMAIL;
         if(nextId)setTimeout(()=>this.jobs.start(),0);
         return;
       }
       const previousId = this.userId;
+      const wasLibrary = this.libraryAccount;
       this.userId = nextId;
+      this.libraryAccount = session?.user?.email === LIBRARY_EMAIL;
       if (previousId === nextId) return;
       this.clearAccountState();
       if(nextId)setTimeout(()=>this.jobs.start(),0);
+      // Al cerrar la antigua sesión compartida no se salta a la portada: el guard ya lleva a /entrar.
+      if (previousId && !nextId && wasLibrary) return;
       if (previousId && !nextId) {
         void this.router.navigateByUrl("/", { replaceUrl: true });
       } else if (previousId && nextId) {
