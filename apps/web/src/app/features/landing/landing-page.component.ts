@@ -88,6 +88,18 @@ export class LandingPageComponent implements AfterViewInit, OnDestroy {
 
   /* ── Estado reactivo ── */
   readonly loaderDone = signal(false);
+  /** Carga corta en móviles y al volver en la misma sesión: solo se rasga la hoja amarilla, sin periódico. */
+  readonly quickIntro = (() => {
+    try {
+      const quick = window.matchMedia("(max-width: 760px)").matches || sessionStorage.getItem("poly-intro") === "1";
+      sessionStorage.setItem("poly-intro", "1");
+      return quick;
+    } catch {
+      return false;
+    }
+  })();
+  /** Cuándo empieza a entrar el hero, según dure la carga. */
+  readonly introDelay = this.quickIntro ? 0.5 : 1.85;
   readonly navCompact = signal(false);
   readonly navInverse = signal(false); // El hero es de papel claro
   readonly entering = signal(false);
@@ -419,9 +431,9 @@ export class LandingPageComponent implements AfterViewInit, OnDestroy {
         duration: 0.9,
         ease: "back.out(2.2)",
         stagger: { each: 0.035, from: "start" },
-        delay: 1.85,
+        delay: this.introDelay,
       });
-      gsap.from(title.querySelector(".gs-title-logo"), { scale: 0.4, rotation: -30, opacity: 0, duration: 0.8, ease: "back.out(2)", delay: 2.1 });
+      gsap.from(title.querySelector(".gs-title-logo"), { scale: 0.4, rotation: -30, opacity: 0, duration: 0.8, ease: "back.out(2)", delay: this.introDelay + 0.25 });
 
       // Salto con aplastamiento, como una letra de goma
       const bounce = (el: HTMLElement) => {
@@ -557,6 +569,16 @@ export class LandingPageComponent implements AfterViewInit, OnDestroy {
         onComplete: () => this.zone.run(() => this.loaderDone.set(true)),
       });
 
+      if (this.quickIntro) {
+        if (pctEl) pctEl.textContent = "PLIEGO · 100%";
+        tl.to("[data-loader-dot], .loader-line-top, .loader-line-bottom, .loader-line-left, .loader-line-right, .loader-emblem", { autoAlpha: 0, duration: 0.18 }, 0.05)
+          .to(half("paper-left"), { x: -8, rotation: -0.5, duration: 0.12, ease: "power2.out" }, 0.12)
+          .to(half("paper-right"), { x: 8, rotation: 0.5, duration: 0.12, ease: "power2.out" }, 0.12)
+          .to(half("paper-left"), { xPercent: -72, x: -40, y: "6vh", rotation: -9, duration: 0.5, ease: "power3.in" }, 0.24)
+          .to(half("paper-right"), { xPercent: 72, x: 40, y: "-4vh", rotation: 8, duration: 0.5, ease: "power3.in" }, 0.27);
+        return;
+      }
+
       tl.to(counter, {
         v: 100,
         duration: 0.85,
@@ -666,7 +688,7 @@ export class LandingPageComponent implements AfterViewInit, OnDestroy {
           y: 26,
           duration: 0.72,
           stagger: 0.09,
-          delay: 2.3,
+          delay: this.introDelay + 0.45,
           ease: "power3.out",
         });
 

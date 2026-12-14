@@ -1,6 +1,6 @@
 <div class="lp" #root>
   <!-- ══ PRELOADER DE REGISTRO DE PLIEGO ════════════════════════════════════ -->
-  <div class="lp-loader" #preloader [class.is-done]="loaderDone()" aria-hidden="true">
+  <div class="lp-loader" #preloader [class.is-done]="loaderDone()" [class.is-quick]="quickIntro" aria-hidden="true">
     <!-- Debajo, la portada del periódico; encima, la hoja amarilla. Las dos se rasgan (bordes generados al cargar). -->
     <div class="ldr-half ldr-news" data-tear="news-top"><i class="ldr-fiber"></i><i class="ldr-skin"></i></div>
     <div class="ldr-half ldr-news" data-tear="news-bottom"><i class="ldr-fiber"></i><i class="ldr-skin"></i></div>
@@ -83,7 +83,7 @@
       <div class="lp-container gs-hero-inner">
         <h1 class="gs-title" #heroTitle aria-label="Tu idea, publicada.">
           <span class="gs-line gs-line-1" aria-hidden="true"><span data-split>Tu idea,</span></span>
-          <span class="gs-line gs-line-2" aria-hidden="true"><poly-logo class="gs-title-logo" animate="draw" [delay]="2.15" /><span data-split>ublicada.</span></span>
+          <span class="gs-line gs-line-2" aria-hidden="true"><poly-logo class="gs-title-logo" animate="draw" [delay]="introDelay + 0.3" /><span data-split>ublicada.</span></span>
         </h1>
 
         <div class="gs-hero-foot" data-hero-intro>

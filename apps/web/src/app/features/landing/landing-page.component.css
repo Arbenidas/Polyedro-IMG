@@ -4487,3 +4487,6 @@ svg.vis-arrow-bridge { width: 64px; height: 48px; overflow: visible; }
 
   * { will-change: auto !important; }
 }
+
+/* Carga corta: sin la capa de periódico (ni su imagen) */
+.lp-loader.is-quick .ldr-news { display: none; }
