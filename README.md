@@ -3,7 +3,9 @@
 **Trae una idea y sale una pieza lista para redes: un carrusel o una imagen,
 editable capa por capa.**
 
-Sitio: **https://polyedro-img.netlify.app**: se entra sin registrarse.
+> **In English:** Polyedro IMG turns an idea into an editable carousel or image for social media. It is built with Angular, TypeScript, Supabase Edge Functions and the OpenAI API.
+
+Sitio: **https://polyedro-img.netlify.app**. Se entra con Google o con correo y contraseña.
 
 Escribes un tema, una pregunta o un enlace. GPT investiga el tema en la web,
 escribe el texto de cada lámina y elige el diseño. El estudio dibuja la pieza
@@ -18,8 +20,8 @@ se puede abrir allí.
 
 ## Cómo se usa
 
-1. **Abre el sitio.** No hay login: todo el que entra usa la misma cuenta del
-   estudio y ve la misma galería.
+1. **Entra con tu cuenta.** Puedes usar Google o tu correo. Cada cuenta tiene su
+   propia galería y su tope diario.
 2. **Escribe la idea** y elige **Carrusel** (5–7 láminas) o **Imagen** (una
    sola pieza). Si quieres, abre *Estilo y colores* para elegir uno de los 4
    estilos o tus propios colores; si no, la IA decide.
@@ -30,7 +32,8 @@ se puede abrir allí.
 5. **Descarga** las láminas a doble resolución, o copia el texto para la
    publicación (gancho, descripción y llamada a la acción).
 
-Todo lo creado queda en la **Galería del estudio**, en la portada.
+Todo lo que creas queda en tu galería. La **biblioteca** pública muestra las
+piezas hechas antes de que hubiera cuentas, solo para leer.
 
 ## Cómo funciona por dentro
 
@@ -38,8 +41,8 @@ Todo lo creado queda en la **Galería del estudio**, en la portada.
 Navegador (Angular, Netlify)                 Supabase de Polyedro
 ┌───────────────────────────┐   sesión     ┌──────────────────────────────┐
 │ 1. Abre el sitio          │────────────▶ │ Edge Function img-openai     │
-│    (sin login)            │ ◀─────────── │  · emite la sesión de la     │
-│                           │              │    cuenta compartida         │
+│    con tu cuenta          │ ◀─────────── │  · comprueba tu sesión y     │
+│                           │              │    el tope de tu cuenta      │
 │ 2. Idea + formato         │─"research"─▶ │  · GPT + búsqueda web →      │
 │                           │ ◀── brief ───│    brief con datos y fuentes │
 │                           │──"direct"──▶ │  · GPT director de arte →    │
@@ -77,21 +80,19 @@ Navegador (Angular, Netlify)                 Supabase de Polyedro
 - **La clave de OpenAI nunca llega al navegador**: solo la Edge Function la
   conoce.
 
-### Un solo usuario y tope de gasto
+### Cuentas y tope de gasto
 
-No hay cuentas: la función crea (una vez) la cuenta `estudio@polyedro-img.invalid`
-en la base de Polyedro y entrega su sesión a cada navegador
-(`shared-user.ts`). Por eso **todos ven y pueden editar todo**.
+La función solo genera si la petición trae la sesión de una cuenta. Sin sesión
+responde 401. Cada persona tiene un perfil en `img_profiles` con su rol, sus
+topes y la opción de bloquearla. Los topes no se pueden cambiar desde el
+navegador.
 
-Como el sitio es público, la función limita el gasto de OpenAI por día
-(`budget.ts`; la cuenta se guarda en el bucket privado `polyedro-img-usage`):
-
-| Límite | Por defecto | Variable de la función |
+| Límite diario | Por defecto | Dónde se cambia |
 |---|---|---|
-| Ideas al día (todo el estudio) | 80 | `POLYEDRO_IMG_DAILY_IDEAS` |
-| Ideas al día por visitante | 30 | `POLYEDRO_IMG_VISITOR_IDEAS` |
-| Imágenes al día (todo el estudio) | 100 | `POLYEDRO_IMG_DAILY_IMAGES` |
-| Imágenes al día por visitante | 40 | `POLYEDRO_IMG_VISITOR_IMAGES` |
+| Ideas por cuenta | 20 | `img_profiles.daily_ideas` |
+| Imágenes por cuenta | 12 | `img_profiles.daily_images` |
+| Ideas de todo el sitio | 500 | `POLYEDRO_IMG_DAILY_IDEAS` |
+| Imágenes de todo el sitio | 1000 | `POLYEDRO_IMG_DAILY_IMAGES` |
 
 Una pieza gasta 2 ideas (investigar y dirigir). Costo aproximado: el texto,
 ~US$0.05–0.20 por pieza; cada imagen en calidad máxima, ~US$0.17–0.25. Un
@@ -101,8 +102,8 @@ carrusel con 5–8 imágenes ronda US$1–2.
 
 | Ruta | Qué hay |
 |---|---|
-| `apps/web` | La web en Angular 20. Lo propio de este proyecto está en `src/app/features/studio` (portada, editor, servicios de OpenAI) y en `src/app/core/shared-session.service.ts`. El resto viene de polyedro-editorial. |
-| `supabase/functions/img-openai` | La Edge Function: `index.ts` (operaciones), `director.ts` (prompts de investigación y dirección, y validación del diseño), `budget.ts` (tope diario), `shared-user.ts` (cuenta compartida). |
+| `apps/web` | La web en Angular 20. Lo propio de este proyecto está en `src/app/features/studio` (portada, editor, servicios de OpenAI) y en `src/app/core/account.service.ts` (cuentas). El resto viene de polyedro-editorial. |
+| `supabase/functions/img-openai` | La Edge Function: `index.ts` (operaciones), `director.ts` (prompts de investigación y dirección, y validación del diseño), `budget.ts` (topes diarios). |
 | `packages/contracts` | Tipos compartidos, copiados de polyedro-editorial. |
 | `scripts/` | `generate-runtime-config.mjs` (configuración pública de la web) y `sync-from-editorial.sh` (traer cambios de polyedro-editorial). |
 | `.github/workflows/deploy.yml` | Despliegue automático. |
@@ -111,7 +112,6 @@ carrusel con 5–8 imágenes ronda US$1–2.
 
 | `operation` | Qué hace | Gasta tope |
 |---|---|---|
-| `session` | Entrega la sesión de la cuenta compartida. | No |
 | `usage` | Cuánto se ha gastado hoy. | No |
 | `research` | Lanza la investigación web de la idea; devuelve `job`. | 1 idea |
 | `direct` | Lanza la dirección de arte con el brief (`format`, `style`, `palette` opcionales); devuelve `job`. | 1 idea |
